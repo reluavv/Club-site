@@ -14,6 +14,15 @@ A push to the personal fork is for review only. Its GitHub Actions workflow runs
 
 The repository’s `cloudbuild.yaml` **contains a deploy step**. Do not run it just to test the build. Use a protected, approval-required release trigger. `_RELEASE_APPROVED` defaults to `false`; only supply `true` on a separately approved release. The switch is a guardrail, not a substitute for IAM. Restrict which principals can run builds with deployment permissions.
 
+## Approved release trigger
+
+The release is started through one of two equivalent paths — never by editing `cloudbuild.yaml` defaults:
+
+1. **GitHub Actions (recommended):** the `Release` workflow (`workflow_dispatch`) runs `gcloud builds submit --substitutions _RELEASE_APPROVED=true,...` with the release inputs as workflow inputs and GCP credentials from repository secrets. Grant workflow access only to trusted operators; CI builds and pull requests never receive `_RELEASE_APPROVED=true`.
+2. **Manual gcloud (fallback):** `gcloud builds submit --region=us-central1 --substitutions=_RELEASE_APPROVED=true,_NEXT_PUBLIC_SITE_URL=https://...,_ADMIN_ENTRY_VERSION=3,_FIRESTORE_DATABASE_ID=(default),_NEXT_PUBLIC_FIREBASE_API_KEY=...,...` from the reviewed checkout, with an identity that has Cloud Build and Cloud Run permissions.
+
+Both paths require `_RELEASE_APPROVED=true` together with every Firebase build input; anything else fails at the release gate before any image is built.
+
 | Location | Required settings |
 | --- | --- |
 | Cloud Build substitutions | `_NEXT_PUBLIC_FIREBASE_API_KEY`, `_NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `_NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `_NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, `_NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `_NEXT_PUBLIC_FIREBASE_APP_ID`, `_NEXT_PUBLIC_SITE_URL`, `_NEXT_PUBLIC_FIRESTORE_DATABASE_ID`, `_FIRESTORE_DATABASE_ID`, `_ADMIN_ENTRY_VERSION`. Optional `_NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID`. |

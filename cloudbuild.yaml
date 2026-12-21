@@ -83,12 +83,24 @@ images:
   - 'gcr.io/$PROJECT_ID/relu-website:$BUILD_ID'
 
 substitutions:
-  # Firebase values embedded into the browser bundle during the Docker build
+  # Firebase values embedded into the browser bundle during the Docker build.
+  # Empty defaults fail the release gate on purpose: a protected release trigger
+  # must supply real values together with _RELEASE_APPROVED=true. Never commit
+  # real keys here.
   _NEXT_PUBLIC_SITE_URL: ''
+  _NEXT_PUBLIC_FIREBASE_API_KEY: ''
+  _NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ''
+  _NEXT_PUBLIC_FIREBASE_PROJECT_ID: ''
+  _NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ''
+  _NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ''
+  _NEXT_PUBLIC_FIREBASE_APP_ID: ''
   _NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: ''
   _NEXT_PUBLIC_FIRESTORE_DATABASE_ID: '(default)'
 
   # Cloud Run runtime environment variables
+  # _RELEASE_APPROVED defaults to 'false': manual or untrusted builds fail at
+  # the release gate before any image is built. Only a protected release trigger
+  # overrides it to 'true'.
   _RELEASE_APPROVED: 'false' # opt in only on the protected release trigger
   _ADMIN_ENTRY_VERSION: '' # required pinned version of relu-admin-entry
   _FIRESTORE_DATABASE_ID: '(default)'

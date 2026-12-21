@@ -39,4 +39,28 @@ test('release requires a pinned secret version, HTTPS origin, and matching datab
     assert.equal(start(''),1);
     assert.equal(start('bad/segment'),1);
     assert.equal(start('a'.repeat(48)),0);
+  });
+
+test('release is rejected without the approved trigger and with incomplete inputs', () => {
+    const env = { ...process.env, NEXT_PUBLIC_FIREBASE_API_KEY:'fixture', NEXT_PUBLIC_FIREBASE_PROJECT_ID:'test-club',
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:'test.example', NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:'test-bucket',
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:'123', NEXT_PUBLIC_FIREBASE_APP_ID:'test-app' };
+    const check = (...args) => spawnSync(process.execPath, ['scripts/check-release.mjs',...args],{env}).status;
+    const origin = 'https://club.example';
+    // Missing approval argument entirely fails closed.
+    assert.equal(check(origin,'2','demo-db','demo-db'),1);
+    assert.equal(check(origin,'2','demo-db','demo-db',''),1);
+    assert.equal(check(origin,'2','demo-db','demo-db','false'),1);
+    assert.equal(check(origin,'2','demo-db','demo-db','TRUE'),1);
+    // Trailing slash on the origin fails closed.
+    assert.equal(check(origin+'/','2','demo-db','demo-db','true'),1);
+    // Empty or demo Firebase project fails closed even when approved.
+    assert.equal(check('https://club.example','2','demo-db','demo-db','true'),0);
+    env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = 'demo-relu';
+    assert.equal(check(origin,'2','demo-db','demo-db','true'),1);
+    env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = 'test-club';
+    env.NEXT_PUBLIC_FIREBASE_API_KEY = '';
+    assert.equal(check(origin,'2','demo-db','demo-db','true'),1);
+    env.NEXT_PUBLIC_FIREBASE_API_KEY = 'fixture';
+    assert.equal(check(origin,'2','demo-db','demo-db','true'),0);
 });

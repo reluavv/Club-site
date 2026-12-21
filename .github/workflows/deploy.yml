@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Canonical public HTTPS origin without trailing slash, e.g. https://relu-website-....run.app'
+        required: true
+      admin_entry_version:
+        description: 'Numeric Secret Manager version of relu-admin-entry, e.g. 3'
+        required: true
+      firestore_database_id:
+        description: 'Firestore database ID used by build and runtime, e.g. (default)'
+        required: true
+        default: '(default)'
+      firebase_api_key:
+        description: 'Firebase web API key (public config)'
+        required: true
+      firebase_auth_domain:
+        description: 'Firebase Auth domain'
+        required: true
+      firebase_project_id:
+        description: 'Firebase project ID (non-demo)'
+        required: true
+      firebase_storage_bucket:
+        description: 'Firebase storage bucket'
+        required: true
+      firebase_messaging_sender_id:
+        description: 'Firebase messaging sender ID'
+        required: true
+      firebase_app_id:
+        description: 'Firebase app ID'
+        required: true
+      firebase_measurement_id:
+        description: 'Firebase measurement ID (optional)'
+        required: false
+        default: ''
+      region:
+        description: 'Cloud Build / Cloud Run region'
+        required: true
+        default: us-central1
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  deploy:
+    name: Approved production release
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.RELEASE_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: >
+          gcloud builds submit --region=${{ inputs.region }}
+          --substitutions=_RELEASE_APPROVED=true,
+          _NEXT_PUBLIC_SITE_URL=${{ inputs.site_url }},
+          _ADMIN_ENTRY_VERSION=${{ inputs.admin_entry_version }},
+          _FIRESTORE_DATABASE_ID=${{ inputs.firestore_database_id }},
+          _NEXT_PUBLIC_FIREBASE_API_KEY=${{ inputs.firebase_api_key }},
+          _NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ inputs.firebase_auth_domain }},
+          _NEXT_PUBLIC_FIREBASE_PROJECT_ID=${{ inputs.firebase_project_id }},
+          _NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=${{ inputs.firebase_storage_bucket }},
+          _NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=${{ inputs.firebase_messaging_sender_id }},
+          _NEXT_PUBLIC_FIREBASE_APP_ID=${{ inputs.firebase_app_id }},
+          _NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=${{ inputs.firebase_measurement_id }}
