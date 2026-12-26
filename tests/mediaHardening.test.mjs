@@ -198,6 +198,7 @@ mocks.set("@/lib/firebaseAdmin", `
         const snap = data => ({exists: !!data, data: () => data});
         return {
             getAll: async (...refs) => refs.slice(0, -1).map(ref => snap(rows.events?.[ref.id])),
+            runTransaction: async run => run({get: ref => ref.get(), update: (ref, fields) => Object.assign(rows.admins[ref.id], fields)}),
             collection: name => ({
                 doc: id => ({id, get: async () => snap(rows[name]?.[id])}),
                 where(field, op, values) {
@@ -208,7 +209,7 @@ mocks.set("@/lib/firebaseAdmin", `
                             if (!this.n) throw new Error('Unbounded cache lookup');
                             const docs = Object.values(rows[name] ?? {}).filter(row => {
                                                             const value = field.split(".").reduce((obj, segment) => obj?.[segment], row);
-                                                            return op === 'in' ? values.includes(value) : value === values;
+                                                            return op === 'in' ? values.includes(value) : op === 'array-contains' ? value?.includes(values) : value === values;
                                                         }).slice(0, this.n).map(snap);
                             return {docs, empty: !docs.length};
                         },
@@ -401,6 +402,41 @@ test("directory derivatives require the live, unchanged public member and reject
         assert.equal(gone.status, 404);
         assert.equal(cacheOf(gone), noStore);
     }
+});
+
+test("eligible profile uploads automatically stage a compact private preview", async () => {
+    const photoURL = "/api/gallery/media?key=profiles%2Fu%2Ffirst.webp";
+    const member = { role: "CTO", status: "active", photoURL };
+    offline.publicRows = { admins: { "member-1": member } };
+    const raw = Buffer.alloc(600 * 600 * 3);
+    for (let i = 0; i < raw.length; i++) raw[i] = (Math.floor(i / 83) * 19) % 256;
+    const photo = await sharp(raw, { raw: { width: 600, height: 600, channels: 3 } }).png().toBuffer();
+    const res = await upload(form(photo, "profiles"));
+    assert.equal(res.status, 200);
+    const { url } = await res.json();
+    assert.equal(member.photoURL, photoURL);
+    assert.equal(member.autoDirectoryPhotos[0].source, url);
+    assert.match(calls[1].Key, /^directory-portraits\/v2\/[a-f0-9]{32}\.webp$/);
+    assert.equal((await sharp(calls[1].Body).metadata()).width, 256);
+    assert.equal((await serve(media(calls[1].Key))).status, 404);
+});
+
+test("future portrait previews only serve after the profile points at their corresponding source", async () => {
+    const key = `directory-portraits/v2/${"b".repeat(32)}.webp`;
+    const old = `directory-portraits/v2/${"a".repeat(32)}.webp`;
+    const photoURL = "/api/gallery/media?key=profiles%2Fu%2Ffirst.webp";
+    const replacement = "/api/gallery/media?key=profiles%2Fu%2Fsecond.webp";
+    const member = { role: "CTO", status: "active", photoURL,
+        autoDirectoryPhotoKeys: [old, key],
+        autoDirectoryPhotos: [{ key: old, source: photoURL }, { key, source: replacement }] };
+    offline.publicRows = { admins: { one: member } };
+    offline.send = async () => stored("data", "image/webp");
+    assert.equal((await serve(media(key))).status, 404);
+    assert.equal(cacheOf(await serve(media(old))), "public, max-age=60, s-maxage=300");
+    member.photoURL = replacement;
+    assert.equal((await serve(media(old))).status, 404);
+    assert.equal(cacheOf(await serve(media(key))), "public, max-age=60, s-maxage=300");
+    assert.equal(cacheOf(await serve(media(key, { authorization: "Bearer fake" }))), noStore);
 });
 
 test("gallery renditions follow the public master and gallery thumbnails follow a published video", async () => {

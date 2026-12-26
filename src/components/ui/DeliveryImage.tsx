@@ -18,7 +18,6 @@ export default function DeliveryImage({ src, alt, unoptimized, ...props }: Image
     const displaySizes = sizes ?? (props.width ? `${props.width}px` : "100vw");
     return <picture>
         <source type="image/webp" sizes={displaySizes} srcSet={variants.map(({ width, file }) => `/images/prebuilt/${file} ${width}w`).join(", ")} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- prebuilt responsive variants; original is the native picture fallback */}
-        <img {...image} />
+        <img {...image} alt={alt} />
     </picture>;
 }

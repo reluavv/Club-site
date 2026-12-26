@@ -1,5 +1,6 @@
 import { compressVideo } from "@/lib/videoCompress";
 import { optimizeImage } from "@/lib/mediaImages";
+import { stageDirectoryPhoto } from "@/lib/directoryPhotoUpload";
 import { MediaUploadError, readMediaForm, sniffMediaUpload } from '@/lib/mediaUploadServer';
 import { NextResponse } from 'next/server';
 import { getAdminContext, hasPermission, unauthorized, forbidden, logServerActivity } from '@/lib/serverAuthz';
@@ -118,7 +119,14 @@ export async function POST(request: Request) {
         }
 
         // Publish the primary first so a failed write cannot orphan a poster.
-        await uploadObject(config, key, optimized.data, optimized.contentType);
+        const mediaUrl = await uploadObject(config, key, optimized.data, optimized.contentType);
+        if ((path === "profiles" || path === "team_profiles") && (ctx.isAdmin || onboarding) &&
+            "animated" in optimized && !optimized.animated && "width" in optimized &&
+            Math.max(Number(optimized.width), Number(optimized.height)) > 256) {
+            await stageDirectoryPhoto(config, ctx.uid, mediaUrl, optimized.data).catch(() => {
+                console.warn("Directory portrait preview skipped; retained the optimized profile image.");
+            });
+        }
         let videoThumbnailKey: string | undefined;
         if (sniffed.type === 'video') {
             try {
@@ -138,8 +146,7 @@ export async function POST(request: Request) {
 
         await logServerActivity(ctx.uid, ctx.name, 'Uploaded media', { namespace: path, contentType: optimized.contentType, key });
 
-        // Return protected delivery URL
-        const mediaUrl = `/api/gallery/media?key=${encodeURIComponent(key)}`;
+        // Return the original profile/media delivery URL, not the derivative.
 
         return NextResponse.json({ url: mediaUrl, key, ...(video ? {processingStatus: normalized && videoThumbnailKey ? 'done' : 'partial'} : {}), ...(videoThumbnailKey ? { thumbnailKey: videoThumbnailKey } : {}) }, { status: 200 });
 

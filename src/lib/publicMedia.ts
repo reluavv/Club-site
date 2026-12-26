@@ -11,8 +11,12 @@ const LIMIT = 4;
 
 export async function isPublishedDirectoryPhoto(key: string): Promise<boolean> {
     try {
-        const match = await getAdminFirestore().collection("admins").where("directoryPhoto.key", "==", key)
-            .select("role", "status", "createdAt", "approvedAt", "exCoreAt", "photoURL", "directoryPhoto").limit(LIMIT).get();
+        const admins = getAdminFirestore().collection("admins");
+        const query = key.startsWith("directory-portraits/v2/")
+            ? admins.where("autoDirectoryPhotoKeys", "array-contains", key)
+            : admins.where("directoryPhoto.key", "==", key);
+        const match = await query.select("role", "status", "createdAt", "approvedAt", "exCoreAt",
+            "photoURL", "directoryPhoto", "autoDirectoryPhotos").limit(LIMIT).get();
         return match.docs.some(doc => {
             const data = doc.data();
             return data.status === "active" && currentDirectoryPhotoKey(data) === key && Boolean(projectTeamCard(data, 0)?.photoURL);

@@ -38,10 +38,24 @@ export default function StarBackground() {
             window.removeEventListener("pointermove", move);
             if (enabled.matches) window.addEventListener("pointermove", move, { passive: true });
         }
+        let scrollFrame = 0;
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        function driftOnScroll() {
+            if (scrollFrame || reduced.matches) return;
+            scrollFrame = requestAnimationFrame(() => {
+                scrollFrame = 0;
+                const scrollMax = document.documentElement.scrollHeight - innerHeight;
+                const progress = Math.max(0, Math.min(1, scrollY / Math.max(scrollMax, 1)));
+                layer.style.setProperty("--drift-y", `${-4 * progress}vh`);
+            });
+        }
+        window.addEventListener("scroll", driftOnScroll, { passive: true });
         configure();
         enabled.addEventListener("change", configure);
         return () => {
             cancelAnimationFrame(frame);
+            cancelAnimationFrame(scrollFrame);
+            window.removeEventListener("scroll", driftOnScroll);
             enabled.removeEventListener("change", configure);
             window.removeEventListener("pointermove", move);
         };

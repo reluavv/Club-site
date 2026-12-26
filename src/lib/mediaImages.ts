@@ -18,7 +18,7 @@ export function optimizeImage(bytes: Buffer, path: string) {
         const animated = (metadata.pages ?? 1) > 1;
         const profile = ["profiles", "avatars", "team_profiles"].includes(path);
         const gallery = path === "gallery" && !animated;
-        const max = profile ? 512 : path === "resource-thumbnails" ? 640 : animated ? 960 : gallery ? 2560 : 1920;
+        const max = path === "directory-portraits" ? 256 : profile ? 512 : path === "resource-thumbnails" ? 640 : animated ? 960 : gallery ? 2560 : 1920;
         if (!animated) image.autoOrient();
         image.resize(max, max, { fit: "inside", withoutEnlargement: true });
         const jpeg = gallery && !metadata.hasAlpha;

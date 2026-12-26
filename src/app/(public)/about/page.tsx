@@ -12,7 +12,7 @@ import { publicRead } from '@/lib/publicRead';
 const readRoles = publicRead(() => getAdminFirestore().collection('club_roles').select('label','rank','limit').get());
 const readTeam = publicRead(async () => {
     const snapshot = await getAdminFirestore().collection('admins').where('status','==','active')
-        .select('role','status','createdAt','approvedAt','exCoreAt','photoURL','displayName','socials','directoryPhoto').get();
+        .select('role','status','createdAt','approvedAt','exCoreAt','photoURL','displayName','socials','directoryPhoto','autoDirectoryPhotos').get();
     return snapshot.docs.flatMap((doc, index) => {
         const data = doc.data();
         const member = projectTeamCard(data, index);
