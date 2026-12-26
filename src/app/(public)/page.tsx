@@ -1,5 +1,5 @@
 import Activation from "@/components/public/Activation";
-import Image from "next/image";
+import Image from "@/components/ui/DeliveryImage";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { JoinLink, NextEvent } from "@/components/public/HomeActions";

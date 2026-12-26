@@ -36,7 +36,7 @@ const mocks = new Map([
 registerHooks({
     resolve(name, context, next) {
         if (mocks.has(name)) return { shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(mocks.get(name))}` };
-        if (name.startsWith("@/lib/")) return next(new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href, context);
+        if (name.startsWith("@/lib/") || name === "@/services/teamProjection") return next(new URL(`../src/${name.slice(2)}.ts`, import.meta.url).href, context);
         return next(name, context);
     },
 });
@@ -206,8 +206,10 @@ mocks.set("@/lib/firebaseAdmin", `
                         limit(n) { this.n = n; return this; },
                         async get() {
                             if (!this.n) throw new Error('Unbounded cache lookup');
-                            const docs = Object.values(rows[name] ?? {}).filter(row =>
-                                op === 'in' ? values.includes(row[field]) : row[field] === values).slice(0, this.n).map(snap);
+                            const docs = Object.values(rows[name] ?? {}).filter(row => {
+                                                            const value = field.split(".").reduce((obj, segment) => obj?.[segment], row);
+                                                            return op === 'in' ? values.includes(value) : value === values;
+                                                        }).slice(0, this.n).map(snap);
                             return {docs, empty: !docs.length};
                         },
                     };
@@ -378,6 +380,27 @@ test("public cache requires a current indexed publication reference, not an uplo
     const missing = await serve(media(eventImage));
     assert.equal(missing.status, 404);
     assert.equal(cacheOf(missing), noStore);
+});
+
+test("directory derivatives require the live, unchanged public member and reject aliases", async () => {
+    const key = `directory-portraits/v1/${"a".repeat(32)}.webp`;
+    const source = "https://cdn.test/original.jpg";
+    const member = { role: "CTO", status: "active", photoURL: source, directoryPhoto: { key, source } };
+    offline.publicRows = { admins: { one: member }, image_assets: { "asset-123": { key } } };
+    offline.send = async () => stored("data", "image/webp");
+    assert.equal(cacheOf(await serve(media(key))), "public, max-age=60, s-maxage=300");
+    for (const headers of [{ authorization: "Bearer fake" }, { cookie: "__session=fake" }]) {
+        assert.equal(cacheOf(await serve(media(key, headers))), noStore);
+    }
+    const alias = await image(mediaRequest(), { params: Promise.resolve({ id: "asset-123" }) });
+    assert.equal(alias.status, 404);
+    assert.equal(cacheOf(alias), noStore);
+    for (const change of [{ status: "onboarding" }, { exCoreAt: null }, { photoURL: `${source}?updated` }]) {
+        offline.publicRows.admins.one = { ...member, ...change };
+        const gone = await serve(media(key));
+        assert.equal(gone.status, 404);
+        assert.equal(cacheOf(gone), noStore);
+    }
 });
 
 test("gallery renditions follow the public master and gallery thumbnails follow a published video", async () => {

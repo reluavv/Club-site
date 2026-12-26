@@ -39,7 +39,7 @@ const nextConfig = {
         // Next caps localPatterns at 25 entries; a glob alternation preserves
         // exact file matching without letting a prefix authorize a new route.
         localPatterns: ['images', 'avatars'].flatMap(dir => {
-            const files = bundled.filter(path => path.startsWith(`/${dir}/`) && /\.(?:avif|gif|jpe?g|png|webp)$/i.test(path));
+            const files = bundled.filter(path => path.startsWith(`/${dir}/`) && !path.startsWith('/images/prebuilt/') && /\.(?:avif|gif|jpe?g|png|webp)$/i.test(path));
             return files.length ? [{ pathname: files.length === 1 ? files[0] : `{${files.join(',')}}`, search: '' }] : [];
         }),
     },
@@ -91,7 +91,9 @@ const nextConfig = {
                 source,
                 missing: ['range', 'if-match', 'if-unmodified-since'].map(key => ({ type: 'header', key })),
                 headers: [
-                    { key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' },
+                    { key: 'Cache-Control', value: source.startsWith('/images/prebuilt/')
+                        ? 'public, max-age=31536000, immutable'
+                        : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800' },
                     { key: 'Vary', value: 'Range, If-Match, If-Unmodified-Since' },
                 ],
             })),

@@ -22,10 +22,17 @@ export default function StarBackground() {
     useEffect(() => {
         const layer = sky.current!;
         const enabled = matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)");
+        let frame = 0;
+        let x = 0, y = 0;
         function move(event: PointerEvent) {
             if (event.pointerType !== "mouse") return;
-            layer.style.setProperty("--dx", `${(event.clientX / innerWidth - .5) * 32}px`);
-            layer.style.setProperty("--dy", `${(event.clientY / innerHeight - .5) * 24}px`);
+            x = event.clientX; y = event.clientY;
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                layer.style.setProperty("--dx", `${(x / innerWidth - .5) * 32}px`);
+                layer.style.setProperty("--dy", `${(y / innerHeight - .5) * 24}px`);
+            });
         }
         function configure() {
             window.removeEventListener("pointermove", move);
@@ -34,6 +41,7 @@ export default function StarBackground() {
         configure();
         enabled.addEventListener("change", configure);
         return () => {
+            cancelAnimationFrame(frame);
             enabled.removeEventListener("change", configure);
             window.removeEventListener("pointermove", move);
         };

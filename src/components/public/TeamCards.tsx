@@ -22,6 +22,7 @@ export default function TeamMemberCard({
     onOpen,
     accentScope,
     icon,
+    eagerPhoto = false,
 }: {
     member: TeamCardStats;
     onOpen: () => void;
@@ -29,6 +30,7 @@ export default function TeamMemberCard({
     accentScope?: "blue" | "purple" | "yellow";
     /** Optional role badge icon (rendered from the member's category/role). */
     icon?: React.ReactNode;
+    eagerPhoto?: boolean;
 }) {
     const initials = member.name.charAt(0).toUpperCase();
     const accent = accentScope ?? (member.name.length % 2 === 0 ? "blue" : "purple");
@@ -51,7 +53,8 @@ export default function TeamMemberCard({
                 <div className="relative w-24 h-24 mb-4">
                     <div className={`w-full h-full rounded-full border-2 ${ring} overflow-hidden shadow-[0_0_15px_rgba(59,130,246,0.3)] bg-black relative`}>
                         {member.image ? (
-                            <Image src={member.image} alt="" fill className="object-cover" sizes="96px" />
+                            <Image src={member.image} alt="" fill className="object-cover" sizes="96px"
+                                loading={eagerPhoto ? "eager" : "lazy"} fetchPriority={eagerPhoto ? "high" : undefined} />
                         ) : (
                             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-500/30 to-purple-600/30 text-3xl font-bold text-white/90" aria-hidden="true">
                                 {initials}

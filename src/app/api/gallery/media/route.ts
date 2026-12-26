@@ -1,7 +1,9 @@
 import { getAdminContext, hasPermission } from "@/lib/serverAuthz";
 import { deliveryHeaders, resolveMediaRange } from "@/lib/mediaDelivery";
 import { canShareDelivery, DELIVERY_VARY, privateHeaders, PRIVATE_NO_STORE, PUBLIC_MEDIA } from "@/lib/cachePolicy";
-import { isPublicMedia } from "@/lib/publicMedia";
+import { isPublicMedia, isPublishedDirectoryPhoto } from "@/lib/publicMedia";
+import { isDirectoryPhotoKey } from "@/lib/directoryPhoto";
+import { PUBLIC_STASH } from "@/lib/cachePolicy";
 import { isRestrictedRecoveryKey } from "@/lib/storageValidation";
 import { getStorageConfig, streamObject, headObject, validateKey } from "@/lib/objectStorage";
 
@@ -22,6 +24,8 @@ export async function GET(request: Request) {
     const key = keys[0];
     if (keys.length !== 1 || !validateKey(key)) return fail("Invalid object key.", 400);
 
+    const directoryPhoto = isDirectoryPhotoKey(key);
+    if (directoryPhoto && !await isPublishedDirectoryPhoto(key)) return fail("Item not found.", 404);
     const recovery = isRestrictedRecoveryKey(key);
     if (recovery) {
         const ctx = await getAdminContext(request);
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
     headers.set("Vary", DELIVERY_VARY);
     const cacheable = !partial && !recovery && canShareDelivery(request) &&
         search === `?key=${encodeURIComponent(key)}` && headers.get("Content-Disposition")?.startsWith("inline;") &&
-        !!object.contentLength && await isPublicMedia(key);
-    headers.set("Cache-Control", cacheable ? PUBLIC_MEDIA : PRIVATE_NO_STORE);
+        !!object.contentLength && (directoryPhoto || await isPublicMedia(key));
+            headers.set("Cache-Control", cacheable ? (directoryPhoto ? PUBLIC_STASH : PUBLIC_MEDIA) : PRIVATE_NO_STORE);
     return new Response(object.body, { status: partial ? 206 : 200, headers });
 }

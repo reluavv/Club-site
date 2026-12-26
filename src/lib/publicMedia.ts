@@ -4,7 +4,23 @@ import { friendlyImageUrl } from "@/lib/imageStash";
 import { galleryPhoto, mediaUrl, mobileVideoKey } from "@/lib/mediaVariants";
 import { isRestrictedRecoveryKey, validateKey } from "@/lib/storageValidation";
 
+import { currentDirectoryPhotoKey, isDirectoryPhotoKey } from "@/lib/directoryPhoto";
+import { projectTeamCard } from "@/services/teamProjection";
+
 const LIMIT = 4;
+
+export async function isPublishedDirectoryPhoto(key: string): Promise<boolean> {
+    try {
+        const match = await getAdminFirestore().collection("admins").where("directoryPhoto.key", "==", key)
+            .select("role", "status", "createdAt", "approvedAt", "exCoreAt", "photoURL", "directoryPhoto").limit(LIMIT).get();
+        return match.docs.some(doc => {
+            const data = doc.data();
+            return data.status === "active" && currentDirectoryPhotoKey(data) === key && Boolean(projectTeamCard(data, 0)?.photoURL);
+        });
+    } catch {
+        return false;
+    }
+}
 const eventIdPattern = /^[\w-]{1,128}$/;
 
 function urlCandidates(paths: string[]) {
@@ -14,7 +30,7 @@ function urlCandidates(paths: string[]) {
 }
 
 function shareableKey(key: string) {
-    return validateKey(key) && !isRestrictedRecoveryKey(key) && !/^\/?(?:profiles|avatars|team_profiles)\//.test(key);
+    return validateKey(key) && !isRestrictedRecoveryKey(key) && !isDirectoryPhotoKey(key) && !/^\/?(?:profiles|avatars|team_profiles)\//.test(key);
 }
 
 function publishedEvent(event: { publication?: unknown }) {

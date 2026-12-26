@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/DeliveryImage";
 import { useState, useRef, useEffect, useCallback } from "react";
 
 const GIF_SRC = "/images/seaofsorrow/hornet.gif";
@@ -250,7 +250,7 @@ export default function SeaOfSorrow() {
                         className="pointer-events-auto cursor-pointer bg-transparent p-0"
                         aria-label="Play Sea of Sorrow animation"
                     >
-                        <Image src={src} alt={alt} width={width} height={height} className="block h-auto w-[50px] max-w-none" />
+                        <Image src={src} alt={alt} width={width} height={height} sizes="50px" className="block h-auto w-[50px] max-w-none" />
                     </button>
                 ))}
                 {showImage && showImage !== "dude" && (
@@ -263,6 +263,7 @@ export default function SeaOfSorrow() {
                         alt=""
                         width={3000}
                         height={3000}
+                        sizes="104px"
                         className="pointer-events-none block h-auto w-[104px] max-w-none -translate-x-[54px] translate-y-[0px]"
                     />
                 )}
@@ -289,13 +290,14 @@ export default function SeaOfSorrow() {
                             alt=""
                             width={3000}
                             height={3000}
+                            sizes="104px"
                             className="pointer-events-none absolute left-[100%] top-[52%] -translate-x-1/2 -translate-y-1/2 h-auto w-[104px] max-w-none"
                         />
                     )}
                 </div>
             )}
-            <audio ref={hornetAudioRef} src={HORNET_JUMP_SRC} preload="auto" className="hidden" />
-            <audio ref={crystalAudioRef} src={CRYSTAL_SRC} preload="auto" className="hidden" />
+            <audio ref={hornetAudioRef} src={HORNET_JUMP_SRC} preload={showJohn ? "auto" : "none"} className="hidden" />
+            <audio ref={crystalAudioRef} src={CRYSTAL_SRC} preload={showJohn ? "auto" : "none"} className="hidden" />
         </>
     );
 }

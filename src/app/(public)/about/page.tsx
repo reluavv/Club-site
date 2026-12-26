@@ -4,14 +4,22 @@ import AboutClient from './AboutClient';
 import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import { AdminProfile } from '@/types';
 import { ClubRole, withBuiltIns } from '@/lib/roles';
+import { currentDirectoryPhotoKey } from "@/lib/directoryPhoto";
+import { mediaUrl } from "@/lib/mediaVariants";
 import { publicRead } from '@/lib/publicRead';
 
 // Do not retain settled admin-derived projections: directory revocation remains live.
 const readRoles = publicRead(() => getAdminFirestore().collection('club_roles').select('label','rank','limit').get());
 const readTeam = publicRead(async () => {
     const snapshot = await getAdminFirestore().collection('admins').where('status','==','active')
-        .select('role','status','createdAt','approvedAt','exCoreAt','photoURL','displayName','socials').get();
-    return snapshot.docs.map((doc, index) => projectTeamCard(doc.data(), index)).filter(m => m !== null);
+        .select('role','status','createdAt','approvedAt','exCoreAt','photoURL','displayName','socials','directoryPhoto').get();
+    return snapshot.docs.flatMap((doc, index) => {
+        const data = doc.data();
+        const member = projectTeamCard(data, index);
+        if (!member) return [];
+        const key = member.photoURL && currentDirectoryPhotoKey(data);
+        return [{ ...member, photoURL: key ? mediaUrl(key) : member.photoURL }];
+    });
 });
 
 export const metadata: Metadata = {

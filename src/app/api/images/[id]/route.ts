@@ -1,6 +1,7 @@
 import { deliveryHeaders, externalImageUrl } from "@/lib/mediaDelivery";
 import { canShareDelivery, DELIVERY_VARY, privateHeaders, PRIVATE_NO_STORE, PUBLIC_STASH } from "@/lib/cachePolicy";
 import { isPublicStashImage } from "@/lib/publicMedia";
+import { isDirectoryPhotoKey } from "@/lib/directoryPhoto";
 import { isRestrictedRecoveryKey } from "@/lib/storageValidation";
 import { getAdminFirestore } from "@/lib/firebaseAdmin";
 import { isAssetId } from "@/lib/imageStash";
@@ -56,7 +57,7 @@ async function deliver(request: Request, context: RouteContext) {
         if (!validateKey(asset.key)) {
             return fail("Stored object key failed validation.", 500);
         }
-        if (isRestrictedRecoveryKey(asset.key)) return fail("Image not found.", 404);
+        if (isRestrictedRecoveryKey(asset.key) || isDirectoryPhotoKey(asset.key)) return fail("Image not found.", 404);
         const config = getStorageConfig();
         if (!config) {
             return fail("Media storage is not configured.", 503);

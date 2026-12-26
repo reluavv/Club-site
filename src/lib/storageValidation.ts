@@ -22,7 +22,8 @@ const B2_KEY_RE = /^\/?(alumini|gallery|avatars|profiles|team_profiles|resources
 export function validateKey(key: string): boolean {
     if (typeof key !== "string" || key.length > 1024) return false;
     // A terminal dot segment can be normalized by URL-based storage clients.
-    return B2_KEY_RE.test(key) && !key.endsWith("/.") && !key.endsWith("/..");
+    return /^directory-portraits\/v1\/[0-9a-f]{32}\.webp$/.test(key) ||
+        (B2_KEY_RE.test(key) && !key.endsWith("/.") && !key.endsWith("/.."));
 }
 
 /**

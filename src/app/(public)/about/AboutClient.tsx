@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AdminProfile } from "@/types";
-import Image from "next/image";
+import Image from "@/components/ui/DeliveryImage";
 import { ChevronRight } from "lucide-react";
 import TeamMemberCard from "@/components/public/TeamCards";
 import { ClubRole, DEFAULT_ROLE_ID, roleLabel, sortMembersByRole } from "@/lib/roles";
@@ -48,9 +48,10 @@ export default function AboutClient({ team, roles }: AboutClientProps) {
                     </h2>
                     <div className="max-w-7xl mx-auto px-4 mb-16">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 justify-items-center items-stretch">
-                            {coreTeam.map(u => (
+                            {coreTeam.map((u, index) => (
                                 <TeamMemberCard
                                     key={u.uid}
+                                    eagerPhoto={index === 0}
                                     member={{ name: u.displayName || "Member", role: roleLabel(roles, u.role), image: u.photoURL || "" }}
                                     icon={<RoleIcon role={u.role} />}
                                     onOpen={() => setSelectedMember(u)}

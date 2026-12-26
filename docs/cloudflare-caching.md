@@ -23,7 +23,7 @@ Policies below are for successful, eligible responses; failures, protected paths
 | `/api/health`, other/unknown API paths | Health excluded; most other paths covered | `private, no-store`. CDN must never substitute a cached readiness result. |
 | `/auth/*`, `/profile`, `/admin`, configured workspace and descendants | Protected paths were no-store; nonce-bearing public HTML depended on Next defaults | `private, no-store` for dynamic HTML and RSC, with existing nonce and admin authorization/404 behavior intact. `robots.txt`/`sitemap.xml` remain CDN-bypassed. |
 
-Public proof uses bounded, indexed equality/`in` reads with field projections. A gallery document must reference the object or a recognized generated master, and its parent must still exist in public `events`. For event banners/covers, only references in `events` count; legacy events without a publication flag remain eligible, but drafts, scheduled records not yet promoted, and archived events do not. Resource image/PDF URLs and thumbnails use public `resources`. Stash aliases referenced by published events, resources, alumni or public team directories can be cached. Personal upload namespaces (`profiles`, B2 `avatars`, `team_profiles`) never qualify, even when a person also appears in a public directory. User/admin/private collections, legacy URL forms not recognized by the indexed proof, and unproven raw Stash keys do not grant eligibility. A failed Firestore check leaves existing delivery working with `private, no-store`. **No-store is not access control**: existing key-based access is preserved except for the recovery-original alias hole. Unpublishing a document does not revoke access to a known raw key; remove or separately restrict the object when revocation is needed.
+Public proof uses bounded, indexed equality/`in` reads with field projections. A gallery document must reference the object or a recognized generated master, and its parent must still exist in public `events`. For event banners/covers, only references in `events` count; legacy events without a publication flag remain eligible, but drafts, scheduled records not yet promoted, and archived events do not. Resource image/PDF URLs and thumbnails use public `resources`. Stash aliases referenced by published events, resources, alumni or public team directories can be cached. Personal originals (`profiles`, B2 `avatars`, `team_profiles`) never qualify, even when a person also appears in a public directory. The reserved generated `directory-portraits/v1/` keys are separate copies with a dedicated live publication guard. User/admin/private collections, legacy URL forms not recognized by the indexed proof, and unproven raw Stash keys do not grant eligibility. A failed Firestore check leaves existing delivery working with `private, no-store`. **No-store is not access control**: existing key-based access is preserved except for the recovery-original alias hole. Unpublishing a document does not revoke access to a known raw key; remove or separately restrict the object when revocation is needed.
 
 ## Cloudflare Dashboard rules, in this order
 
@@ -56,11 +56,11 @@ Go to **Caching → Cache Rules** for `reluclub.com`. Audit existing Cache Rules
 
 **Cache eligibility:** Eligible for cache. **Edge TTL:** Use cache-control header if present, bypass cache if not. **Browser TTL:** Respect origin. **Cache key:** leave unset (default; preserve entire query). **TTL by status code:** leave unset; do not override origin errors. If an older deployment does not emit the expected static headers on both successes and failures, leave this rule off until rollout verification.
 
-### 3. Verified public media API — initially disabled
+### 3. Verified public media API — active after production validation
 
 ```text
 (http.host eq "reluclub.com" and
- http.request.method in {"GET" "HEAD"} and
+ http.request.method in {"GET" "HEAD" "PURGE"} and
  not http.request.headers.truncated and
  (
    http.request.uri.path in {"/api/gallery/media" "/api/avatars"} or
@@ -72,6 +72,14 @@ Go to **Caching → Cache Rules** for `reluclub.com`. Audit existing Cache Rules
 ```
 
 Use the **same settings as Rule 2**. Do not add successful-status or default TTL overrides that can make `private`/`no-store` cacheable; do not strip `Set-Cookie`. Range is blocked at the edge and never public at the origin, including fallback 200s. Do not enable Cloudflare caching of 206. Deploy the origin patch first, clear superseded Firebase/Cloudflare entries, and verify public/private responses at **both layers** before enabling this rule. If the Firebase CDN or an existing policy does not preserve the origin directives, do not enable it.
+
+`PURGE` is included for Cloudflare single-file purge rule matching, not as an application delivery method. Direct B2 full-video/PDF and Range behavior have been validated through both CDN layers.
+
+### Prebuilt image maintenance
+
+- Run `node scripts/generate-bundled-images.mjs` with the pinned Node version after updating bundled originals. Commit the manifest and its generated WebP files; remove obsolete generated files deliberately. The output filename fingerprints its bytes and successful `/images/prebuilt/` responses use a one-year immutable TTL. Cloudflare needs no separate rule; the existing `/images/` allowlist applies. Do not overwrite immutable files or cache `/_next/image` on an Accept-insensitive Cloudflare cache key.
+- To optimize a legacy team portrait, first deploy the directory guard, then run `node --env-file=.env.local scripts/prepare-directory-photos.mjs --project=relu-480416` (dry run by default). Add `--apply` only when authorized. This processes only the existing public projection of active members with eligible legacy Firebase Storage photos. It adds a separate 256 px derivative without changing the original profile field or using it as CDN input. Storage and Firestore remain private.
+- A changed photo, removed member, or revoked role makes the previous derivative ineligible at origin. Purge the exact canonical Cloudflare URL if removing access before the 60-second browser and 300-second CDN freshness windows; Firebase Hosting can still retain an upstream hit until expiry or Hosting invalidation. To roll back a derivative, remove the server-only `directoryPhoto` field, purge/expire its URL, then delete its B2 versions. Older revisions reject the reserved namespace, so an application rollback falls back to the original portrait URLs without exposing the derivatives.
 
 ### 4. Protected routes and request bypass — last
 
