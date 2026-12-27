@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { cookies } from 'next/headers';
 import { managedImageKey, getPublicImageUrl, readRestrictedImage } from '@/lib/imageStorage';
 import { sessionAccount, SESSION_COOKIE } from '@/lib/workspaceSession';
 import { getAdminFirestore } from '@/lib/firebaseAdmin';
@@ -43,16 +43,15 @@ async function deliver(request: Request) {
             if (name?.startsWith('managed-v1-private-')) {
                 // The onboarding original stays server-only. Once the staff directory
                 // actually publishes this exact portrait, the same alias can serve it.
-                const account = await getAdminContext(request) ?? await sessionAccount(new NextRequest(request).cookies.get(SESSION_COOKIE)?.value);
+                const account = await getAdminContext(request) ?? await sessionAccount((await cookies()).get(SESSION_COOKIE)?.value);
                 if (account?.uid !== owner) {
                     if (folder !== 'team_profiles') return fail('Item not found.', 404);
                     const db = getAdminFirestore();
                     const profile = (await db.collection('admins').doc(owner).get()).data();
                     const url = `/api/gallery/media?key=${encodeURIComponent(key)}`;
                     if (!profile || projectTeamCard(profile, 0)?.photoURL !== url) {
-                        const linked = await db.collection('ex_core_members').where('linkedUserId', '==', owner)
-                            .where('photoURL', '==', url).limit(1).get();
-                        if (linked.empty) return fail('Item not found.', 404);
+                        const linked = await db.collection('ex_core_members').where('linkedUserId', '==', owner).limit(2).get();
+                        if (!linked.docs.some(member => member.get('photoURL') === url)) return fail('Item not found.', 404);
                     }
                 }
                 const image = await readRestrictedImage(key);
@@ -65,7 +64,8 @@ async function deliver(request: Request) {
             const target = await getPublicImageUrl(key);
             return target ? new Response(null, { status:307, headers:{ ...privateHeaders, Location:target.href } })
                 : fail('Item not found.', 404);
-        } catch {
+        } catch (error) {
+            console.warn('Managed image delivery failed:', (error as { code?: string })?.code ?? (error as Error)?.name);
             return fail('Image storage is unavailable.', 503);
         }
     }

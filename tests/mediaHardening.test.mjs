@@ -6,6 +6,7 @@ import { validateKey, validateLegacyRootKey } from "../src/lib/storageValidation
 
 const storageUrl = new URL("../src/lib/objectStorage.ts", import.meta.url).href;
 const mocks = new Map([
+    ["next/headers", "export const cookies = async () => ({get:()=>undefined});"],
     ["next/server", `export class NextRequest extends Request {}
     export class NextResponse extends Response {
         static redirect(url, init) { return new Response(null, {...init, headers: {...init.headers, Location: String(url)}}); }
