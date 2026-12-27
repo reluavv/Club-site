@@ -1,27 +1,19 @@
 import Image from "@/components/ui/DeliveryImage";
-import { ArrowRight, FileText, Image as ImageIcon, Link as LinkIcon, Download } from "lucide-react";
+import { ArrowUpRight, FileText, Image as ImageIcon, Link as LinkIcon, Download } from "lucide-react";
 import { Resource } from "@/types";
 
 export default function ResourceCard({ resource }: { resource: Resource }) {
-
-    // Stored URLs come from the admin form; only http(s) links are escapable
-    // into an <a href>. Anything else (javascript:, data:, empty) renders as a
-    // non-clickable informational card instead of an exploitable link.
     const href = /^https?:\/\//i.test(resource.url) ? resource.url : null;
 
-    // Determine the icon and label based on type
     const Meta = {
-        image: { icon: ImageIcon, label: "Image", color: "text-purple-400" },
-        pdf: { icon: FileText, label: "PDF", color: "text-red-400" },
-        url: { icon: LinkIcon, label: "External", color: "text-blue-400" }
+        image: { icon: ImageIcon, label: "Image" },
+        pdf: { icon: FileText, label: "PDF" },
+        url: { icon: LinkIcon, label: "External" }
     }[resource.type];
 
-    // Determine the display image
     const displayImage = resource.type === 'image'
         ? href || '/images/event-placeholder.jpg'
-        : resource.thumbnailUrl || "/images/event-placeholder.jpg"; // Fallback if no thumbnail
-
-    const cardClass = "resource-card surface relative flex h-full flex-col overflow-hidden";
+        : resource.thumbnailUrl || "/images/event-placeholder.jpg";
 
     return (
         <a
@@ -31,14 +23,12 @@ export default function ResourceCard({ resource }: { resource: Resource }) {
             aria-disabled={!href}
             tabIndex={!href ? -1 : undefined}
             aria-label={!href ? `${resource.title} (unavailable)` : undefined}
-            className={`${cardClass} ${href ? "group hover:border-blue-400/50 transition-colors" : ""}`}
+            className={`resource-card ${href ? "" : "is-disabled"}`}
         >
-            {/* Image/Thumbnail Area */}
-            <div className="relative h-48 w-full overflow-hidden bg-black/50">
-                {/* Provide visual hint for PDF without thumbnail */}
+            <div className="resource-card-media">
                 {resource.type === 'pdf' && !resource.thumbnailUrl ? (
-                    <div className="w-full h-full flex items-center justify-center bg-red-900/10">
-                        <FileText size={64} className="text-red-500/30" />
+                    <div className="resource-card-pdf">
+                        <FileText size={40} aria-hidden="true" />
                     </div>
                 ) : (
                     <Image
@@ -49,40 +39,26 @@ export default function ResourceCard({ resource }: { resource: Resource }) {
                         sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 72px) / 2), (max-width: 1400px) calc((100vw - 96px) / 3), 435px"
                     />
                 )}
-
-                {/* Type Badge */}
-                <div className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold border bg-[#10131e] ${Meta.color} border-white/10 flex items-center gap-2 shadow-lg`}>
-                    <Meta.icon size={12} />
-                    <span className="uppercase tracking-wider">{Meta.label}</span>
+                <div className="resource-card-badge">
+                    <Meta.icon size={12} aria-hidden="true" />
+                    <span>{Meta.label}</span>
                 </div>
             </div>
 
-            {/* Content Area */}
-            <div className="p-6 flex flex-col flex-grow">
-                {/* Category */}
-                <div className="mb-3">
-                    <span className="text-xs font-mono text-gray-400 uppercase tracking-widest border-l-2 border-blue-500 pl-2">
-                        {resource.category}
-                    </span>
-                </div>
+            <div className="resource-card-body">
+                <p className="resource-card-category">{resource.category}</p>
+                <h2 className="resource-card-title">{resource.title}</h2>
+                <p className="resource-card-desc">{resource.description}</p>
 
-                <h2 className="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition-colors line-clamp-2">
-                    {resource.title}
-                </h2>
-
-                <p className="text-gray-400 text-sm leading-relaxed mb-6 line-clamp-3 flex-grow">
-                    {resource.description}
-                </p>
-
-                <div className="pt-4 border-t border-white/5 flex items-center justify-between mt-auto">
-                    <span className="text-gray-500 text-xs font-mono group-hover:text-gray-300 transition-colors">
+                <div className="resource-card-footer">
+                    <span className="resource-card-action">
                         {href
                             ? (resource.type === 'pdf' ? 'View or download PDF' : 'Open resource')
                             : 'Link unavailable'}
                     </span>
-                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-all duration-300">
-                        {resource.type === 'pdf' ? <Download size={14} /> : <ArrowRight size={14} />}
-                    </div>
+                    <span className="resource-card-icon" aria-hidden="true">
+                        {resource.type === 'pdf' ? <Download size={15} /> : <ArrowUpRight size={15} />}
+                    </span>
                 </div>
             </div>
         </a>

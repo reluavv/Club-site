@@ -4,12 +4,18 @@
 
 :root {
     color-scheme: dark;
-    --foreground: #f5f7ff;
-    --background: #06070d;
-    --accent: #93c5fd;
-    --panel: #10131e;
+    --foreground: var(--color-text);
+    --background: var(--color-bg);
+    --accent: var(--color-accent);
+    --panel: var(--color-surface);
     --hairline: rgb(191 210 255 / 16%);
     --header-clearance: 6.5rem;
+}
+
+*,
+*::before,
+*::after {
+    border-radius: 0 !important;
 }
 
 html {
@@ -22,21 +28,15 @@ body {
     background: var(--background);
 }
 
-/* The animated planes sit above the original distant sky. */
+/* The constellation spans the masthead; density fades in from the left. */
 .stars {
-    position: fixed;
-    /* Stable box even when streamed page content changes the scrollable viewport. */
-    inset: 0 0 auto;
-    height: 100vh;
-    height: 100lvh;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     overflow: hidden;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse 52% 62% at 38% 24%, #244cab26, transparent),
-        radial-gradient(ellipse 40% 54% at 68% 36%, #7548cb1c, transparent),
-        radial-gradient(circle at 67px 32px, #ebf6ff9e 0.65px, transparent 1.2px) 0 0 / 241px 193px,
-        radial-gradient(circle at 24px 73px, #a9bdff82 0.7px, transparent 1.4px) 0 0 / 173px 277px,
-        radial-gradient(circle at 87px 50px, #fafaff63 0.5px, transparent 1px) 0 0 / 137px 113px;
+    -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.45) 28%, rgba(0,0,0,0.82) 58%, #000 100%);
+    mask-image: linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.45) 28%, rgba(0,0,0,0.82) 58%, #000 100%);
 }
 
 /* Keep media and user-provided names, IDs and URLs within their column. */
@@ -140,6 +140,17 @@ html:has(.cookie-banner) { scroll-padding-bottom: min(46dvh, 13rem); }
 }
 
 @layer components {
+    .skel {
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgb(255 255 255 / 4%) 25%, rgb(255 255 255 / 10%) 37%, rgb(255 255 255 / 4%) 63%);
+        background-size: 400% 100%;
+        animation: skel-shimmer 1.4s ease-in-out infinite;
+    }
+    @keyframes skel-shimmer {
+        0% { background-position: 100% 0; }
+        100% { background-position: 0 0; }
+    }
+
     .public-title {
         @apply font-bold tracking-tight text-white text-center px-4;
         font-size: clamp(2rem, 1.3rem + 3.4vw, 3.75rem);
@@ -156,6 +167,7 @@ html:has(.cookie-banner) { scroll-padding-bottom: min(46dvh, 13rem); }
     }
     .nav-item {
         @apply inline-flex items-center justify-center gap-2 min-h-11 px-3 rounded-full text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white;
+        font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .nav-item[aria-current], .nav-item[aria-expanded="true"] {
         @apply bg-blue-500/20 text-blue-200;
@@ -175,6 +187,7 @@ html:has(.cookie-banner) { scroll-padding-bottom: min(46dvh, 13rem); }
     /* Chips/badges */
     .chip {
         @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border;
+        font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     /* Buttons: single radius (rounded-xl), shared heights, states and focus. */
@@ -182,6 +195,7 @@ html:has(.cookie-banner) { scroll-padding-bottom: min(46dvh, 13rem); }
         @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold text-center max-w-full
             transition-colors duration-150
             disabled:opacity-60 disabled:cursor-not-allowed;
+        font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .btn-sm { @apply px-3 py-1.5 text-xs; }
     .btn-md { @apply px-5 py-2.5 min-h-11 text-sm; }
@@ -213,13 +227,20 @@ html:has(.cookie-banner) { scroll-padding-bottom: min(46dvh, 13rem); }
     }
     .label {
         @apply block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2;
+        font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     /* Section headers for public pages: consistent eyebrow + title rhythm. */
     .eyebrow {
         @apply text-xs font-bold uppercase tracking-[0.25em] text-blue-400 text-center;
+        font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .section-title {
         @apply text-3xl md:text-4xl font-bold text-white tracking-tight text-center;
+    }
+
+    /* Occasional case-study / editorial content uses IBM Plex Sans. */
+    .case-study {
+        font-family: var(--font-plex-sans), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
     }
 }

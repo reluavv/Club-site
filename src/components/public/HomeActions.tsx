@@ -18,7 +18,7 @@ export function JoinLink() {
     }, []);
     if (signedIn === null) return <span aria-hidden="true" className="min-h-11 min-w-28" />;
     if (signedIn) return null;
-    return <Link href="/auth/signup" className="btn btn-md text-cyan-200 hover:bg-cyan-400/10">Join the Family</Link>;
+    return <Link href="/auth/signup" className="intro-tertiary">Join the Family</Link>;
 }
 
 type EventPreview = Pick<Event, "id" | "status" | "date" | "title" | "venue">;

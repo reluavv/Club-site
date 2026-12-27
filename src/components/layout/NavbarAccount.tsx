@@ -91,7 +91,7 @@ export default function NavbarAccount() {
                 <AccountMenu key={`${pathname}:${user.uid}`} uid={user.uid} staff={profile?.uid === user.uid}
                     initial={user.email?.charAt(0).toUpperCase() || "U"} />
             ) : (
-                <Link href="/auth/login" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-bold text-slate-950 transition-colors hover:bg-blue-100 sm:px-6">Sign In</Link>
+                <Link href="/auth/login" className="inline-flex min-h-11 items-center bg-[var(--color-accent)] px-4 font-meta text-sm font-medium text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--color-accent-hover)] sm:px-6">Sign In</Link>
             )}
             <SeaOfSorrow />
         </div>

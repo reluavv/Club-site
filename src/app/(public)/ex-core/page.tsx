@@ -1,13 +1,10 @@
-import { Metadata } from 'next';
+import { publicMetadata } from '@/lib/seo';
 import ExCoreClient from './ExCoreClient';
 import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import type { ExCoreMember } from '@/lib/excore';
 import { publicRead } from '@/lib/publicRead';
 
-export const metadata: Metadata = {
-    title: 'Ex-Core',
-    description: 'Former ReLU Core members and Activators, by the tenure recorded in their role history.',
-};
+export const metadata = publicMetadata('/ex-core');
 
 export const revalidate = 0;
 

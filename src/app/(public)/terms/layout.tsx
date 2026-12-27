@@ -1,9 +1,6 @@
-import { Metadata } from "next";
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: "Terms of Service",
-    description: "Terms for using the ReLU club website.",
-};
+export const metadata = publicMetadata('/terms');
 
 export default function Layout({ children }: { children: React.ReactNode }) {
     return children;

@@ -20,8 +20,6 @@ export default function EventDetails({ initial }: { initial: Event }) {
     const [offline, setOffline] = useState(false);
 
     useEffect(() => {
-        // The server supplies the first paint. Keep that content during transient
-        // transport failures; an actual removal or revocation must clear it.
         const stop = subscribeToEvent(initial.id, updated => {
             setEvent(updated ? effectiveEvent(updated) : null);
             setOffline(false);
@@ -41,125 +39,121 @@ export default function EventDetails({ initial }: { initial: Event }) {
     }, [initial.id]);
 
     if (!event) return (
-        <div className="min-h-screen pt-32 flex flex-col items-center justify-center gap-4 text-center px-4">
-            <h1 className="public-title">Event not found</h1>
-            <p className="text-gray-400">This event may have been removed or the link is incorrect.</p>
-            <Link href="/events" className="mt-2 px-6 py-2.5 rounded-full bg-white/10 border border-white/10 hover:bg-white/20 text-white text-sm font-bold transition-colors">
-                Browse all events
-            </Link>
+        <div className="about-page">
+            <div className="about-shell">
+                <div className="about-empty">
+                    <p className="about-empty-title">Event not found</p>
+                    <p className="about-empty-copy">This event may have been removed or the link is incorrect.</p>
+                    <Link href="/events" className="contact-secondary-btn mt-4 w-fit">Browse all events</Link>
+                </div>
+            </div>
         </div>
     );
 
     return (
-        <div className="min-h-screen pt-32 md:pt-36 pb-12 px-4">
-            <div className="max-w-6xl mx-auto">
-                <Link href="/events" className="inline-flex min-h-11 items-center gap-2 text-gray-400 hover:text-white transition-colors text-sm font-medium">
-                    <ArrowLeft size={18} /> Back to Events
+        <div className="about-page">
+            <div className="about-shell">
+                <Link href="/events" className="inline-flex min-h-11 items-center gap-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-sm font-[family-name:var(--font-favorit-mono)] uppercase tracking-[.08em]">
+                    <ArrowLeft size={16} aria-hidden="true" /> Back to events
                 </Link>
 
-                {offline && <p role="status">Live updates are unavailable. Reload to retry.</p>}
-                <div className="event-cover relative flex items-end pt-28 w-full min-h-[20rem] md:min-h-[26rem] rounded-3xl overflow-hidden mb-12 shadow-2xl shadow-blue-900/20">
-                    <Image
-                        src={event.image || "/images/banner.png"}
-                        alt={event.title}
-                        fill
-                        sizes="min(calc(100vw - 32px), 1152px)"
-                        priority
-                        className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/75 to-transparent" />
+                {offline && <p role="status" className="mt-4 text-sm text-[var(--color-warning)]">Live updates are unavailable. Reload to retry.</p>}
 
-                    <div className="relative p-5 md:p-12 w-full">
-                        <span className="type-chip mb-3">{EVENT_LABELS[eventTypeOf(event.eventType)]}</span>
-                        <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold text-white mb-4 leading-tight">{event.title}</h1>
-
-                        <div className="flex flex-wrap gap-2 md:gap-6">
-                            <div className="flex items-center gap-2 text-gray-300 bg-white/10 px-4 py-2 rounded-full">
-                                <Calendar size={20} className="text-blue-400" />
-                                <span>{event.date}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-gray-300 bg-white/10 px-4 py-2 rounded-full">
-                                <Clock size={20} className="text-purple-400" />
-                                <span>{event.time || 'Time TBD'}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-gray-300 bg-white/10 px-4 py-2 rounded-full">
-                                <MapPin size={20} className="text-red-400" />
-                                <span>{event.venue || 'Venue TBD'}</span>
-                            </div>
+                <div className="event-detail-hero">
+                    <div className="event-detail-media">
+                        <Image
+                            src={event.image || "/images/banner.png"}
+                            alt={event.title}
+                            fill
+                            sizes="min(calc(100vw - 2rem), 1280px)"
+                            priority
+                            className="object-cover"
+                        />
+                        <div className="event-shade absolute inset-0" />
+                    </div>
+                    <div className="event-detail-hero-body">
+                        <p className="eyebrow !text-left">Event / {EVENT_LABELS[eventTypeOf(event.eventType)]}</p>
+                        <h1 className="event-detail-title">{event.title}</h1>
+                        <div className="event-detail-meta">
+                            <span className="event-detail-meta-item"><Calendar size={15} aria-hidden="true" />{event.date || 'Date TBD'}</span>
+                            <span className="event-detail-meta-item"><Clock size={15} aria-hidden="true" />{event.time || 'Time TBD'}</span>
+                            <span className="event-detail-meta-item"><MapPin size={15} aria-hidden="true" />{event.venue || 'Venue TBD'}</span>
                         </div>
                     </div>
                 </div>
 
-                {/* Details Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
-                    <div className="lg:col-span-2 max-w-none text-lg">
-                        <h2 className="text-white font-bold text-2xl mb-4">About the Event</h2>
-                        {/* Shared renderer: same safe pipeline + styling as the admin
-                            preview; plain text still renders as plain paragraphs. */}
-                        <Markdown>{event.fullDescription || event.description}</Markdown>
+                <div className="event-detail-layout">
+                    <div className="event-detail-main">
+                        <p className="about-section-index">01 / About</p>
+                        <h2 className="about-section-title mb-6">About the event</h2>
+                        <div className="event-detail-prose">
+                            <Markdown>{event.fullDescription || event.description}</Markdown>
+                        </div>
 
                         {event.details && event.details.length > 0 && (
-                            <div className="mt-8">
-                                <h3 className="text-white font-bold text-xl mb-4">Highlights</h3>
-                                <ul className="space-y-2">
+                            <div className="mt-10 pt-8 border-t border-[var(--color-border)]">
+                                <p className="about-section-index">02 / Highlights</p>
+                                <h3 className="text-2xl font-medium tracking-[-0.02em] text-[var(--color-text)] mb-5">Highlights</h3>
+                                <ul className="space-y-4">
                                     {event.details.map((item, idx) => (
-                                        <li key={idx} className="flex items-start gap-3">
-                                            <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
-                                            <div className="min-w-0">
+                                        <li key={idx} className="flex items-start gap-4">
+                                            <span className="mt-2 w-1.5 h-1.5 bg-[var(--color-accent)] shrink-0" />
+                                            <div className="min-w-0 text-[var(--color-text-secondary)]">
                                                 <Markdown className="text-base">{item}</Markdown>
                                             </div>
                                         </li>
                                     ))}
                                 </ul>
                             </div>
-
                         )}
                     </div>
 
-                    {/* Sidebar */}
-                    <div className="space-y-6">
+                    <aside className="event-detail-aside">
                         <EventActions event={event}/>
-                        <Link className="inline-flex bg-blue-600 px-4 py-3 rounded-xl text-white" href={`/events?event=${encodeURIComponent(event.id)}`}>Registration & attendance</Link>
-                        {/* Rating for past events */}
+                        <Link className="contact-secondary-btn justify-between w-full" href={`/events?event=${encodeURIComponent(event.id)}`}>
+                            <span>Registration &amp; attendance</span>
+                            <ArrowLeft size={15} className="rotate-180" aria-hidden="true" />
+                        </Link>
+
                         {event.status === 'past' && event.avgRating != null && event.avgRating > 0 && (
-                            <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                                <h3 className="text-white font-bold text-lg mb-3">Community Rating</h3>
-                                <div className="flex items-center gap-2 mb-2">
+                            <div className="border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+                                <p className="about-section-index">Community rating</p>
+                                <div className="flex items-center gap-2 mb-3">
                                     {[1, 2, 3, 4, 5].map((star) => (
                                         <Star
                                             key={star}
-                                            size={22}
-                                            className={star <= Math.round(event.avgRating!) ? 'text-yellow-400' : 'text-gray-600'}
+                                            size={18}
+                                            className={star <= Math.round(event.avgRating!) ? 'text-[var(--color-warning)]' : 'text-[var(--color-text-muted)]'}
                                             fill={star <= Math.round(event.avgRating!) ? 'currentColor' : 'none'}
                                         />
                                     ))}
                                 </div>
-                                <p className="text-yellow-400 font-bold text-2xl">{event.avgRating.toFixed(1)} <span className="text-gray-500 text-sm font-normal">/ 5.0</span></p>
-                                <p className="text-gray-500 text-sm mt-1">{event.feedbackCount || 0} {event.feedbackCount === 1 ? 'review' : 'reviews'}</p>
+                                <p className="text-[var(--color-text)] font-medium text-2xl">{event.avgRating.toFixed(1)} <span className="text-[var(--color-text-muted)] text-sm font-normal">/ 5.0</span></p>
+                                <p className="text-[var(--color-text-muted)] text-sm mt-2 font-[family-name:var(--font-favorit-mono)]">{event.feedbackCount || 0} {event.feedbackCount === 1 ? 'review' : 'reviews'}</p>
                             </div>
                         )}
-                    </div>
+                    </aside>
                 </div>
 
-                {/* Gallery Section */}
                 {gallery.length > 0 && (
-                    <div className="border-t border-white/10 pt-16">
-                        <h2 className="text-3xl font-bold text-white mb-8 flex items-center gap-3">
-                            <ImageIcon className="text-yellow-400" /> Event Gallery
-                        </h2>
-
+                    <div className="border-t border-[var(--color-border)] pt-10 mt-10">
+                        <div className="about-section-head">
+                            <div>
+                                <p className="about-section-index">03 / Gallery</p>
+                                <h2 className="about-section-title">Event gallery</h2>
+                            </div>
+                        </div>
                         <EventGallery items={gallery} />
                     </div>
                 )}
 
-            {galleryLoading && <p role="status" className="text-center text-gray-400">Loading gallery…</p>}
-            {galleryFailed && <p role="status">Gallery unavailable. Reload to retry.</p>}
-            {!galleryLoading && !galleryFailed && gallery.length === 0 && (
-                    <div className="border-t border-white/10 pt-16 text-center text-gray-500">
-                        <p>No photos or videos uploaded for this event yet.</p>
+                {galleryLoading && <p role="status" className="text-center text-[var(--color-text-muted)] py-10">Loading gallery…</p>}
+                {galleryFailed && <p role="status" className="text-center text-[var(--color-warning)] py-10">Gallery unavailable. Reload to retry.</p>}
+                {!galleryLoading && !galleryFailed && gallery.length === 0 && (
+                    <div className="border-t border-[var(--color-border)] pt-10 mt-10">
+                        <p className="text-[var(--color-text-muted)]">No photos or videos uploaded for this event yet.</p>
                     </div>
                 )}
-
             </div>
         </div>
     );

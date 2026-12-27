@@ -16,6 +16,7 @@ export async function proxy(request: NextRequest) {
     const path = request.nextUrl.pathname;
     const readable = request.method === 'GET' || request.method === 'HEAD';
     const icon = path === '/icon.png' || path === '/apple-icon.png';
+    const preventIndexing = preview || !!process.env.VERCEL || process.env.RELU_NOINDEX === '1';
     // Keep bundled files outside the page/CSP and preview flows, as before.
     if (path.startsWith('/images/') || path.startsWith('/avatars/')) {
         return readable ? NextResponse.next() : new NextResponse(null, {
@@ -30,12 +31,15 @@ export async function proxy(request: NextRequest) {
                 { status: 403, headers: privateHeaders });
         }
     }
-    // These fixed metadata handlers contain no page scripts, nonce, or viewer data.
-    if (readable && (path === '/robots.txt' || path === '/sitemap.xml') &&
+    // The dynamic sitemap owns status and cache headers, including failures.
+    if (readable && path === '/sitemap.xml') return NextResponse.next();
+    // Robots contains no page scripts, nonce, or viewer data.
+    if (readable && path === '/robots.txt' &&
         ['rsc', 'next-router-state-tree', 'next-router-prefetch', 'next-router-segment-prefetch'].every(h => !request.headers.has(h))) {
         const response = NextResponse.next();
         response.headers.set('Vary', DELIVERY_VARY);
-        response.headers.set('Cache-Control', canShareDelivery(request) && !request.nextUrl.search
+        if (preventIndexing) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        response.headers.set('Cache-Control', !preventIndexing && canShareDelivery(request) && !request.nextUrl.search
             ? 'public, max-age=300, s-maxage=3600' : PRIVATE_NO_STORE);
         return response;
     }
@@ -53,6 +57,7 @@ export async function proxy(request: NextRequest) {
         const api = NextResponse.next();
         if (!readable || !/^\/api\/(images\/[A-Za-z0-9_-]{8,64}|gallery\/media|avatars)$/.test(path)) {
             api.headers.set('Cache-Control', PRIVATE_NO_STORE);
+            api.headers.set('X-Robots-Tag', 'noindex, nofollow');
         }
         return api;
     }
@@ -118,6 +123,7 @@ export async function proxy(request: NextRequest) {
         response.headers.set('x-middleware-rewrite', target.href.replace('://localhost:', '://127.0.0.1:'));
     }
     if (!icon || !readable) response.headers.set('Cache-Control', PRIVATE_NO_STORE);
+    if (preventIndexing || /^\/forms(?:\/|$)/.test(path)) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
     if (internal || /^\/(?:auth|profile)(?:\/|$)/.test(path)) {
         response.headers.set('X-Robots-Tag', 'noindex, nofollow');
         response.headers.set('Referrer-Policy', 'no-referrer');

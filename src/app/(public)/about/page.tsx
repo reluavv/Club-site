@@ -1,5 +1,5 @@
 import { projectTeamCard } from '@/services/teamProjection';
-import { Metadata } from 'next';
+import { publicMetadata } from '@/lib/seo';
 import AboutClient from './AboutClient';
 import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import { AdminProfile } from '@/types';
@@ -22,10 +22,7 @@ const readTeam = publicRead(async () => {
     });
 });
 
-export const metadata: Metadata = {
-    title: 'Team & About',
-    description: 'The current ReLU team and the founders of the club.',
-};
+export const metadata = publicMetadata('/about');
 
 export const revalidate = 0;
 

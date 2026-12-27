@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
         rules: {
             userAgent: '*',
             allow: '/',
-            disallow: ['/api/', '/auth/', '/profile'],
+            // Let crawlers read page-level noindex on account and form URLs.
+            disallow: ['/api/', '/api$'],
         },
         sitemap: `${APP_METADATA.SITE_URL}/sitemap.xml`,
     };

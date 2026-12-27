@@ -1,13 +1,29 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import JsonLd from '@/components/public/JsonLd';
+import { breadcrumbs, bundledSeoImage, pageMetadata, privateRobots, publicEventPath } from '@/lib/seo';
 import { publicEvent } from './publicEvent';
-import { Metadata } from "next";
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+type EventRoute = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: EventRoute): Promise<Metadata> {
     const { id } = await params;
-    const event = await publicEvent(id);
-    if (!event) return { title: "Event Not Found" };
-    return { title: event.title, description: event.description };
+    const path = publicEventPath(id);
+    const event = path ? await publicEvent(id) : null;
+    if (!path || !event) return { title: 'Event Not Found', robots: privateRobots };
+    const cover = bundledSeoImage(event.image);
+    const description = event.description?.replace(/\s+/g, ' ').trim() ||
+        `Find the date, venue and details for ${event.title}, a ReLU event at Amrita Amaravati.`;
+    return pageMetadata(path, { title: event.title, description }, cover ? { url: cover, alt: `${event.title} event cover` } : undefined);
 }
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-    return children;
+export default async function Layout({ children, params }: EventRoute & { children: React.ReactNode }) {
+    const { id } = await params;
+    const path = publicEventPath(id);
+    const event = path ? await publicEvent(id) : null;
+    if (!path || !event) notFound();
+    return <>
+        <JsonLd nodes={[breadcrumbs({ name: 'Events', path: '/events' }, { name: event.title, path })]} />
+        {children}
+    </>;
 }

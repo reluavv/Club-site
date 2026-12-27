@@ -1,9 +1,6 @@
-import { Metadata } from "next";
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: "Contact",
-    description: "Get in touch with the ReLU club at Amrita Vishwa Vidyapeetham, Amaravathi.",
-};
+export const metadata = publicMetadata('/contact');
 
 export default function Layout({ children }: { children: React.ReactNode }) {
     return children;

@@ -60,7 +60,7 @@ export default function FeedbackModal({ eventId, onClose, onSuccess }: FeedbackM
 
     return (
         <Modal label="Event feedback" onDismiss={() => { if (!loading) onClose(); }}>
-            <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
+            <div className="bg-[#0a0a0a] border border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
                 <button onClick={onClose} aria-label="Close feedback form" className="absolute top-2 right-2 p-3 text-gray-300 hover:text-white z-10"><X size={20} /></button>
 
                 <div className="p-4 pt-16 sm:px-8 sm:pb-8">
@@ -79,7 +79,7 @@ export default function FeedbackModal({ eventId, onClose, onSuccess }: FeedbackM
                                         onClick={() => setOverallRating(star)}
                                         aria-label={`Rate ${star} out of 5`}
                                         aria-pressed={overallRating === star}
-                                        className={`p-1.5 rounded-full transition-colors ${overallRating >= star ? 'text-yellow-400 scale-110' : 'text-gray-400 hover:text-white'}`}
+                                        className={`p-1.5 transition-colors ${overallRating >= star ? 'text-yellow-400 scale-110' : 'text-gray-400 hover:text-white'}`}
                                     >
                                         <Star size={32} fill={overallRating >= star ? "currentColor" : "none"} />
                                     </button>
@@ -126,7 +126,7 @@ export default function FeedbackModal({ eventId, onClose, onSuccess }: FeedbackM
                             <textarea id="event-opinion" required
                                 value={opinion}
                                 onChange={(e) => setOpinion(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl p-4 min-h-[100px] text-white focus:border-blue-500 outline-none"
+                                className="w-full bg-white/5 border border-white/10 p-4 min-h-[100px] text-white focus:border-blue-500 outline-none"
                                 placeholder="Share your thoughts..."
                             />
                         </div>
@@ -135,7 +135,7 @@ export default function FeedbackModal({ eventId, onClose, onSuccess }: FeedbackM
                         <button
                             type="submit"
                             disabled={loading || !isFormValid}
-                            className="w-full py-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-lg"
+                            className="w-full py-4 bg-blue-600 hover:bg-blue-500 font-bold disabled:opacity-50 flex items-center justify-center gap-2 text-lg"
                         >
                             {loading ? <Loader2 aria-label="Submitting" className="animate-spin" /> : "Submit Feedback"}
                         </button>

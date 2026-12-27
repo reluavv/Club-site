@@ -81,7 +81,7 @@ function EventPanel({ children, className }: { children: ReactNode; className: s
     return (
         <motion.div
             inert={!present}
-            className={`showcase-panel event-panel relative w-full rounded-2xl ${className}`}
+            className={`showcase-panel event-panel relative w-full ${className}`}
             initial={reduce ? false : { opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? undefined : { opacity: 0, y: 8, transition: { duration: 0.14 } }}
@@ -290,7 +290,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
         if (!selectedEvent) return null;
         if (checkingStatus) {
             return (
-                <button disabled className="px-8 py-3 bg-white/5 rounded-xl text-white font-bold flex items-center justify-center">
+                <button disabled className="px-8 py-3 bg-[var(--color-surface)] text-[var(--color-text)] font-bold flex items-center justify-center">
                     <Loader2 className="animate-spin mr-2" size={20} /> Checking Status...
                 </button>
             );
@@ -322,7 +322,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                 return (
                     <button
                         onClick={() => setShowFeedback(true)}
-                        className="px-8 py-3 bg-yellow-500 hover:bg-yellow-400 text-black rounded-xl font-bold shadow-lg shadow-yellow-500/20 transition-all flex items-center justify-center gap-2"
+                        className="px-8 py-3 bg-yellow-500 hover:bg-yellow-400 text-black font-bold shadow-lg shadow-yellow-500/20 transition-all flex items-center justify-center gap-2"
                     >
                         <MessageSquare size={20} /> Give Feedback
                     </button>
@@ -331,7 +331,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                 return (
                     <Link
                         href={`/events/${selectedEvent.id}`}
-                        className="px-8 py-3 bg-white/10 hover:bg-white/20 border border-white/10 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2"
+                        className="px-8 py-3 bg-[var(--color-surface-hover)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] font-bold transition-all flex items-center justify-center gap-2"
                     >
                         View Event Gallery & Report <ExternalLink size={18} />
                     </Link>
@@ -346,7 +346,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
         if (isAttendanceActive && registration && registration.approvalStatus !== 'pending') {
             if (isAttended && user && registration.attendanceSession?.[user.uid] === selectedEvent.attendanceSessionId) {
                 return (
-                    <button disabled className="px-8 py-3 bg-green-500/20 text-green-400 border border-green-500/30 rounded-xl font-bold flex items-center justify-center gap-2 cursor-default">
+                    <button disabled className="px-8 py-3 bg-green-500/20 text-green-400 border border-green-500/30 font-bold flex items-center justify-center gap-2 cursor-default">
                         <Check size={20} /> Checked In
                     </button>
                 );
@@ -355,7 +355,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                 return (
                     <button
                         onClick={() => setShowCheckIn(true)}
-                        className="px-8 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold shadow-lg shadow-purple-500/20 transition-all flex items-center justify-center gap-2"
+                        className="px-8 py-3 bg-purple-600 hover:bg-purple-500 text-[var(--color-text)] font-bold shadow-lg shadow-purple-500/20 transition-all flex items-center justify-center gap-2"
                     >
                         <CheckCircle size={20} /> Check In Now
                     </button>
@@ -371,7 +371,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     <div className="flex flex-col gap-2 items-center w-full sm:w-auto">
                         <button
                             onClick={handleRegisterClick} // Re-uses profile fetch logic to open modal
-                            className="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
+                            className="px-8 py-3 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-accent-ink)] font-bold shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
                         >
                             <Users size={20} /> Manage Team (Forming)
                         </button>
@@ -388,7 +388,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     <div className="flex flex-col gap-2 items-center w-full sm:w-auto">
                         <button
                             onClick={handleViewTeam}
-                            className="px-8 py-3 bg-white/10 hover:bg-white/20 text-white border border-white/10 rounded-xl font-bold transition-all flex items-center justify-center gap-2"
+                            className="px-8 py-3 bg-[var(--color-surface-hover)] hover:bg-[var(--color-surface-hover)] text-[var(--color-text)] border border-[var(--color-border)] font-bold transition-all flex items-center justify-center gap-2"
                         >
                             <Users size={20} /> View Team
                         </button>
@@ -405,7 +405,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     <button
                         onClick={() => { setRegistrationError(""); setConfirmUnregister(true); }}
                         disabled={unregistering || selectedEvent.registrationStatus !== "open" || !!isAttended}
-                        className="px-8 py-3 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-500/20 transition-colors"
+                        className="px-8 py-3 bg-red-500/10 text-red-400 border border-red-500/20 font-bold flex items-center justify-center gap-2 hover:bg-red-500/20 transition-colors"
                     >
                         <Trash2 size={20} /> Unregister
                     </button>
@@ -424,7 +424,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     <button
                         onClick={handleRegisterClick}
                         disabled={registering}
-                        className="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                        className="px-8 py-3 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-[var(--color-accent-ink)] font-bold shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                         {registering ? <Loader2 className="animate-spin" size={20} /> : user ? "Register Now" : "Sign in to register"}
                     </button>
@@ -442,7 +442,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
             return (
                 <Link
                     href={`/events/${selectedEvent?.id}`}
-                    className="px-8 py-3 bg-white/10 hover:bg-white/20 border border-white/10 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2"
+                    className="px-8 py-3 bg-[var(--color-surface-hover)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] font-bold transition-all flex items-center justify-center gap-2"
                 >
                     View Event Gallery & Report <ExternalLink size={18} />
                 </Link>
@@ -452,14 +452,14 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
         // 6. Closed / Upcoming
         if (selectedEvent.registrationStatus === 'closed') {
             return (
-                <button disabled className="px-8 py-3 bg-red-500/10 text-red-500 border border-red-500/20 rounded-xl font-bold flex items-center justify-center gap-2 cursor-not-allowed">
+                <button disabled className="px-8 py-3 bg-transparent text-[var(--color-danger)] border border-[var(--color-danger)]/30 font-bold flex items-center justify-center gap-2 cursor-not-allowed">
                     <X size={20} /> Registrations Closed
                 </button>
             );
         } else {
             // Upcoming
             return (
-                <button disabled className="px-8 py-3 bg-white/5 text-gray-400 border border-white/10 rounded-xl font-bold flex items-center justify-center gap-2 cursor-not-allowed">
+                <button disabled className="px-8 py-3 bg-[var(--color-surface)] text-[var(--color-text-muted)] border border-[var(--color-border)] font-bold flex items-center justify-center gap-2 cursor-not-allowed">
                     <Clock size={20} /> Upcoming
                 </button>
             );
@@ -467,16 +467,16 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
     };
 
     return (
-        <div className="min-h-screen pt-32 md:pt-36 pb-12 px-4">
-            {/* Header */}
-            <div className="text-center mb-8 relative">
-                <h1 className="public-title mb-4">
-                    Events & Workshops
-                </h1>
-                <p className="text-gray-400 max-w-2xl mx-auto text-lg relative z-10">
-                    Join us for hands-on sessions, tech talks, and hackathons.
-                </p>
-            </div>
+        <div className="about-page">
+            <div className="about-shell">
+                <header className="about-header">
+                    <p className="eyebrow !text-left">Events / 01</p>
+                    <div className="about-header-grid">
+                        <h1 className="about-title">Events &amp; workshops</h1>
+                        <p className="about-lead">Hands-on sessions, tech talks, and hackathons.</p>
+                    </div>
+                </header>
+                <div className="pt-8">
 
             {/* Filters */}
             <div className="event-tools">
@@ -484,7 +484,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     <option value="all">All types</option>
                     {EVENT_TYPES.map(type => <option value={type} key={type}>{EVENT_LABELS[type]}</option>)}
                 </select>
-                <select aria-label="Sort events" className="min-h-11 rounded-xl bg-zinc-900 px-3" value={sort} onChange={e => setSort(e.target.value)}>
+                <select aria-label="Sort events" className="min-h-11 bg-zinc-900 px-3" value={sort} onChange={e => setSort(e.target.value)}>
                     <option value="featured">Live first</option><option value="earliest">Earliest</option><option value="latest">Latest</option><option value="title">Title A–Z</option>
                 </select>
                 <div role="group" aria-label="Filter events" className="flex flex-wrap justify-center gap-2">
@@ -494,12 +494,12 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                             aria-pressed={filter === f}
                             onClick={() => setFilter(f)}
                             type="button"
-                            className="event-filter relative min-h-11 px-4 py-2 rounded-full text-sm font-medium capitalize"
+                            className="event-filter relative min-h-11 px-4 py-2 text-sm font-medium capitalize"
                         >
                             {filter === f && (
                                 <motion.span
                                     aria-hidden="true"
-                                    className="event-filter-light absolute inset-0 rounded-full"
+                                    className="event-filter-light absolute inset-0"
                                     layoutId={reduce ? undefined : filterId}
                                     transition={{ duration: reduce ? 0 : 0.32, ease }}
                                 />
@@ -509,7 +509,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     ))}
                 </div>
                 <div className="relative w-full sm:w-auto flex-1 max-w-xs">
-                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" aria-hidden="true" />
                     <input
                         ref={search}
                         type="search"
@@ -517,13 +517,13 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search events…"
                         aria-label="Search events"
-                        className="w-full bg-white/5 border border-white/10 rounded-full pl-10 pr-9 py-2.5 text-sm text-white placeholder:text-gray-400 focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/50 transition-all"
+                        className="w-full bg-transparent border border-[var(--color-border)] pl-10 pr-10 py-2.5 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
                     />
                     {query && (
                         <button
                             onClick={clearSearch}
                             aria-label="Clear search"
-                            className="absolute right-1 top-1/2 -translate-y-1/2 p-2 rounded-full text-gray-500 hover:text-white hover:bg-white/10 transition-colors"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors"
                         >
                             <X size={14} />
                         </button>
@@ -561,12 +561,15 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     initial={reduce ? false : { opacity: 0.5, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: reduce ? 0 : 0.24, ease }}
-                    className="text-center py-20 bg-white/5 border border-white/10 rounded-2xl max-w-md mx-auto"
+                    className="events-empty"
                 >
-                    <Search size={40} aria-hidden="true" className="mx-auto text-gray-400 mb-4" />
-                    <p className="text-lg text-gray-300">{query ? `No events match “${query}”.` : "No events found for this category."}</p>
+                    <p className="events-empty-index">00 / No results</p>
+                    <h2 className="events-empty-title">{query ? "Nothing matches that search." : "No events in this view."}</h2>
+                    <p className="events-empty-copy">
+                        {query ? `No events match “${query}”. Try a different keyword or clear the search.` : "Try another filter, or check back when new sessions are published."}
+                    </p>
                     {query && (
-                        <button onClick={clearSearch} className="mt-4 min-h-11 text-sm text-blue-300 hover:text-blue-200 font-medium">
+                        <button onClick={clearSearch} className="contact-secondary-btn mt-6">
                             Clear search
                         </button>
                     )}
@@ -582,7 +585,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                                 onClick={() => setSelectedEvent(null)}
                                 data-initial-focus
                                 aria-label="Close event details"
-                                className="absolute top-3 right-3 p-3 bg-black/80 rounded-full hover:bg-black text-white hover:text-white transition-colors z-10 focus-visible:ring-2 focus-visible:ring-blue-400"
+                                className="absolute top-3 right-3 p-3 border border-[var(--color-border)] bg-[var(--color-bg)]/90 text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors z-10"
                             >
                                 <X size={20} />
                             </button>
@@ -599,19 +602,19 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                                 <div className="absolute inset-0 event-panel-shade" />
 
                                 <div className="relative w-full p-5 sm:p-8">
-                                    <span className="type-chip mb-2">{EVENT_LABELS[eventTypeOf(selectedEvent.eventType)]}</span>
-                                    <h2 id="event-modal-title" className="text-2xl sm:text-3xl font-bold text-white mb-2">{selectedEvent.title}</h2>
-                                    <div className="flex flex-wrap gap-2 text-gray-200">
-                                        <span className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-sm">
-                                            <Calendar size={16} className="text-blue-400" />
+                                    <span className="type-chip mb-3 inline-flex">{EVENT_LABELS[eventTypeOf(selectedEvent.eventType)]}</span>
+                                    <h2 id="event-modal-title" className="text-2xl sm:text-4xl font-medium tracking-[-0.03em] text-[var(--color-text)] mb-4">{selectedEvent.title}</h2>
+                                    <div className="flex flex-wrap gap-2 text-[var(--color-text-secondary)]">
+                                        <span className="flex items-center gap-2 border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-3 py-1.5 text-sm">
+                                            <Calendar size={15} className="text-[var(--color-accent-hover)]" aria-hidden="true" />
                                             {selectedEvent.date || 'Date TBD'}
                                         </span>
-                                        <span className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-sm">
-                                            <Clock size={16} className="text-purple-400" />
+                                        <span className="flex items-center gap-2 border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-3 py-1.5 text-sm">
+                                            <Clock size={15} className="text-[var(--color-text-muted)]" aria-hidden="true" />
                                             {selectedEvent.time || 'Time TBD'}
                                         </span>
-                                        <span className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-sm">
-                                            <MapPin size={16} className="text-red-400" />
+                                        <span className="flex items-center gap-2 border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-3 py-1.5 text-sm">
+                                            <MapPin size={15} className="text-[var(--color-text-muted)]" aria-hidden="true" />
                                             {selectedEvent.venue || 'Venue TBD'}
                                         </span>
                                     </div>
@@ -622,7 +625,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                             <div className="p-5 sm:p-8">
                                 {/* Rating display for past events */}
                                 {selectedEvent.status === 'past' && selectedEvent.avgRating != null && selectedEvent.avgRating > 0 && (
-                                    <div className="flex items-center gap-3 mb-6 bg-yellow-500/10 border border-yellow-500/20 px-4 py-3 rounded-xl">
+                                    <div className="flex items-center gap-3 mb-6 bg-yellow-500/10 border border-yellow-500/20 px-4 py-3">
                                         <div className="flex items-center gap-1">
                                             {[1, 2, 3, 4, 5].map((star) => (
                                                 <Star
@@ -634,22 +637,22 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                                             ))}
                                         </div>
                                         <span className="text-yellow-400 font-bold text-sm">{selectedEvent.avgRating.toFixed(1)}</span>
-                                        <span className="text-gray-500 text-sm">({selectedEvent.feedbackCount || 0} {selectedEvent.feedbackCount === 1 ? 'review' : 'reviews'})</span>
+                                        <span className="text-[var(--color-text-muted)] text-sm">({selectedEvent.feedbackCount || 0} {selectedEvent.feedbackCount === 1 ? 'review' : 'reviews'})</span>
                                     </div>
                                 )}
 
                                 <div className="max-w-none mb-8">
-                                    <h3 className="text-xl font-bold text-white mb-4">About the Event</h3>
+                                    <h3 className="text-xl font-bold text-[var(--color-text)] mb-4">About the Event</h3>
                                     {/* Shared sanitized markdown renderer (handles plain text too). */}
                                     <Markdown>{selectedEvent.fullDescription || selectedEvent.description}</Markdown>
 
                                     {selectedEvent.details && selectedEvent.details.length > 0 && (
                                         <>
-                                            <h3 className="text-xl font-bold text-white mt-8 mb-4">What to Expect</h3>
+                                            <h3 className="text-xl font-bold text-[var(--color-text)] mt-8 mb-4">What to Expect</h3>
                                             <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                                 {selectedEvent.details.map((detail, idx) => (
-                                                    <li key={idx} className="flex items-start gap-3 text-gray-300">
-                                                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                                                    <li key={idx} className="flex items-start gap-3 text-[var(--color-text-secondary)]">
+                                                        <span className="mt-1.5 w-1.5 h-1.5 bg-blue-500 shrink-0" />
                                                         {detail}
                                                     </li>
                                                 ))}
@@ -659,9 +662,9 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                                 </div>
 
                                 <EventActions event={selectedEvent}/>
-                                {registration?.participantUpdate && <p className="mb-5 rounded-lg bg-blue-900/30 p-4 whitespace-pre-wrap break-words">Organizer update: {registration.participantUpdate}</p>}
+                                {registration?.participantUpdate && <p className="mb-5 bg-blue-900/30 p-4 whitespace-pre-wrap break-words">Organizer update: {registration.participantUpdate}</p>}
                                 {/* Action Buttons */}
-                                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 pt-8 border-t border-white/10">
+                                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 pt-8 border-t border-[var(--color-border)]">
                                     {renderActionButton()}
                                 </div>
                             </div>
@@ -701,22 +704,22 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                 {confirmUnregister && (
                     <Modal key="unregister" labelledBy="unregister-dialog-title" onDismiss={() => { if (!unregistering) setConfirmUnregister(false); }}>
                         <EventPanel className="max-w-md p-5 sm:p-8">
-                            <h3 id="unregister-dialog-title" className="text-xl font-bold text-white mb-3">Unregister from Event?</h3>
-                            <p className="text-gray-400 text-sm mb-6">
+                            <h3 id="unregister-dialog-title" className="text-xl font-bold text-[var(--color-text)] mb-3">Unregister from Event?</h3>
+                            <p className="text-[var(--color-text-muted)] text-sm mb-6">
                                 You will be removed from this event. If there is a waitlist, the next person will be promoted.
                             </p>
                             {registrationError && <p role="alert" className="mb-4 text-sm text-red-300">{registrationError}</p>}
                             <div className="flex flex-wrap gap-3 justify-end">
                                 <button
                                     onClick={() => setConfirmUnregister(false)}
-                                    className="px-6 py-2 bg-white/10 hover:bg-white/20 text-gray-300 rounded-lg transition-colors"
+                                    className="px-6 py-2 bg-[var(--color-surface-hover)] hover:bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleUnregister}
                                     disabled={unregistering || selectedEvent?.registrationStatus !== "open"}
-                                    className="px-6 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+                                    className="px-6 py-2 bg-transparent border border-[var(--color-danger)] text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors disabled:opacity-50 flex items-center gap-2"
                                 >
                                     {unregistering ? <Loader2 size={18} className="animate-spin" /> : "Yes, Unregister"}
                                 </button>
@@ -725,6 +728,8 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     </Modal>
                 )}
             </AnimatePresence>
+            </div>
+            </div>
         </div>
     );
 }

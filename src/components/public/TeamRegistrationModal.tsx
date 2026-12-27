@@ -268,13 +268,13 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
 
     return (
         <Modal label="Team registration" onDismiss={() => { if (!loading) onClose(); }}>
-            <div className="bg-[#111] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
+            <div className="bg-[#111] border border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
 
                 {/* Header */}
                 <div className="p-4 sm:p-6 border-b border-white/10 flex justify-between items-center sm:sticky sm:top-0 bg-[#111] z-10">
                     <div className="flex items-center gap-3">
                         {view !== 'select' && !teamCreated && (
-                            <button aria-label="Back to team options" onClick={() => setView('select')} className="p-1 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-colors">
+                            <button aria-label="Back to team options" onClick={() => setView('select')} className="p-1 hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
                                 <ArrowLeft size={20} />
                             </button>
                         )}
@@ -289,7 +289,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                             </p>
                         </div>
                     </div>
-                    <button onClick={onClose} aria-label="Close team registration" className="p-2 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-colors">
+                    <button onClick={onClose} aria-label="Close team registration" className="p-2 hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
                         <X size={20} />
                     </button>
                 </div>
@@ -299,9 +299,9 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                     <div className="p-4 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
                         <button
                             onClick={() => setView('create')}
-                            className="flex flex-col items-center justify-center gap-4 p-4 sm:p-8 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-blue-500/50 hover:shadow-lg hover:shadow-blue-500/10 transition-all group"
+                            className="flex flex-col items-center justify-center gap-4 p-4 sm:p-8 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-blue-500/50 hover:shadow-lg hover:shadow-blue-500/10 transition-all group"
                         >
-                            <div className="w-16 h-16 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <div className="w-16 h-16 bg-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <Plus size={32} />
                             </div>
                             <div className="text-center">
@@ -312,9 +312,9 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
 
                         <button
                             onClick={() => setView('join')}
-                            className="flex flex-col items-center justify-center gap-4 p-4 sm:p-8 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/10 transition-all group"
+                            className="flex flex-col items-center justify-center gap-4 p-4 sm:p-8 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/10 transition-all group"
                         >
-                            <div className="w-16 h-16 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <div className="w-16 h-16 bg-purple-500/20 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <Users size={32} />
                             </div>
                             <div className="text-center">
@@ -335,28 +335,28 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                 id="team-name" required
                                 value={teamName}
                                 onChange={(e) => setTeamName(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                className="w-full bg-white/5 border border-white/10 p-3 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                                 placeholder="e.g. Code Ninjas"
                                 autoFocus
                             />
                         </div>
 
                         {/* Leader Info */}
-                        <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                        <div className="bg-white/5 border border-white/10 p-4">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm">
+                                <div className="w-10 h-10 bg-[var(--color-success)]/20 text-[var(--color-success)] border border-[var(--color-success)]/30 flex items-center justify-center text-white font-bold text-sm">
                                     {leaderInfo.initial}
                                 </div>
                                 <div>
                                     <p className="text-white font-medium">{leaderInfo.name}</p>
                                     <p className="text-xs text-gray-500">{leaderInfo.rollNo} • Team Leader</p>
                                 </div>
-                                <span className="ml-auto px-2 py-0.5 bg-green-500/20 text-green-400 text-[10px] font-bold uppercase rounded">Leader</span>
+                                <span className="ml-auto px-2 py-0.5 bg-green-500/20 text-green-400 text-[10px] font-bold uppercase">Leader</span>
                             </div>
                         </div>
 
                         {error && (
-                            <div role="alert" className="bg-red-500/10 border border-red-500/20 p-3 rounded-lg flex items-start gap-2 text-red-400 text-sm">
+                            <div role="alert" className="bg-red-500/10 border border-red-500/20 p-3 flex items-start gap-2 text-red-400 text-sm">
                                 <AlertCircle size={16} className="shrink-0 mt-0.5" />
                                 <span>{error}</span>
                             </div>
@@ -369,7 +369,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-all disabled:opacity-50 flex items-center gap-2"
+                                className="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all disabled:opacity-50 flex items-center gap-2"
                             >
                                 {loading ? <Loader2 className="animate-spin" size={18} /> : "Create Team & Invite Members"}
                             </button>
@@ -391,7 +391,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                 <p className="text-gray-400 text-sm max-w-sm mx-auto mb-6">
                                     All teams might be full, or you might have already requested to join them.
                                 </p>
-                                <div className="bg-blue-500/10 border border-blue-500/20 p-4 rounded-xl text-left max-w-md mx-auto">
+                                <div className="bg-blue-500/10 border border-blue-500/20 p-4 text-left max-w-md mx-auto">
                                     <p className="text-blue-300 text-sm flex gap-2">
                                         <Loader2 size={16} className="shrink-0 mt-0.5" />
                                         <span>
@@ -404,9 +404,9 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                             <div className="space-y-4">
                                 <p className="text-gray-400 text-sm">Found {availableTeams.length} available teams:</p>
                                 {availableTeams.map((team) => (
-                                    <div key={team.id} className="bg-white/5 border border-white/10 rounded-xl p-4 flex items-center justify-between hover:bg-white/[0.07] transition-colors">
+                                    <div key={team.id} className="bg-white/5 border border-white/10 p-4 flex items-center justify-between hover:bg-white/[0.07] transition-colors">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center text-white font-bold text-sm">
+                                            <div className="w-10 h-10 bg-[var(--color-accent)]/20 text-[var(--color-accent-hover)] border border-[var(--color-accent)]/30 flex items-center justify-center text-white font-bold text-sm">
                                                 {team.teamName?.charAt(0)}
                                             </div>
                                             <div>
@@ -423,7 +423,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                         <button
                                             onClick={() => handleRequestJoin(team)}
                                             disabled={requestingTo === team.id}
-                                            className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm font-bold rounded-lg transition-all"
+                                            className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm font-bold transition-all"
                                         >
                                             {requestingTo === team.id ? <Loader2 size={16} className="animate-spin" /> : "Request to Join"}
                                         </button>
@@ -434,7 +434,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
 
                         {/* Error for join requests */}
                         {error && (
-                            <div role="alert" className="mt-4 bg-red-500/10 border border-red-500/20 p-3 rounded-lg flex items-start gap-2 text-red-400 text-sm">
+                            <div role="alert" className="mt-4 bg-red-500/10 border border-red-500/20 p-3 flex items-start gap-2 text-red-400 text-sm">
                                 <AlertCircle size={16} className="shrink-0 mt-0.5" />
                                 <span>{error}</span>
                             </div>
@@ -448,7 +448,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                     <div className="p-6 space-y-6">
                         {error && <p role="alert" className="text-red-300">{error}</p>}
                         {/* Team Status */}
-                        <div className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 border border-blue-500/20 rounded-xl p-4">
+                        <div className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 border border-blue-500/20 p-4">
                             <div className="flex items-center justify-between mb-3">
                                 <div>
                                     <p className="text-white font-bold text-lg">{teamName}</p>
@@ -464,9 +464,9 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                     <p className="text-xs text-gray-500">members</p>
                                 </div>
                             </div>
-                            <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div className="w-full h-1.5 bg-white/10 overflow-hidden">
                                 <div
-                                    className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-500"
+                                    className="h-full bg-[var(--color-accent)] text-[var(--color-accent-ink)] transition-all duration-500"
                                     style={{ width: `${(currentMemberCount / maxSize) * 100}%` }}
                                 />
                             </div>
@@ -477,21 +477,21 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                             <h3 className="text-sm font-bold text-gray-400 mb-3">Team Members</h3>
                             <div className="space-y-2">
                                 {/* Leader */}
-                                <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-lg p-3">
-                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white text-xs font-bold">
+                                <div className="flex items-center gap-3 bg-white/5 border border-white/10 p-3">
+                                    <div className="w-8 h-8 bg-[var(--color-success)]/20 text-[var(--color-success)] border border-[var(--color-success)]/30 flex items-center justify-center text-white text-xs font-bold">
                                         {leaderInfo.initial}
                                     </div>
                                     <div className="flex-1">
                                         <p className="text-white text-sm font-medium">{leaderInfo.name}</p>
                                         <p className="text-gray-500 text-xs">{leaderInfo.rollNo} • Team Leader</p>
                                     </div>
-                                    <span className="px-2 py-0.5 bg-green-500/20 text-green-400 text-[10px] font-bold uppercase rounded">Leader</span>
+                                    <span className="px-2 py-0.5 bg-green-500/20 text-green-400 text-[10px] font-bold uppercase">Leader</span>
                                 </div>
 
                                 {/* Members */}
                                 {membersList.map((inv) => (
-                                    <div key={inv.id} className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-lg p-3">
-                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${inv.status === 'accepted' ? 'bg-gradient-to-br from-blue-500 to-purple-600' : 'bg-white/10'}`}>
+                                    <div key={inv.id} className="flex items-center gap-3 bg-white/5 border border-white/10 p-3">
+                                        <div className={`w-8 h-8 flex items-center justify-center text-white text-xs font-bold ${inv.status === 'accepted' ? 'bg-[var(--color-accent)]/20 text-[var(--color-accent-hover)] border border-[var(--color-accent)]/30' : 'bg-white/10'}`}>
                                             {inv.initial}
                                         </div>
                                         <div className="flex-1">
@@ -510,20 +510,20 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                             </div>
                                         ) : (
                                             inv.status === 'pending' && (
-                                                <span className="flex items-center gap-1.5 px-2 py-0.5 bg-yellow-500/10 text-yellow-400 text-[10px] font-bold uppercase rounded border border-yellow-500/20">
+                                                <span className="flex items-center gap-1.5 px-2 py-0.5 bg-yellow-500/10 text-yellow-400 text-[10px] font-bold uppercase border border-yellow-500/20">
                                                     <Clock size={10} /> Pending
                                                 </span>
                                             )
                                         )}
                                         {inv.status === 'accepted' && (
-                                            <span className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase rounded border border-green-500/20">
+                                            <span className="flex items-center gap-1.5 px-2 py-0.5 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase border border-green-500/20">
                                                 <Check size={10} /> Joined
                                             </span>
                                         )}
                                         {editable && isLeader && inv.status === 'accepted' && (
                                             <button
                                                 onClick={() => handleRemoveMember(inv.userId)}
-                                                className="ml-2 text-gray-400 hover:text-red-400 p-1.5 hover:bg-white/5 rounded-lg transition-colors"
+                                                className="ml-2 text-gray-400 hover:text-red-400 p-1.5 hover:bg-white/5 transition-colors"
                                                 title="Remove Member"
                                             >
                                                 <Trash2 size={16} />
@@ -548,12 +548,12 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                     value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
                                         placeholder="Search by name or roll number..."
-                                        className="w-full bg-white/5 border border-white/10 rounded-lg pl-10 pr-4 py-3 text-white text-sm focus:border-blue-500 outline-none transition-colors"
+                                        className="w-full bg-white/5 border border-white/10 pl-10 pr-4 py-3 text-white text-sm focus:border-blue-500 outline-none transition-colors"
                                     />
                                     {searching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 animate-spin" size={16} />}
                                 </div>
                                 {searchResults.length > 0 && (
-                                    <div className="mt-2 bg-white/5 border border-white/10 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+                                    <div className="mt-2 bg-white/5 border border-white/10 overflow-hidden max-h-48 overflow-y-auto">
                                         {searchResults.map((student) => {
                                             const existingInvite = sentInvitations.find(i =>
                                                 (i.type === 'invite' && i.targetUserId === student.uid && i.status === 'pending') ||
@@ -563,7 +563,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
 
                                             return (
                                                 <div key={student.uid} className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 border-b border-white/5 last:border-0 transition-colors">
-                                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
+                                                    <div className="w-8 h-8 bg-[var(--color-accent)]/20 text-[var(--color-accent-hover)] border border-[var(--color-accent)]/30 flex items-center justify-center text-white text-xs font-bold">
                                                         {student.displayName?.charAt(0) || "?"}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
@@ -573,7 +573,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                                     <button
                                                         onClick={() => handleInvite(student)}
                                                         disabled={!!existingInvite || sendingTo === student.uid || !student.rollNo}
-                                                        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-colors disabled:opacity-50 shrink-0 ${existingInvite
+                                                        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-50 shrink-0 ${existingInvite
                                                             ? 'bg-white/10 text-gray-400 cursor-not-allowed'
                                                             : 'bg-blue-600 hover:bg-blue-500 text-white'
                                                             }`}
@@ -614,7 +614,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                                     </button>
                                 )}
                             </div>
-                            <button onClick={onClose} className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white font-bold rounded-lg transition-all">
+                            <button onClick={onClose} className="px-6 py-2 bg-white/10 hover:bg-white/20 text-white font-bold transition-all">
                                 Done
                             </button>
                         </div>
