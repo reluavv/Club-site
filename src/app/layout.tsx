@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { connection } from "next/server";
-import { Geist, Geist_Mono, IBM_Plex_Sans } from "next/font/google";
+import { DM_Mono, Geist, Geist_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import "./experience.css";
 import "./showcase.css";
@@ -32,6 +32,14 @@ const ibmPlexSans = IBM_Plex_Sans({
     variable: "--font-plex-sans",
 });
 
+// Closest Google Fonts match for ABC Favorit Mono (geometric, clean mono).
+const favoritMono = DM_Mono({
+    subsets: ["latin"],
+    weight: ["400", "500"],
+    display: "swap",
+    variable: "--font-favorit-mono",
+});
+
 export const metadata: Metadata = {
     metadataBase: new URL(APP_METADATA.SITE_URL),
     title: {
@@ -54,7 +62,7 @@ export default async function RootLayout({
             data-scroll-behavior="smooth"
             style={{ ...DESIGN_COLORS } as CSSProperties}
         >
-            <body className={`${geist.variable} ${geistMono.variable} ${ibmPlexSans.variable} font-sans`}>
+            <body className={`${geist.variable} ${geistMono.variable} ${ibmPlexSans.variable} ${favoritMono.variable} font-sans`}>
                 {process.env.NEXT_PUBLIC_RELU_PREVIEW === 'readonly' && (
                     <div className="preview-notice" role="note">Firebase preview · Live data · Editing disabled</div>
                 )}

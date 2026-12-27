@@ -9,7 +9,6 @@ import { publicRead } from "@/lib/publicRead";
 const readResources = publicRead(() => getResources({ throwOnError: true }), 20_000);
 
 export const metadata = publicMetadata('/resources');
-
 export const revalidate = 0;
 
 export default async function ResourcesPage({
@@ -19,7 +18,6 @@ export default async function ResourcesPage({
 }) {
     const [allResources, { category }] = await Promise.all([readResources().catch(() => []), searchParams]);
 
-    // Unknown or absent category param falls back to AIML.
     const activeCategory: ResourceCategory =
         category === "AIML" || category === "DSA" || category === "General" ? category : "AIML";
     const resources = allResources.filter(r => r.category === activeCategory);
@@ -30,40 +28,38 @@ export default async function ResourcesPage({
           ? "DSA Resources"
           : "General Resources";
     const displaySubtitle = activeCategory === 'AIML'
-        ? "Explore curated materials for Artificial Intelligence & Machine Learning."
+        ? "Curated materials for artificial intelligence and machine learning."
         : activeCategory === 'DSA'
-          ? "Practice data structures and algorithms with the club’s reading list."
-          : "Club-wide picks: tutorials, tooling guides and everything in between.";
+          ? "Data structures and algorithms, selected by the club."
+          : "Club-wide picks: tutorials, tooling guides, and everything in between.";
 
     return (
-        <div className="min-h-screen pt-32 md:pt-36 pb-20 relative z-[1]">
-            {/* Header */}
-            <div className="text-center mb-8 relative">
-                <h1 className="public-title">
-                    {displayTitle}
-                </h1>
-                <p className="text-gray-400 text-lg mt-4 max-w-2xl mx-auto px-4">
-                    {displaySubtitle}
-                </p>
-            </div>
-
-            {/* Category Tabs */}
-            <ResourceCategoryTabs activeCategory={activeCategory} />
-
-            {/* Grid */}
-            <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
-                {resources.length > 0 ? (
-                    <ResourceSearch key={activeCategory} index={resources.map(r => `${r.title} ${r.description || ""}`)}>
-                        {resources.map((resource) => (
-                            <ResourceCard key={resource.id} resource={resource} />
-                        ))}
-                    </ResourceSearch>
-                ) : (
-                    <div className="directory-empty">
-                        <p className="text-xl text-gray-400">No {displayTitle.toLowerCase()} available yet.</p>
-                        <p className="text-sm text-gray-500 mt-2">Try another category or check back later.</p>
+        <div className="about-page">
+            <div className="about-shell">
+                <header className="about-header">
+                    <p className="eyebrow !text-left">Resources / 01</p>
+                    <div className="about-header-grid">
+                        <h1 className="about-title">{displayTitle}</h1>
+                        <p className="about-lead">{displaySubtitle}</p>
                     </div>
-                )}
+                </header>
+
+                <div className="pt-8">
+                    <ResourceCategoryTabs activeCategory={activeCategory} />
+
+                    {resources.length > 0 ? (
+                        <ResourceSearch key={activeCategory} index={resources.map(r => `${r.title} ${r.description || ""}`)}>
+                            {resources.map((resource) => (
+                                <ResourceCard key={resource.id} resource={resource} />
+                            ))}
+                        </ResourceSearch>
+                    ) : (
+                        <div className="about-empty">
+                            <p className="about-empty-title">No {displayTitle.toLowerCase()} available yet.</p>
+                            <p className="about-empty-copy">Try another category or check back later.</p>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );

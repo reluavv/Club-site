@@ -6,19 +6,20 @@ const categories = [
     { label: "AI / ML", value: "AIML", icon: Bot },
     { label: "DSA", value: "DSA", icon: Code },
     { label: "General", value: "General", icon: Blocks },
-];
+] as const;
 
 export default function ResourceCategoryTabs({ activeCategory }: { activeCategory: ResourceCategory }) {
     return (
-        <nav aria-label="Resource categories" className="mb-10 flex flex-wrap justify-center gap-1.5 px-3 sm:gap-3">
+        <nav aria-label="Resource categories" className="resource-tabs">
             {categories.map(({ label, value, icon: Icon }) => (
                 <Link
                     key={value}
                     href={`/resources?category=${value}`}
-                    className="nav-item border border-white/10 bg-white/5 px-3 sm:px-5"
+                    className="resource-tab"
                     aria-current={activeCategory === value ? "page" : undefined}
                 >
-                    <Icon size={16} aria-hidden="true" className="hidden sm:block" />{label}
+                    <Icon size={15} aria-hidden="true" />
+                    <span>{label}</span>
                 </Link>
             ))}
         </nav>

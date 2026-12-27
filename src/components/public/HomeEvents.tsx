@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "@/components/ui/DeliveryImage";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 type EventStatus = "upcoming" | "running" | "completed";
@@ -14,6 +15,7 @@ export type HomeEventItem = {
     status: EventStatus;
     image: string;
     note?: string;
+    href?: string;
 };
 
 const UPCOMING_EVENT: Omit<HomeEventItem, "index"> = {
@@ -144,36 +146,51 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                 </div>
 
                 <ul className="home-events-list">
-                    {events.map((event, index) => (
-                        <li
-                            key={`${event.index}-${event.title}`}
-                            className="home-event-row"
-                            data-active={active === index ? "true" : undefined}
-                            onMouseEnter={(e) => enter(index, e)}
-                        >
-                            <div className="home-event-index">
-                                <span className="home-event-num">{event.index}</span>
-                                <span className="home-event-kind">{event.kind}</span>
-                            </div>
+                    {events.map((event, index) => {
+                        const content = (
+                            <>
+                                <div className="home-event-index">
+                                    <span className="home-event-num">{event.index}</span>
+                                    <span className="home-event-kind">{event.kind}</span>
+                                </div>
 
-                            <div className="home-event-main">
-                                <h3 className="home-event-title">{event.title}</h3>
-                                {event.note && <p className="home-event-note">{event.note}</p>}
-                            </div>
+                                <div className="home-event-main">
+                                    <h3 className="home-event-title">{event.title}</h3>
+                                    {event.note && <p className="home-event-note">{event.note}</p>}
+                                </div>
 
-                            <div className="home-event-meta">
-                                <p className="home-event-date">{event.date}</p>
-                                <p className={`home-event-status ${statusTone(event.status)}`}>
-                                    {event.status === "running" && <span className="home-event-live" aria-hidden="true" />}
-                                    <span>{statusLabel(event.status)}</span>
-                                </p>
-                            </div>
+                                <div className="home-event-meta">
+                                    <p className="home-event-date">{event.date}</p>
+                                    <p className={`home-event-status ${statusTone(event.status)}`}>
+                                        {event.status === "running" && <span className="home-event-live" aria-hidden="true" />}
+                                        <span>{statusLabel(event.status)}</span>
+                                    </p>
+                                </div>
 
-                            <span className="home-event-arrow" aria-hidden="true">
-                                <ArrowUpRight size={18} />
-                            </span>
-                        </li>
-                    ))}
+                                <span className="home-event-arrow" aria-hidden="true">
+                                    <ArrowUpRight size={18} />
+                                </span>
+                            </>
+                        );
+
+                        return (
+                            <li key={`${event.index}-${event.title}`} onMouseEnter={(e) => enter(index, e)}>
+                                {event.href ? (
+                                    <Link
+                                        href={event.href}
+                                        className="home-event-row"
+                                        data-active={active === index ? "true" : undefined}
+                                    >
+                                        {content}
+                                    </Link>
+                                ) : (
+                                    <div className="home-event-row" data-active={active === index ? "true" : undefined}>
+                                        {content}
+                                    </div>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             </div>
         </section>

@@ -6,19 +6,7 @@ import { groupByTenureYearDesc, latestRoleLabel } from "@/lib/excore";
 import TeamMemberCard from "@/components/public/TeamCards";
 import MemberModal, { safeHttpUrl } from "@/components/public/MemberModal";
 import { normalizeRoleEntry, tenureLabel } from "@/lib/excore";
-import { History, ChevronRight } from "lucide-react";
-
-/**
- * Public Ex-Core listing, grouped by academic YEAR from each member's
- * role-history tenure. Newest year first; inside a year the persisted
- * custom order (displayOrder) wins — alphabetical is never applied when the
- * CTO has ordered the members. Visual hierarchy mirrors /about exactly:
- * former Core roles (President, VP, CTO…) render the full photo card, while
- * Activators render the compact small block used for activators there.
- *
- * A member on a two-year tenure appears in BOTH of their year sections from
- * the SAME profile record — this is a year view, never a duplicate profile.
- */
+import { History, ArrowUpRight } from "lucide-react";
 
 interface ExCoreDisplayMember {
     id: string;
@@ -33,7 +21,6 @@ interface ExCoreDisplayMember {
 
 export default function ExCoreClient({ members }: { members: ExCoreMember[] }) {
     const [selected, setSelected] = useState<ExCoreDisplayMember | null>(null);
-
     const yearGroups = useMemo(() => groupByTenureYearDesc(members), [members]);
 
     const openMember = (m: ExCoreMember) =>
@@ -49,35 +36,41 @@ export default function ExCoreClient({ members }: { members: ExCoreMember[] }) {
                 instagram: safeHttpUrl(m.socials?.instagram),
             },
             memberType: m.memberType === "activator" ? "activator" : "core",
-            // Normalized tenure entries so the modal can render ranges.
             roleHistory: (m.roleHistory || [])
                 .map(e => normalizeRoleEntry(e))
                 .filter((e): e is { startYear: number; endYear: number; role: string } => e !== null),
         });
 
     return (
-        <div className="about-section min-h-screen pt-32 md:pt-36 pb-20 relative z-[1]">
+        <div className="about-page">
+            <div className="about-shell">
+                <header className="about-header">
+                    <p className="eyebrow !text-left">Archive / 01</p>
+                    <div className="about-header-grid">
+                        <h1 className="about-title">Ex-Core</h1>
+                        <p className="about-lead">The members who built ReLU before handing it on, grouped by the academic years recorded in their tenure.</p>
+                    </div>
+                </header>
 
-            <div className="max-w-7xl mx-auto px-4 mb-16 text-center relative">
-                <h1 className="public-title mb-6">Ex-Core</h1>
-                <p className="text-gray-400 max-w-2xl mx-auto">
-                    The members who built ReLU before handing it on, by the academic years recorded in their tenure.
-                </p>
-            </div>
+                {yearGroups.length === 0 ? (
+                    <div className="about-empty">
+                        <History size={28} className="text-[var(--color-text-muted)]" aria-hidden="true" />
+                        <p className="about-empty-title">No Ex-Core members listed yet.</p>
+                        <p className="about-empty-copy">Former core members and activators appear here by tenure year.</p>
+                    </div>
+                ) : (
+                    yearGroups.map((group) => (
+                        <section key={group.year} className="about-section-block" aria-label={group.label}>
+                            <div className="about-section-head">
+                                <div>
+                                    <p className="about-section-index">Tenure</p>
+                                    <h2 className="about-section-title">{group.label}</h2>
+                                </div>
+                                <p className="about-section-count">{group.core.length + group.activators.length} members</p>
+                            </div>
 
-            {yearGroups.length === 0 ? (
-                <div className="directory-empty"><p>No Ex-Core members listed yet.</p></div>
-            ) : (
-                yearGroups.map(group => (
-                    <section key={group.year} className="mb-20 last:mb-8" aria-label={group.label}>
-                        <h2 className="section-title mb-8 px-4 text-2xl text-blue-200 md:text-3xl">
-                            {group.label}
-                        </h2>
-
-                        {/* Former CORE roles — full photo card, same as /about Core Team */}
-                        {group.core.length > 0 && (
-                            <div className="max-w-7xl mx-auto px-4">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 justify-items-center">
+                            {group.core.length > 0 && (
+                                <div className="about-team-grid">
                                     {group.core.map(m => (
                                         <TeamMemberCard
                                             key={`${group.year}-${m.id}`}
@@ -90,41 +83,30 @@ export default function ExCoreClient({ members }: { members: ExCoreMember[] }) {
                                         />
                                     ))}
                                 </div>
-                            </div>
-                        )}
+                            )}
 
-                        {/* ACTIVATORS — compact small block, same as /about Activators */}
-                        {group.activators.length > 0 && (
-                            <div className={`max-w-5xl mx-auto px-4 ${group.core.length > 0 ? "mt-12" : ""}`}>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    {group.activators.map(m => (
-                                        <button
-                                            key={`${group.year}-${m.id}`}
-                                            type="button"
-                                            onClick={() => openMember(m)}
-                                            aria-label={`View details for ${m.name || "activator"}`}
-                                            className="bg-white/5 border border-white/10 rounded-lg p-4 text-center hover:bg-white/10 hover:border-blue-500/30 transition-all duration-300 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:-translate-y-1 group cursor-pointer"
-                                        >
-                                            <div className="font-bold text-gray-200 text-sm group-hover:text-blue-400 transition-colors break-words">
-                                                {m.name || "Activator"}
-                                            </div>
-                                            <p className="mt-1.5 text-[10px] uppercase tracking-widest text-gray-500 group-hover:text-blue-400/80 transition-colors flex items-center justify-center gap-1">
-                                                Details <ChevronRight size={10} className="group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-                                            </p>
-                                        </button>
-                                    ))}
+                            {group.activators.length > 0 && (
+                                <div className={group.core.length > 0 ? "mt-4" : ""}>
+                                    <div className="about-activators-grid">
+                                        {group.activators.map(m => (
+                                            <button
+                                                key={`${group.year}-${m.id}`}
+                                                type="button"
+                                                onClick={() => openMember(m)}
+                                                aria-label={`View details for ${m.name || "activator"}`}
+                                                className="about-activator"
+                                            >
+                                                <span className="about-activator-name">{m.name || "Activator"}</span>
+                                                <span className="about-activator-cta">Details <ArrowUpRight size={14} aria-hidden="true" /></span>
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
-                        )}
-                    </section>
-                ))
-            )}
-
-            {yearGroups.length === 0 && (
-                <div className="max-w-xl mx-auto text-center text-gray-400 text-sm flex items-center justify-center gap-2" aria-hidden="true">
-                    <History size={14} /> Former core members and activators appear here by tenure year.
-                </div>
-            )}
+                            )}
+                        </section>
+                    ))
+                )}
+            </div>
 
             {selected && (
                 <MemberModal

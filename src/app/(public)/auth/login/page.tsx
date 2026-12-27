@@ -115,184 +115,174 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center pt-24 pb-12 px-4">
-            <div className="auth-sheet w-full max-w-md bg-black/50 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500"></div>
-
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Welcome Back</h1>
-                    <p className="text-gray-400 mt-2 text-sm">Sign in to continue to your ReLU account or admin dashboard.</p>
-                </div>
-
-                <form onSubmit={handleLogin} aria-busy={loading} className="space-y-6">
-                    <div className="space-y-2">
-                        <label htmlFor="login-email" className="text-xs font-bold text-gray-500 uppercase tracking-wider">Email</label>
-                        <div className="relative group">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-blue-500 transition-colors" size={18} />
-                            <input
-                                id="login-email"
-                                type="email"
-                                autoComplete="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/50 focus:bg-white/10 transition-all font-mono text-sm"
-                                placeholder="you@example.com"
-                                required
-                            />
-                        </div>
+        <div className="auth-page">
+            <div className="auth-shell">
+                <div className="auth-frame">
+                    <div className="auth-intro">
+                        <p className="eyebrow !text-left">Access / 01</p>
+                        <h1 className="auth-title">Sign in</h1>
+                        <p className="auth-lead">Access your ReLU account or admin dashboard.</p>
                     </div>
 
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <label htmlFor="login-password" className="text-xs font-bold text-gray-500 uppercase tracking-wider">Password</label>
-                            {!preview && <button
-                                type="button"
-                                onClick={() => {
-                                    setShowResetModal(true);
-                                    setResetEmail(email);
-                                    setResetStatus("idle");
-                                    setResetError("");
-                                }}
-                                className="text-xs text-blue-400 hover:text-blue-300 font-medium transition-colors"
-                            >
-                                Forgot Password?
-                            </button>}
-                        </div>
-                        <div className="relative group">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-blue-500 transition-colors" size={18} />
-                            <input
-                                id="login-password"
-                                type="password"
-                                autoComplete="current-password"
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/50 focus:bg-white/10 transition-all font-mono text-sm"
-                                placeholder="••••••••"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    {error && (
-                        <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 flex items-start gap-3">
-                            <AlertTriangle className="text-red-500 shrink-0" size={18} />
-                            <p className="text-red-200 text-sm leading-relaxed">{error}</p>
-                        </div>
-                    )}
-
-                    {rateLimit.isLockedOut && (
-                        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 flex items-start gap-3">
-                            <Timer className="text-red-500 shrink-0 mt-0.5" size={18} />
-                            <div>
-                                <p className="text-red-400 text-xs font-bold">Account temporarily locked</p>
-                                <p className="text-red-400/70 text-[11px] mt-1">Too many failed attempts. Try again in {rateLimit.formattedTime}.</p>
+                    <form onSubmit={handleLogin} aria-busy={loading} className="auth-form">
+                        <div className="contact-field">
+                            <label htmlFor="login-email" className="contact-label">Email</label>
+                            <div className="auth-input-wrap">
+                                <Mail className="auth-input-icon" size={16} aria-hidden="true" />
+                                <input
+                                    id="login-email"
+                                    type="email"
+                                    autoComplete="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    className="input auth-input"
+                                    placeholder="you@example.com"
+                                    required
+                                />
                             </div>
                         </div>
-                    )}
 
-                    {rateLimit.showWarning && (
-                        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3 flex items-start gap-3">
-                            <ShieldAlert className="text-yellow-500 shrink-0 mt-0.5" size={18} />
-                            <p className="text-yellow-400 text-xs font-bold">
-                                {rateLimit.attemptsRemaining} attempt{rateLimit.attemptsRemaining !== 1 ? "s" : ""} remaining before temporary lockout.
-                            </p>
+                        <div className="contact-field">
+                            <div className="auth-label-row">
+                                <label htmlFor="login-password" className="contact-label !mb-0">Password</label>
+                                {!preview && <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowResetModal(true);
+                                        setResetEmail(email);
+                                        setResetStatus("idle");
+                                        setResetError("");
+                                    }}
+                                    className="auth-link-btn"
+                                >
+                                    Forgot password?
+                                </button>}
+                            </div>
+                            <div className="auth-input-wrap">
+                                <Lock className="auth-input-icon" size={16} aria-hidden="true" />
+                                <input
+                                    id="login-password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="input auth-input"
+                                    placeholder="••••••••"
+                                    required
+                                />
+                            </div>
                         </div>
+
+                        {error && (
+                            <div role="alert" className="contact-error">
+                                <AlertTriangle className="shrink-0" size={16} aria-hidden="true" />
+                                <p>{error}</p>
+                            </div>
+                        )}
+
+                        {rateLimit.isLockedOut && (
+                            <div className="contact-error">
+                                <Timer className="shrink-0" size={16} aria-hidden="true" />
+                                <div>
+                                    <p className="font-medium">Account temporarily locked</p>
+                                    <p className="mt-1 text-sm opacity-90">Too many failed attempts. Try again in {rateLimit.formattedTime}.</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {rateLimit.showWarning && (
+                            <div className="auth-warning">
+                                <ShieldAlert className="shrink-0" size={16} aria-hidden="true" />
+                                <p>{rateLimit.attemptsRemaining} attempt{rateLimit.attemptsRemaining !== 1 ? "s" : ""} remaining before temporary lockout.</p>
+                            </div>
+                        )}
+
+                        {factor && <div className="contact-field">
+                            <label htmlFor="totp" className="contact-label">Authenticator code</label>
+                            <input id="totp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required
+                                className="input contact-input" value={otp} onChange={e => setOtp(e.target.value)} />
+                            <button type="button" onClick={() => { setFactor(null); setOtp(''); }} className="auth-link-btn mt-3">Restart sign-in</button>
+                        </div>}
+
+                        <button type="submit" disabled={loading || rateLimit.isLockedOut} className="contact-submit w-full justify-center">
+                            {loading ? "Signing in…" : <>{factor ? "Verify code" : "Sign in"} <ArrowRight size={16} aria-hidden="true" /></>}
+                        </button>
+                    </form>
+
+                    {preview ? (
+                        <p className="auth-note">Use your existing club account. Changes are disabled here. Signing out revokes other Firebase sessions for this account.</p>
+                    ) : (
+                        <p className="auth-note">
+                            Don&apos;t have an account?{" "}
+                            <Link href="/auth/signup" className="auth-link">Sign up here</Link>
+                        </p>
                     )}
-
-                    {factor && <div className="space-y-2">
-                        <label htmlFor="totp">Authenticator code</label>
-                        <input id="totp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required
-                            className="w-full rounded-xl border border-white/30 bg-black px-3 py-3" value={otp} onChange={e => setOtp(e.target.value)} />
-                        <button type="button" onClick={() => { setFactor(null); setOtp(''); }}>Restart sign-in</button>
-                    </div>}
-                    <button
-                        type="submit"
-                        disabled={loading || rateLimit.isLockedOut}
-                        className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {loading ? "Signing in…" : <>{factor ? "Verify code" : "Sign in"} <ArrowRight size={18} aria-hidden="true" /></>}
-                    </button>
-                </form>
-
-                {preview ? <p className="mt-6 text-sm text-blue-200">Use your existing club account. Changes are disabled here. Signing out revokes other Firebase sessions for this account.</p> : <div className="mt-6 text-center">
-                    <p className="text-gray-400 text-sm">
-                        Don&apos;t have an account?{" "}
-                        <Link href="/auth/signup" className="text-blue-400 hover:text-blue-300 font-bold transition-colors">
-                            Sign up here
-                        </Link>
-                    </p>
-                </div>}
+                </div>
             </div>
 
-            {/* Password Reset Modal */}
             {showResetModal && (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+                    className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="reset-title"
                     onClick={(e) => { if (e.target === e.currentTarget) setShowResetModal(false); }}
                     onKeyDown={(e) => { if (e.key === "Escape") setShowResetModal(false); }}
                 >
-                    <div className="w-full max-w-sm bg-[#0a0a0a] border border-white/10 rounded-2xl p-6 relative">
-                        <button
-                            onClick={() => setShowResetModal(false)}
-                            aria-label="Close password reset"
-                            className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
-                        >
-                            <X size={18} aria-hidden="true" />
-                        </button>
-
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                                <KeyRound className="text-blue-400" size={20} />
+                    <div className="w-full max-w-md border border-[var(--color-border)] bg-[var(--color-bg)] p-6">
+                        <div className="flex items-start justify-between gap-4 mb-6">
+                            <div className="flex items-center gap-3">
+                                <div className="flex size-10 items-center justify-center border border-[var(--color-border)] text-[var(--color-accent-hover)]">
+                                    <KeyRound size={18} aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <p className="contact-panel-index">Account</p>
+                                    <h2 id="reset-title" className="text-xl font-medium text-[var(--color-text)]">Reset password</h2>
+                                </div>
                             </div>
-                            <h2 id="reset-title" className="text-lg font-bold">Reset Password</h2>
+                            <button onClick={() => setShowResetModal(false)} aria-label="Close password reset" className="member-modal-close">
+                                <X size={18} aria-hidden="true" />
+                            </button>
                         </div>
 
                         {resetStatus === "sent" ? (
-                            <div className="text-center py-4">
-                                <CheckCircle className="text-green-400 mx-auto mb-3" size={40} />
-                                <p className="text-green-400 font-bold mb-2">Check your inbox</p>
-                                <p className="text-gray-400 text-sm">
+                            <div className="py-4">
+                                <CheckCircle className="text-[var(--color-success)] mb-4" size={32} aria-hidden="true" />
+                                <p className="text-[var(--color-text)] font-medium mb-2">Check your inbox</p>
+                                <p className="text-[var(--color-text-secondary)] text-sm leading-7">
                                     If this address is registered, a password reset link will arrive shortly.
                                 </p>
-                                <button
-                                    onClick={() => setShowResetModal(false)}
-                                    className="mt-4 px-6 py-2 rounded-lg bg-white/5 border border-white/10 text-sm hover:bg-white/10 transition-colors"
-                                >
-                                    Close
-                                </button>
+                                <button onClick={() => setShowResetModal(false)} className="contact-secondary-btn mt-6">Close</button>
                             </div>
                         ) : (
-                            <form onSubmit={handlePasswordReset}>
-                                <p className="text-gray-400 text-sm mb-4">
+                            <form onSubmit={handlePasswordReset} className="space-y-4">
+                                <p className="text-[var(--color-text-secondary)] text-sm leading-7">
                                     Enter your email address and we&apos;ll send you a link to reset your password.
                                 </p>
-                                <div className="relative group mb-3">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-blue-500 transition-colors" size={18} />
-                                    <input
-                                        type="email"
-                                        aria-label="Recovery email" autoComplete="email" value={resetEmail}
-                                        onChange={(e) => setResetEmail(e.target.value)}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/50 focus:bg-white/10 transition-all font-mono text-sm"
-                                        placeholder="your@email.com"
-                                        required
-                                    />
+                                <div className="contact-field">
+                                    <label htmlFor="reset-email" className="contact-label">Email</label>
+                                    <div className="auth-input-wrap">
+                                        <Mail className="auth-input-icon" size={16} aria-hidden="true" />
+                                        <input
+                                            id="reset-email"
+                                            type="email"
+                                            aria-label="Recovery email" autoComplete="email" value={resetEmail}
+                                            onChange={(e) => setResetEmail(e.target.value)}
+                                            className="input auth-input"
+                                            placeholder="your@email.com"
+                                            required
+                                        />
+                                    </div>
                                 </div>
 
                                 {resetError && (
-                                    <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 flex items-start gap-3 mb-3">
-                                        <AlertTriangle className="text-red-500 shrink-0" size={16} />
-                                        <p className="text-red-400 text-xs font-bold">{resetError}</p>
+                                    <div className="contact-error">
+                                        <AlertTriangle className="shrink-0" size={16} aria-hidden="true" />
+                                        <p>{resetError}</p>
                                     </div>
                                 )}
 
-                                <button
-                                    type="submit"
-                                    disabled={resetStatus === "sending"}
-                                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all disabled:opacity-50"
-                                >
-                                    {resetStatus === "sending" ? "Sending..." : "Send Reset Link"}
+                                <button type="submit" disabled={resetStatus === "sending"} className="contact-submit w-full justify-center">
+                                    {resetStatus === "sending" ? "Sending..." : "Send reset link"}
                                 </button>
                             </form>
                         )}

@@ -2,38 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * ABC Favorit Mono is a commercial font. Place licensed webfont files at:
- *   public/fonts/ABCFavoritMono-Regular.woff2
- *   public/fonts/ABCFavoritMono-Medium.woff2
- *   public/fonts/ABCFavoritMono-Bold.woff2
- * The local() sources will also pick it up when installed on the system.
- */
-@font-face {
-    font-family: "ABC Favorit Mono";
-    src: local("ABC Favorit Mono Regular"), local("ABCFavoritMono-Regular"),
-        url("/fonts/ABCFavoritMono-Regular.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "ABC Favorit Mono";
-    src: local("ABC Favorit Mono Medium"), local("ABCFavoritMono-Medium"),
-        url("/fonts/ABCFavoritMono-Medium.woff2") format("woff2");
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "ABC Favorit Mono";
-    src: local("ABC Favorit Mono Bold"), local("ABCFavoritMono-Bold"),
-        url("/fonts/ABCFavoritMono-Bold.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
 :root {
     color-scheme: dark;
     --foreground: var(--color-text);
@@ -42,7 +10,12 @@
     --panel: var(--color-surface);
     --hairline: rgb(191 210 255 / 16%);
     --header-clearance: 6.5rem;
-    --font-favorit-mono: "ABC Favorit Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+    border-radius: 0 !important;
 }
 
 html {

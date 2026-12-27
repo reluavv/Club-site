@@ -37,7 +37,7 @@ export default function CheckInModal({ eventId, onClose, onSuccess }: CheckInMod
 
     return (
         <Modal label="Self check-in" onDismiss={() => { if (!loading) onClose(); }}>
-            <div className="bg-[#0a0a0a] border border-white/10 rounded-2xl w-full max-w-sm p-6 relative">
+            <div className="bg-[#0a0a0a] border border-white/10 w-full max-w-sm p-6 relative">
                 <button onClick={onClose} aria-label="Close check-in" className="absolute top-2 right-2 p-3 text-gray-300 hover:text-white"><X size={20} /></button>
 
                         <h2 className="text-xl font-bold mb-4">Self Check-in</h2>
@@ -57,7 +57,7 @@ export default function CheckInModal({ eventId, onClose, onSuccess }: CheckInMod
                                     setCode(e.target.value);
                                     setError("");
                                 }}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg p-4 text-center text-3xl tracking-[0.5em] font-mono mb-2 focus:border-blue-500 outline-none uppercase text-white"
+                                className="w-full bg-white/5 border border-white/10 p-4 text-center text-3xl tracking-[0.5em] font-mono mb-2 focus:border-blue-500 outline-none uppercase text-white"
                                 placeholder="0000"
                             />
                             {error && <p role="alert" id="code-error" className="text-red-400 text-sm text-center mb-4">{error}</p>}
@@ -65,7 +65,7 @@ export default function CheckInModal({ eventId, onClose, onSuccess }: CheckInMod
                             <button
                                 type="submit"
                                 disabled={loading || code.length !== 4}
-                                className="w-full py-3 rounded-lg bg-green-700 hover:bg-green-800 font-bold disabled:opacity-50 flex items-center justify-center gap-2"
+                                className="w-full py-3 bg-green-700 hover:bg-green-800 font-bold disabled:opacity-50 flex items-center justify-center gap-2"
                             >
                                 {loading ? <Loader2 aria-label="Submitting" className="animate-spin" /> : "Verify & Check In"}
                             </button>

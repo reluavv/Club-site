@@ -59,6 +59,7 @@ export default async function Home() {
             date: formatEventDate(event.date),
             status: event.status === 'ongoing' ? 'running' : 'completed',
             image: event.image || '/images/event-placeholder.jpg',
+            href: `/events/${event.id}`,
         }));
 
     let team: AdminProfile[] = [];
