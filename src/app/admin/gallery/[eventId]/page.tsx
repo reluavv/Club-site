@@ -220,7 +220,7 @@ export default function EventGalleryManager() {
             // When the server has no object storage configured the upload would
             // nowhere to go by design: stop the whole batch with a clear reason
             // instead of silently landing media in some other provider.
-            if (/object storage is not configured/i.test(message)) {
+            if (/gallery storage is not configured/i.test(message)) {
                 setBatchPaused(true);
                 setStorageConfigured(false);
                 clearQueueToFailed(message);
@@ -284,8 +284,8 @@ export default function EventGalleryManager() {
                 <div className="mb-8 p-4 bg-yellow-500/10 border border-yellow-500/25 rounded-xl flex items-start gap-3 text-sm text-yellow-200/90" role="alert">
                     <CloudOff size={18} className="mt-0.5 shrink-0 text-yellow-400" />
                     <div>
-                        <p className="font-semibold text-yellow-300 mb-1">Backblaze B2 object storage is not configured</p>
-                        <p>Uploads are disabled rather than silently stored elsewhere. To restore uploads, set {missingKeys.length ? missingKeys.join(", ") : "B2_S3_ENDPOINT, B2_REGION, B2_BUCKET_NAME, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY"} on the server and restart.</p>
+                        <p className="font-semibold text-yellow-300 mb-1">Gallery storage is not configured</p>
+                        <p>Uploads are disabled rather than silently stored elsewhere. To restore uploads, set {missingKeys.length ? missingKeys.join(", ") : "UPLOADTHING_TOKEN for photos or the B2 settings for video"} on the server and restart.</p>
                     </div>
                 </div>
             )}

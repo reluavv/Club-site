@@ -1,10 +1,11 @@
 import { isGalleryObjectKey } from "@/lib/storageValidation";
 import { sniffMediaUpload } from "@/lib/mediaUploadServer";
+import { removeManagedImage, storeImage } from '@/lib/imageStorage';
 import { NextResponse } from "next/server";
 import { getAdminContext, hasPermission, unauthorized, forbidden } from "@/lib/serverAuthz";
 import { getAdminFirestore } from "@/lib/firebaseAdmin";
 import {
-    getStorageConfig, getObject, uploadObject, buildGalleryKey,
+    getStorageConfig, getObject, buildGalleryKey,
 } from "@/lib/objectStorage";
 import { generateVideoThumbnail } from "@/lib/videoThumbnail";
 
@@ -111,15 +112,20 @@ export async function POST(request: Request) {
             }
 
             const baseName = storageKey.split("/").pop()?.replace(/\.[^.]+$/, "") || "video";
-            const thumbKey = buildGalleryKey(eventId || "unknown", `${baseName}-thumb`, thumb.ext);
+            const thumbKey = buildGalleryKey(eventId || "unknown", `${baseName}-thumb`, thumb.ext)?.replace(/([^/]+)$/, "managed-v1-$1");
             if (!thumbKey) {
                 failed++;
                 push(id, "failed", "could not build a valid thumbnail key");
                 continue;
             }
 
-            await uploadObject(config, thumbKey, thumb.data, thumb.contentType);
-            await docSnap.ref.update({ thumbnailKey: thumbKey });
+            await storeImage({ visibility:'public', key:thumbKey, bytes:thumb.data, contentType:thumb.contentType });
+            try {
+                await docSnap.ref.update({ thumbnailKey: thumbKey }, { lastUpdateTime:docSnap.updateTime });
+            } catch (error) {
+                if ((await docSnap.ref.get()).get('thumbnailKey') !== thumbKey) await removeManagedImage(thumbKey);
+                throw error;
+            }
             succeeded++;
             push(id, "success");
         } catch {

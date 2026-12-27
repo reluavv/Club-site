@@ -44,9 +44,11 @@ export async function POST(request: Request) {
     }
 
     try {
-        const config = [...validKeys].some(key => !managedImageKey(key)) ? getStorageConfig() : null;
+        const legacyPhoto = !managedImageKey(primary) && /\.(?:jpe?g|png|gif|webp|avif|tiff?)$/i.test(primary);
+        const config = !legacyPhoto && [...validKeys].some(key => !managedImageKey(key)) ? getStorageConfig() : null;
         const remove = (key: string) => {
             if (managedImageKey(key)) return removeManagedImage(key);
+            if (legacyPhoto) return; // Detach gallery records without deleting legacy image bytes.
             if (!config) throw new Error('Video or legacy storage is not configured');
             return deleteObjectPermanent(config, key);
         };
@@ -57,7 +59,7 @@ export async function POST(request: Request) {
             count: validKeys.size,
             withExtras: extras.length > 0,
         });
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, ...(legacyPhoto ? { retainedLegacyObject:true } : {}) });
     } catch {
         console.error("Gallery delete failed.");
         return NextResponse.json({ error: "Not all gallery files could be removed. The item was kept so you can retry." }, { status: 500 });

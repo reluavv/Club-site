@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { getAdminContext, unauthorized, forbidden } from '@/lib/serverAuthz';
 import { managedImageKey, removeManagedImage } from '@/lib/imageStorage';
 import { hasRawImageReference } from '@/lib/imageReferences';
-import { getStorageConfig, deleteObjectPermanent } from '@/lib/objectStorage';
 import { validateKey } from '@/lib/storageValidation';
 
 export const dynamic = 'force-dynamic';
@@ -37,9 +36,8 @@ export async function POST(request: Request) {
         if (managedImageKey(key)) {
             await removeManagedImage(key);
         } else {
-            const config = getStorageConfig();
-            if (!config) return NextResponse.json({ error:'Legacy storage not configured.' }, { status:503 });
-            await deleteObjectPermanent(config, key, true);
+            // Replacing an old portrait must never require reading or deleting B2.
+            return NextResponse.json({ success:true, retainedLegacyObject:true });
         }
         return NextResponse.json({ ok: true });
     } catch (error) {

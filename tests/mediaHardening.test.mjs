@@ -91,7 +91,7 @@ function json(body) {
     return new Request("https://club.test/api/", { method: "POST", body: JSON.stringify(body) });
 }
 
-test("gallery deletes validate every key before storage and deduplicate the group", async () => {
+test("gallery deletes validate every key and preserve legacy image objects", async () => {
     for (const body of [
         { key: "profiles/photo.jpg" }, { key: "-".repeat(37) + "photo.jpg" },
         { key, originalKey: "image-stash/photo.jpg" }, { key, thumbnailKey: "gallery/other/photo.jpg" },
@@ -99,8 +99,10 @@ test("gallery deletes validate every key before storage and deduplicate the grou
     ]) assert.equal((await galleryDelete(json(body))).status, 400);
     assert.equal(calls.length, 0);
     assert.equal((await galleryDelete(json({ key, thumbnailKey: key, originalKey: "gallery/event-1/original.jpg" }))).status, 200);
-    assert.equal((await galleryDelete(json({ key: legacy }))).status, 200);
-    assert.deepEqual(calls.map(c => c.Prefix), ["gallery/event-1/original.jpg", key, legacy]);
+    const detached = await galleryDelete(json({ key: legacy }));
+    assert.equal(detached.status, 200);
+    assert.equal((await detached.json()).retainedLegacyObject, true);
+    assert.deepEqual(calls, []);
 });
 
 test("resource managers cannot erase other namespaces or legacy root keys", async () => {

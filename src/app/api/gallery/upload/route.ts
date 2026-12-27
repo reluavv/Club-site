@@ -1,6 +1,7 @@
 import { mobileVideoKey } from "@/lib/mediaVariants";
 import { publishPhoto } from "@/lib/mediaImages";
 import { MediaUploadError, readMediaForm, sniffMediaUpload } from "@/lib/mediaUploadServer";
+import { storeImage } from '@/lib/imageStorage';
 import { NextResponse } from "next/server";
 
 import { getAdminContext, hasPermission, logServerActivity } from "@/lib/serverAuthz";
@@ -153,9 +154,9 @@ export async function POST(request: Request) {
         try {
             const thumb = await generateVideoThumbnail(buf, sniffed.contentType);
             if (thumb) {
-                const tk = buildGalleryKey(eventIdClean, `${baseName}-thumb`, thumb.ext);
+                const tk = buildGalleryKey(eventIdClean, `${baseName}-thumb`, thumb.ext)?.replace(/([^/]+)$/, "managed-v1-$1");
                 if (tk) {
-                    await uploadObject(config, tk, thumb.data, thumb.contentType);
+                    await storeImage({ visibility:'public', key:tk, bytes:thumb.data, contentType:thumb.contentType });
                     thumbnailKey = tk;
                 }
             }

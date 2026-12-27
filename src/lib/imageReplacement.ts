@@ -18,7 +18,7 @@ const pending = (error: string, status = 503) => Response.json({ code:'Replaceme
 function obsolete(asset: DocumentData): Cleanup {
     const extras: unknown[] = [asset.thumbnailKey, asset.originalKey, ...(Array.isArray(asset.variantKeys) ? asset.variantKeys : [])].filter(x => x != null);
     const key: unknown = asset.key;
-    if (!owned(key) || asset.source === 'imported') {
+    if (!owned(key) || asset.source === 'imported' || asset.provider === 'b2') {
         return {phase:'cleanup', keys:[], rollback:false, preserved:Boolean(key || asset.externalUrl || extras.length)};
     }
     // Only explicitly recorded siblings of this upload's server-generated UUID are owned.
@@ -68,7 +68,7 @@ async function complete(snap: DocumentSnapshot, job: Cleanup, ctx: ServerAuthCon
         };
         return Response.json({ok:true, asset, message:job.rollback
             ? 'Cleanup finished. The original image is unchanged. You can retry replacement.'
-            : result.preserved ? 'Image replaced. Shared or externally owned files were retained.'
+            : result.preserved ? 'Image replaced. Legacy or shared files were retained.'
                 : 'Image replaced. Obsolete storage versions have been removed.'});
     } catch {
         console.error('[image-stash] Replacement cleanup incomplete.');

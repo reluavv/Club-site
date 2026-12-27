@@ -74,8 +74,8 @@ export async function uploadGalleryMedia(
                     thumbnailKey: json.thumbnailKey,
                     originalKey: json.originalKey,
                 });
-            } else if (xhr.status === 503) {
-                reject(new Error("Gallery object storage is not configured. Set the B2_* environment variables (B2_S3_ENDPOINT, B2_REGION, B2_BUCKET_NAME, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY) and restart the server."));
+            } else if (xhr.status === 503 && !json.error) {
+                reject(new Error("The selected file’s storage provider is temporarily unavailable."));
             } else {
                 reject(new Error(json.error || `Upload failed (${xhr.status})`));
             }

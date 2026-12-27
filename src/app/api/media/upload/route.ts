@@ -125,9 +125,9 @@ export async function POST(request: Request) {
             try {
                 const thumb = await generateVideoThumbnail(buf, sniffed.contentType);
                 if (thumb) {
-                    const thumbKey = `${path}/${crypto.randomUUID()}-${safeName}-thumb${thumb.ext}`;
+                    const thumbKey = `${path}/managed-v1-${crypto.randomUUID()}-${safeName}-thumb${thumb.ext}`;
                     if (validateKey(thumbKey)) {
-                        await uploadObject(config, thumbKey, thumb.data, thumb.contentType);
+                        await storeImage({ visibility:'public', key:thumbKey, bytes:thumb.data, contentType:thumb.contentType });
                         videoThumbnailKey = thumbKey;
                     }
                 }

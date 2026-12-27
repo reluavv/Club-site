@@ -1,17 +1,28 @@
-/**
- * Client-side upload helper: sends any approved-namespace media file to the
- * secure server route /api/media/upload (admin-token verified, object keys
- * server-generated, Backblaze B2 via the server-side S3 client).
- *
- * This is the ONLY upload path for profiles, team profiles, event images,
- * covers, resources and avatars — Firebase Storage is not used for new media
- * (see docs/gallery-migration.md). When the server has no object store
- * configured the route replies 503 and this helper surfaces a precise,
- * actionable error instead of silently uploading somewhere else.
- *
- * The returned URL is always a same-origin `/api/gallery/media?key=...`
- * delivery link; B2 credentials never reach the browser.
- */
+/** Send media to the authenticated upload endpoint; the server chooses the provider. */
+
+// Large still portraits are resized before transfer. The server still validates
+// and optimizes the result. Leave small files and animated formats untouched.
+export async function preparePortrait(file: File, path: string): Promise<File> {
+    if (!['profiles','team_profiles','avatars'].includes(path) || file.size <= 2 * 1024 * 1024 ||
+        !['image/png','image/jpeg','image/webp','image/avif'].includes(file.type) || !globalThis.createImageBitmap) return file;
+    let bitmap: ImageBitmap | undefined;
+    try {
+        bitmap = await createImageBitmap(file);
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext('2d');
+        if (!context) return file;
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const result = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', .88));
+        return result?.type === 'image/webp' && result.size < file.size
+            ? new File([result], `${file.name.replace(/\.[^.]+$/, '')}.webp`, { type:result.type }) : file;
+    } catch {
+        return file;
+    } finally { bitmap?.close(); }
+}
+
 /** Remove an owned upload only when the server finds no saved references. */
 export async function cleanupOwnedPhoto(url: string, uid: string) {
     const { extractMediaKey } = await import('@/lib/storageValidation');
@@ -39,13 +50,16 @@ export async function uploadMedia(
     const token = await getAuthToken();
     if (!token) throw new Error("Not signed in — sign in again to upload.");
 
+    const prepared = await preparePortrait(file, path);
     return new Promise<MediaUploadResult>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         const data = new FormData();
-        data.append("file", file);
+        data.append("file", prepared);
         data.append("path", path);
 
         xhr.open("POST", "/api/media/upload");
+        xhr.timeout = 90000;
+        xhr.ontimeout = () => reject(new Error("The upload timed out. Check your connection and try again with a smaller image."));
         xhr.setRequestHeader("Authorization", `Bearer ${token}`);
         if (onProgress) {
             xhr.upload.onprogress = (e) =>
