@@ -23,6 +23,14 @@ import { getStorageConfig, streamObject, headObject, validateKey } from "@/lib/o
  * HTTP Range requests are supported so video/audio implementations can seek.
  */
 export async function GET(request: Request) {
+    try {
+        return await deliver(request);
+    } catch {
+        return Response.json({ error:'Media storage is temporarily unavailable.' }, { status:503, headers:privateHeaders });
+    }
+}
+
+async function deliver(request: Request) {
     const fail = (error: string, status: number) => Response.json({ error }, { status, headers: privateHeaders });
     const { search, searchParams } = new URL(request.url);
     const keys = searchParams.getAll("key");
@@ -38,9 +46,14 @@ export async function GET(request: Request) {
                 const account = await getAdminContext(request) ?? await sessionAccount(new NextRequest(request).cookies.get(SESSION_COOKIE)?.value);
                 if (account?.uid !== owner) {
                     if (folder !== 'team_profiles') return fail('Item not found.', 404);
-                    const profile = (await getAdminFirestore().collection('admins').doc(owner).get()).data();
+                    const db = getAdminFirestore();
+                    const profile = (await db.collection('admins').doc(owner).get()).data();
                     const url = `/api/gallery/media?key=${encodeURIComponent(key)}`;
-                    if (!profile || projectTeamCard(profile, 0)?.photoURL !== url) return fail('Item not found.', 404);
+                    if (!profile || projectTeamCard(profile, 0)?.photoURL !== url) {
+                        const linked = await db.collection('ex_core_members').where('linkedUserId', '==', owner)
+                            .where('photoURL', '==', url).limit(1).get();
+                        if (linked.empty) return fail('Item not found.', 404);
+                    }
                 }
                 const image = await readRestrictedImage(key);
                 if (!image) return fail('Item not found.', 404);

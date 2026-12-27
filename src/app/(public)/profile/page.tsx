@@ -184,12 +184,10 @@ function ProfileContent() {
     };
 
     const handleAvatarSelect = async (url: string) => {
-        // Optimistic update
         if (profile && user) {
-            setProfile({ ...profile, photoURL: url });
-            // Save immediately
             try {
                 await updateUserProfile(user.uid, { photoURL: url });
+                setProfile(current => current ? { ...current, photoURL: url } : current);
                 toast.success("Avatar updated.");
             } catch (e) {
                 console.error("Failed to update avatar", e);

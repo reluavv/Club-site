@@ -8,7 +8,7 @@ import { updateAdminProfileData } from "@/lib/api";
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { EX_CORE_ROLE, DEFAULT_ROLE_ID } from "@/lib/roles";
 import { parseDateString } from "@/lib/birthdays";
-import { uploadMedia } from "@/lib/mediaUpload";
+import { cleanupOwnedPhoto, uploadMedia } from "@/lib/mediaUpload";
 import { useToast } from "@/components/ui/Toast";
 import { CalendarDays, Clock, LogOut, RefreshCw } from "lucide-react";
 
@@ -118,6 +118,7 @@ export default function OnboardingPage() {
         }
 
         setLoading(true);
+        let uploadedPhoto: string | undefined;
 
         try {
             // The role change must happen while the account is still in
@@ -129,7 +130,7 @@ export default function OnboardingPage() {
 
             let photoURL = profile?.photoURL || "";
             if (imageFile) {
-                photoURL = (await uploadMedia(imageFile, "team_profiles", (p) => setProgress(p))).url;
+                photoURL = uploadedPhoto = (await uploadMedia(imageFile, "team_profiles", setProgress)).url;
             }
 
             await updateAdminProfileData(user.uid, {
@@ -147,6 +148,7 @@ export default function OnboardingPage() {
             const finalRole = canChooseRole && formData.clubRole ? formData.clubRole : profile?.role;
             window.location.href = finalRole === EX_CORE_ROLE.id ? `${base}/ex-core/settings` : base;
         } catch (error) {
+            if (uploadedPhoto) await cleanupOwnedPhoto(uploadedPhoto, user.uid).catch(() => console.warn('Onboarding photo cleanup could not be confirmed.'));
             console.error("Onboarding failed:", error);
             toast.error(error instanceof Error ? error.message : "Failed to save profile. Please try again.");
         } finally {

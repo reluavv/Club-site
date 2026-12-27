@@ -5,8 +5,7 @@ import { assertWritable } from "@/lib/preview";
 import { useState, useEffect, useRef } from "react";
 import { useAuth, useSignOut } from "@/lib/auth";
 import { updateAdminProfileData, logActivity, deleteFileByUrl } from "@/lib/api";
-import { extractMediaKey } from "@/lib/storageValidation";
-import { uploadMedia } from "@/lib/mediaUpload";
+import { cleanupOwnedPhoto, uploadMedia } from "@/lib/mediaUpload";
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
 import { useRouter } from "next/navigation";
@@ -141,8 +140,9 @@ export default function AdminProfilePage() {
         setMessage("");
         setProgress(0);
 
+        let newPhotoURL = photo;
+        let saved = false;
         try {
-            let newPhotoURL = photo;
             if (imageFile) {
                 // Upload new image to B2 through the secured server route
                 newPhotoURL = (await uploadMedia(imageFile, "profiles", (p) => setProgress(p))).url;
@@ -160,6 +160,7 @@ export default function AdminProfilePage() {
                 }
             });
 
+            saved = true;
             // Audit is best-effort: Ex-Core accounts deliberately cannot write
             // the admin audit trail from the client, and that must never fail
             // their profile save.
@@ -196,16 +197,8 @@ export default function AdminProfilePage() {
             }
             if (imageFile && photo && photo !== newPhotoURL) {
                 try {
-                    const key = extractMediaKey(photo, window.location.href);
-                    if (key && ["profiles", "team_profiles", "avatars"].some(ns => key.startsWith(`${ns}/${user.uid}/`))) {
-                        const response = await fetch("/api/admin/delete-avatar", {
-                            method: "POST", headers: { "Content-Type": "application/json", ...(await getAuthHeaders()) },
-                            body: JSON.stringify({key}),
-                        });
-                        if (!response.ok) throw new Error("Cleanup failed");
-                    } else if (photo.startsWith("https://firebasestorage.googleapis.com/")) {
-                        await deleteFileByUrl(photo);
-                    }
+                    await cleanupOwnedPhoto(photo, user.uid);
+                    if (photo.startsWith('https://firebasestorage.googleapis.com/')) await deleteFileByUrl(photo, { strict:true });
                 } catch {
                     setMessage("Profile saved. The previous image still needs cleanup.");
                     return;
@@ -214,7 +207,10 @@ export default function AdminProfilePage() {
             setMessage("Profile updated successfully!");
         } catch (error) {
             console.error("Error updating profile:", error);
-            setMessage("Failed to update profile.");
+            if (!saved && newPhotoURL && newPhotoURL !== photo) {
+                await cleanupOwnedPhoto(newPhotoURL, user.uid).catch(() => console.warn('New profile photo cleanup could not be confirmed.'));
+            }
+            setMessage(error instanceof Error ? error.message : 'Failed to update profile.');
         } finally {
             setLoading(false);
         }

@@ -12,6 +12,19 @@
  * The returned URL is always a same-origin `/api/gallery/media?key=...`
  * delivery link; B2 credentials never reach the browser.
  */
+/** Remove an owned upload only when the server finds no saved references. */
+export async function cleanupOwnedPhoto(url: string, uid: string) {
+    const { extractMediaKey } = await import('@/lib/storageValidation');
+    const key = extractMediaKey(url, window.location.href);
+    if (!key || !['profiles','team_profiles','avatars'].some(ns => key.startsWith(`${ns}/${uid}/`))) return;
+    const { getAuthHeaders } = await import('@/lib/authHeaders');
+    const response = await fetch('/api/admin/delete-avatar', {
+        method:'POST', headers:{ 'Content-Type':'application/json', ...(await getAuthHeaders()) }, body:JSON.stringify({ key }),
+    });
+    // A shared image, or a save whose acknowledgement was lost, must stay put.
+    if (!response.ok && response.status !== 409) throw new Error('The previous photo could not be cleaned up.');
+}
+
 export interface MediaUploadResult {
     url: string;
     key: string;
@@ -47,8 +60,8 @@ export async function uploadMedia(
             }
             if (xhr.status >= 200 && xhr.status < 300 && json.url && json.key) {
                 resolve({ url: json.url, key: json.key });
-            } else if (xhr.status === 503) {
-                reject(new Error("Object storage is not configured on the server. Ask the CTO to set the B2_* environment variables (B2_S3_ENDPOINT, B2_REGION, B2_BUCKET_NAME, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY) and restart."));
+            } else if (xhr.status === 413) {
+                reject(new Error(json.error || "This file exceeds the 25 MB upload limit."));
             } else {
                 reject(new Error(json.error || `Upload failed (${xhr.status})`));
             }

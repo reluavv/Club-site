@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     // Server-side authorization: verified *** admin, same bar as before.
     const ctx = await getAdminContext(request);
     if (!ctx) return unauthorized();
-    if (!ctx.isAdmin) return forbidden('admin profile required');
+    if (!ctx.isAdmin && !ctx.isExCore && !(ctx.scope === 'onboarding' && ctx.role !== 'pending')) return forbidden('approved profile required');
 
     let body: any;
     try {
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
 
     // Use permanent deletion to remove all versions when bucket versioning is enabled.
     try {
+        if (await hasRawImageReference(key, '')) return NextResponse.json({ error:'This image is still referenced and was kept.' }, { status:409 });
         if (managedImageKey(key)) {
-            if (await hasRawImageReference(key, '')) return NextResponse.json({ error:'This image is still referenced.' }, { status:409 });
             await removeManagedImage(key);
         } else {
             const config = getStorageConfig();

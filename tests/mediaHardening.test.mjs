@@ -172,6 +172,18 @@ test("delivery resolves suffix, open and clamped byte ranges and returns the rea
     }
 });
 
+test('a provider denial is an outage, not a missing gallery file', async () => {
+    offline.send = async () => { throw Object.assign(new Error('Denied'), { $metadata:{ httpStatusCode:403 } }); };
+    const target = new Request('https://club.test/api/gallery/media?key=gallery%2Fevent-1%2Fexample.jpg');
+    const denied = await serve(target);
+    assert.equal(denied.status, 503);
+    assert.equal(denied.headers.get('cache-control'), 'private, no-store');
+    const range = await serve(new Request(target.url, { headers:{ range:'bytes=0-3' } }));
+    assert.equal(range.status, 503);
+    offline.send = async () => { throw Object.assign(new Error('Missing'), { $metadata:{ httpStatusCode:404 } }); };
+    assert.equal((await serve(target)).status,404);
+});
+
 test("invalid and unsatisfiable ranges never trigger a download", async () => {
     offline.send = async cmd => { calls.push(cmd.constructor.name); return {ContentLength: 10}; };
     for (const range of ["bytes=-0", "bytes=6-1", "bytes=10-", "bytes=1-2,4-5", "bytes=-", "bytes=99999999999999999-", "units=1-2"]) {
@@ -391,7 +403,7 @@ test("public cache requires a current indexed publication reference, not an uplo
     assert.match((await serve(media(eventImage))).headers.get("vary"), /Cookie, Authorization, Range/i);
     offline.publicRows.events.live.publication = "archived";
     assert.equal(cacheOf(await serve(media(eventImage))), noStore);
-    offline.send = async () => { throw new Error("missing"); };
+    offline.send = async () => { throw Object.assign(new Error('Missing'), { $metadata:{ httpStatusCode:404 } }); };
     const missing = await serve(media(eventImage));
     assert.equal(missing.status, 404);
     assert.equal(cacheOf(missing), noStore);

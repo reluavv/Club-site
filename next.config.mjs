@@ -31,7 +31,8 @@ const nextConfig = {
     // Stop next dev from writing AGENTS.md into the repo.
     agentRules: false,
     skipProxyUrlNormalize: true,
-    experimental: { agentUpgrade: false },
+    // The route enforces 25 MiB plus multipart overhead; Proxy must not truncate it first.
+    experimental: { agentUpgrade: false, proxyClientMaxBodySize: "26mb" },
     images: {
         formats: ['image/avif', 'image/webp'],
         maximumRedirects: 0,

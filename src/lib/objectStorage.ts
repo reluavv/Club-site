@@ -209,8 +209,9 @@ export async function streamObject(config: StorageConfig, key: string, rangeHead
             body: res.Body.transformToWebStream(), contentType: res.ContentType,
             contentLength: res.ContentLength, contentRange: res.ContentRange,
         };
-    } catch {
-        return null;
+    } catch (error) {
+        if (['NotFound', 'NoSuchKey'].includes((error as Error)?.name) || (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode === 404) return null;
+        throw error;
     }
 }
 
@@ -237,8 +238,9 @@ export async function headObject(config: StorageConfig, key: string): Promise<{ 
         const client = getClient(config);
         const res = await client.send(new HeadObjectCommand({ Bucket: config.bucketName, Key: key }));
         return { contentLength: res.ContentLength, contentType: res.ContentType };
-    } catch {
-        return null;
+    } catch (error) {
+        if (['NotFound', 'NoSuchKey'].includes((error as Error)?.name) || (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode === 404) return null;
+        throw error;
     }
 }
 
