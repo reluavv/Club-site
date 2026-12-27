@@ -1,22 +1,94 @@
 import JsonLd from '@/components/public/JsonLd';
 import { absolute, organization, publicMetadata } from '@/lib/seo';
 import Activation from "@/components/public/Activation";
+import StarBackground from "@/components/ui/StarBackground";
 import Image from "@/components/ui/DeliveryImage";
 import Link from "next/link";
-import { ArrowRight, BookOpen } from "lucide-react";
-import { JoinLink, NextEvent } from "@/components/public/HomeActions";
+import { ArrowRight } from "lucide-react";
+import HomeEvents, { type HomeEventItem } from "@/components/public/HomeEvents";
+import { getEvents, effectiveEvent } from '@/services/events';
+import { publicRead } from '@/lib/publicRead';
+import { projectTeamCard } from '@/services/teamProjection';
+import { getAdminFirestore } from '@/lib/firebaseAdmin';
+import { AdminProfile } from '@/types';
+import { ClubRole, withBuiltIns, roleLabel, sortMembersByRole, DEFAULT_ROLE_ID } from '@/lib/roles';
+import { currentDirectoryPhotoKey } from "@/lib/directoryPhoto";
+import { mediaUrl } from "@/lib/mediaVariants";
+import HomeTeam, { type HomeTeamMember } from "@/components/public/HomeTeam";
 
 export const metadata = publicMetadata('/');
+const readEvents = publicRead(getEvents);
+const readRoles = publicRead(() => getAdminFirestore().collection('club_roles').select('label', 'rank', 'limit').get());
+const readTeam = publicRead(async () => {
+    const snapshot = await getAdminFirestore().collection('admins').where('status', '==', 'active')
+        .select('role', 'status', 'createdAt', 'approvedAt', 'exCoreAt', 'photoURL', 'displayName', 'socials', 'directoryPhoto', 'autoDirectoryPhotos').get();
+    return snapshot.docs.flatMap((doc, index) => {
+        const data = doc.data();
+        const member = projectTeamCard(data, index);
+        if (!member) return [];
+        const key = member.photoURL && currentDirectoryPhotoKey(data);
+        return [{ ...member, photoURL: key ? mediaUrl(key) : member.photoURL }];
+    });
+});
 
-export default function Home() {
+function eventTimestamp(event: { startsAt?: number | null; endsAt?: number | null; date?: string }) {
+    if (typeof event.startsAt === 'number') return event.startsAt;
+    if (typeof event.endsAt === 'number') return event.endsAt;
+    const parsed = Date.parse(event.date || '');
+    return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function formatEventDate(date?: string) {
+    if (!date) return 'Date TBA';
+    const parsed = new Date(date.includes('T') ? date : `${date}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return date;
+    return parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export default async function Home() {
+    const events = await readEvents().catch(() => []);
+    const pastEvents: HomeEventItem[] = events
+        .map(effectiveEvent)
+        .filter((event) => event.status === 'past' || event.status === 'ongoing')
+        .sort((a, b) => eventTimestamp(b) - eventTimestamp(a))
+        .slice(0, 2)
+        .map((event, index) => ({
+            index: String(index + 1).padStart(2, '0'),
+            kind: event.status === 'ongoing' ? 'Live now' : 'Past event',
+            title: event.title,
+            date: formatEventDate(event.date),
+            status: event.status === 'ongoing' ? 'running' : 'completed',
+            image: event.image || '/images/event-placeholder.jpg',
+            href: `/events/${event.id}`,
+        }));
+
+    let team: AdminProfile[] = [];
+    let roles: ClubRole[] = withBuiltIns([]);
+    try {
+        const [rolesResult, teamResult] = await Promise.allSettled([readRoles(), readTeam()]);
+        if (rolesResult.status === 'fulfilled') roles = withBuiltIns(rolesResult.value.docs.map(d => ({ ...d.data(), id: d.id } as ClubRole)));
+        if (teamResult.status === 'fulfilled') team = teamResult.value;
+    } catch {
+        console.error('Team directory unavailable');
+    }
+    const coreTeam: HomeTeamMember[] = sortMembersByRole(team, roles)
+        .filter((u) => u.role !== DEFAULT_ROLE_ID && u.role !== 'pending')
+        .slice(0, 5)
+        .map((u) => ({
+            name: u.displayName || 'Member',
+            role: roleLabel(roles, u.role),
+            image: u.photoURL || '',
+        }));
     return (
+        <>
         <div className="landing">
             <JsonLd nodes={[organization, {
                 '@type': 'WebSite', '@id': absolute('/#website'), url: absolute('/'),
                 name: 'ReLU', alternateName: 'ReLU Club', inLanguage: 'en-IN',
                 publisher: { '@id': organization['@id'] },
             }]} />
-            <section className="masthead" aria-label="ReLU Club">
+            <section className="masthead relative" aria-label="ReLU Club">
+                <StarBackground />
                 <div className="intro">
                     <h1 className="relative aspect-[3.65/1]">
                         <Image src="/images/light_text_logo.png" alt="ReLU" fill priority
@@ -27,22 +99,13 @@ export default function Home() {
                     <div className="actions flex flex-wrap gap-3">
                         <Link href="/events" className="btn btn-md btn-primary">Explore Events <ArrowRight size={17} aria-hidden="true" /></Link>
                         <Link href="/about" className="btn btn-md btn-secondary">Meet the Team</Link>
-                        <JoinLink />
                     </div>
                 </div>
                 <Activation />
             </section>
-            <div className="club-feed grid gap-4 text-left md:grid-cols-2">
-                <Link href="/resources" className="surface group flex min-h-36 flex-col justify-center gap-2 p-5 transition-colors hover:border-blue-400/50 hover:bg-blue-400/10 sm:p-6">
-                    <div className="flex items-center gap-3 text-blue-300">
-                        <BookOpen size={18} aria-hidden="true" />
-                        <h2 className="text-lg font-semibold text-white">Club Resources</h2>
-                        <ArrowRight size={18} className="ml-auto" aria-hidden="true" />
-                    </div>
-                    <p className="text-sm leading-relaxed text-slate-300">Browse AI/ML and DSA learning material, PDFs and links selected by the team.</p>
-                </Link>
-                <NextEvent />
-            </div>
+            <HomeEvents pastEvents={pastEvents} />
+            <HomeTeam members={coreTeam} />
         </div>
+        </>
     );
 }

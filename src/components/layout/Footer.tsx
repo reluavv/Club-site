@@ -1,107 +1,97 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Linkedin, Instagram, MapPin, Mail } from "lucide-react";
+import { Linkedin, Instagram, ArrowUpRight } from "lucide-react";
+
+const nav = [
+    { href: "/about", label: "Team" },
+    { href: "/events", label: "Events" },
+    { href: "/resources", label: "Resources" },
+    { href: "/alumni", label: "Alumni" },
+    { href: "/contact", label: "Contact" },
+];
+
+const legal = [
+    { href: "/privacy", label: "Privacy Policy" },
+    { href: "/terms", label: "Terms of Service" },
+];
 
 export default function Footer() {
     const pathname = usePathname();
-    // Footer appears on every page except the home page (and the admin app,
-    // which has its own chrome and never renders this component anyway).
-    const isHidden = pathname === "/" || pathname.startsWith("/admin");
-
-    if (isHidden) return null;
+    // Footer is not used by the admin app, which has its own chrome.
+    if (pathname.startsWith("/admin")) return null;
 
     return (
-        <footer className="relative z-10 bg-[#090b12] border-t border-white/10 pt-16 pb-8 mt-auto">
-            <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-                {/* Brand Column */}
-                <div className="col-span-1 sm:col-span-2">
-                    <Link href="/" className="inline-block mb-6">
-                        <h2 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">
-                            ReLU Club
-                        </h2>
-                    </Link>
-                    <p className="text-gray-400 text-base leading-relaxed max-w-md mb-6">
-                        Refining Logic and Unleashing AI. The AI/ML and DSA student club at Amrita Vishwa Vidyapeetham, Amaravathi. We run workshops, talks and coding events for students.
+        <>
+        <div className="home-team-dither site-footer-dither" aria-hidden="true">
+            <span /><span /><span /><span /><span /><span />
+        </div>
+        <footer className="site-footer">
+            <div className="site-footer-inner">
+                <div className="site-footer-brand">
+                    <p className="site-footer-wordmark">ReLU</p>
+                    <p className="site-footer-tagline">Refining Logic and Unleashing AI.</p>
+                    <p className="site-footer-copy">
+                        The AI/ML and DSA student club at Amrita Vishwa Vidyapeetham, Amaravathi.
+                        Workshops, talks, and coding events for students.
                     </p>
-                    <div className="flex gap-4">
-                        <SocialLink href="https://www.linkedin.com/company/reluavv/" icon={<Linkedin size={20} />} label="LinkedIn" />
-                        <SocialLink href="https://www.instagram.com/relu_avv/" icon={<Instagram size={20} />} label="Instagram" />
+                    <div className="site-footer-socials">
+                        <a href="https://www.linkedin.com/company/reluavv/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="site-footer-social">
+                            <Linkedin size={18} aria-hidden="true" />
+                        </a>
+                        <a href="https://www.instagram.com/relu_avv/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="site-footer-social">
+                            <Instagram size={18} aria-hidden="true" />
+                        </a>
                     </div>
                 </div>
 
-                {/* Quick Links */}
-                <div>
-                    <h3 className="text-white font-semibold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-12 after:h-1 after:bg-blue-500 rounded-full">
-                        Quick Links
-                    </h3>
-                    <ul className="space-y-4">
-                        <FooterLink href="/about" label="Team" />
-                        <FooterLink href="/events" label="Events" />
-                        <FooterLink href="/resources" label="Resources" />
-                        <FooterLink href="/alumni" label="Alumni" />
-                        <FooterLink href="/contact" label="Contact" />
-                    </ul>
-                    <ul className="mt-6 pt-6 border-t border-white/5 space-y-4">
-                        <FooterLink href="/privacy" label="Privacy Policy" />
-                        <FooterLink href="/terms" label="Terms of Service" />
+                <div className="site-footer-col">
+                    <p className="site-footer-label">Navigate</p>
+                    <ul className="site-footer-list">
+                        {nav.map((item) => (
+                            <li key={item.href}>
+                                <Link href={item.href} className="site-footer-link">{item.label}</Link>
+                            </li>
+                        ))}
                     </ul>
                 </div>
 
-                {/* Contact Info */}
-                <div>
-                    <h3 className="text-white font-semibold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-12 after:h-1 after:bg-purple-500 rounded-full">
-                        Contact
-                    </h3>
-                    <ul className="space-y-4 text-gray-400">
-                        <li className="flex items-start gap-3">
-                            <MapPin className="mt-1.5 text-blue-400" size={18} />
-                            <span>Amrita Vishwa Vidyapeetham, Amaravathi Campus</span>
+                <div className="site-footer-col">
+                    <p className="site-footer-label">Contact</p>
+                    <ul className="site-footer-list">
+                        <li>
+                            <span className="site-footer-text">Amrita Vishwa Vidyapeetham,<br />Amaravathi Campus</span>
                         </li>
-                        <li className="flex items-start gap-3">
-                            <Mail className="text-blue-400 mt-1" size={18} />
-                            <div className="flex flex-col gap-1">
-                                <a href="mailto:reluavv@gmail.com" className="hover:text-blue-400 transition-colors">
-                                    reluavv@gmail.com
-                                </a>
-                                <a href="mailto:reluclub@av.amrita.edu" className="hover:text-blue-400 transition-colors">
-                                    reluclub@av.amrita.edu
-                                </a>
-                            </div>
+                        <li>
+                            <a href="mailto:reluavv@gmail.com" className="site-footer-link site-footer-link-mail">
+                                <span>reluavv@gmail.com</span>
+                                <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
                         </li>
+                        <li>
+                            <a href="mailto:reluclub@av.amrita.edu" className="site-footer-link site-footer-link-mail">
+                                <span>reluclub@av.amrita.edu</span>
+                                <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
+                        </li>
+                    </ul>
+                    <p className="site-footer-label site-footer-label-spaced">Legal</p>
+                    <ul className="site-footer-list">
+                        {legal.map((item) => (
+                            <li key={item.href}>
+                                <Link href={item.href} className="site-footer-link">{item.label}</Link>
+                            </li>
+                        ))}
                     </ul>
                 </div>
             </div>
 
-            {/* Bottom Bar */}
-            <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-gray-400 text-sm">
-                <p>&copy; {new Date().getFullYear()} ReLU Club. All rights reserved.</p>
-                <a href="#main-content" className="inline-flex min-h-11 items-center text-blue-300 hover:text-white">Back to top ↑</a>
+            <div className="site-footer-bottom">
+                <p className="site-footer-meta">&copy; {new Date().getFullYear()} ReLU Club</p>
+                <p className="site-footer-meta">Amaravathi, India</p>
+                <a href="#main-content" className="site-footer-top">Back to top</a>
             </div>
         </footer>
-    );
-}
-
-function SocialLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
-    return (
-        <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={label}
-            className="w-11 h-11 flex items-center justify-center rounded-full bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:bg-blue-600 hover:border-blue-500 transition-all duration-300 transform hover:-translate-y-1"
-        >
-            {icon}
-        </a>
-    );
-}
-
-function FooterLink({ href, label }: { href: string; label: string }) {
-    return (
-        <li>
-            <Link href={href} className="text-gray-400 hover:text-blue-400 transition-colors inline-block min-h-6">
-                {label}
-            </Link>
-        </li>
+        </>
     );
 }

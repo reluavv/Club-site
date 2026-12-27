@@ -20,7 +20,7 @@ export default function EventActions({event}:{event:Event}) {
             else { await navigator.clipboard.writeText(url); setNotice('Link copied.'); }
         } catch (err) { if (!(err instanceof Error && err.name === 'AbortError')) setNotice(url); }
     };
-    return <section className="my-5 rounded-xl border border-white/10 p-4 text-sm space-y-2 text-gray-300">
+    return <section className="my-5 border border-white/10 p-4 text-sm space-y-2 text-gray-300">
         <p className="font-semibold text-white">Registration: {event.registrationStatus} · {(event.maxTeamSize || 1) > 1 ? `Teams of ${event.minTeamSize || 1}–${event.maxTeamSize}` : 'Individual'}</p>
         {event.registrationOpensAt && <p>Opens {local(event.registrationOpensAt)} IST</p>}
         {(event.registrationClosesAt || event.endsAt) && <p>Closes {local(Math.min(event.registrationClosesAt || Infinity,event.endsAt || Infinity))} IST</p>}

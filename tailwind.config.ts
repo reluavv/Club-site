@@ -18,8 +18,10 @@ const config: Config = {
                 foreground: "var(--foreground)",
             },
             fontFamily: {
-                sans: ["var(--font-outfit)", "sans-serif"],
-                mono: ["var(--font-space)", "monospace"],
+                sans: ["var(--font-geist)", "ui-sans-serif", "system-ui", "sans-serif"],
+                mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+                meta: ["var(--font-favorit-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+                case: ["var(--font-plex-sans)", "var(--font-geist)", "ui-sans-serif", "system-ui", "sans-serif"],
             },
             keyframes: {
                 fadeIn: {

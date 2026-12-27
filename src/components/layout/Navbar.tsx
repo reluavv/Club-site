@@ -2,25 +2,22 @@
 
 import Link from "next/link";
 import Image from "@/components/ui/DeliveryImage";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { Book, Bot, ChevronDown, Code, GraduationCap, History, Home, Mail, Menu, Megaphone, Users, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import NavbarAccount from "@/components/layout/NavbarAccount";
 
-const NavbarAccount = dynamic(() => import("@/components/layout/NavbarAccount"), {
-    ssr: false, loading: () => <span className="w-20" aria-hidden="true" />,
-});
 const links = [
-    { name: "Home", path: "/", icon: Home },
-    { name: "About", path: "/about", icon: Users },
-    { name: "Ex-Core", path: "/ex-core", icon: History },
-    { name: "Events", path: "/events", icon: Megaphone },
-    { name: "Alumni", path: "/alumni", icon: GraduationCap },
+    { name: "HOME", path: "/", icon: Home },
+    { name: "ABOUT", path: "/about", icon: Users },
+    { name: "EX-CORE", path: "/ex-core", icon: History },
+    { name: "EVENTS", path: "/events", icon: Megaphone },
+    { name: "ALUMNI", path: "/alumni", icon: GraduationCap },
 ];
-const contact = { name: "Contact", path: "/contact", icon: Mail };
+const contact = { name: "CONTACT", path: "/contact", icon: Mail };
 const resources = [
-    { name: "All Resources", path: "/resources", icon: Book },
+    { name: "ALL RESOURCES", path: "/resources", icon: Book },
     { name: "AI/ML", path: "/resources?category=AIML", icon: Bot },
     { name: "DSA", path: "/resources?category=DSA", icon: Code },
 ];
@@ -62,9 +59,9 @@ export default function Navbar() {
     }
 
     return (
-        <header className="fixed inset-x-0 top-3 z-50 px-3 sm:top-5 sm:px-6">
-            <nav aria-label="Main" className="relative mx-auto flex max-w-5xl items-center justify-between gap-1 rounded-full border border-white/15 bg-[#0b0e18]/95 py-1.5 pl-5 pr-2 shadow-xl shadow-black/25 lg:gap-3 lg:pl-6 lg:pr-3">
-                <Link href="/" aria-label="ReLU home" className="inline-flex min-h-11 items-center rounded-lg">
+        <header className="fixed inset-x-0 top-0 z-50 bg-[var(--color-bg)]">
+            <nav aria-label="Main" className="relative mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5 uppercase lg:h-16 lg:gap-3 lg:px-8">
+                <Link href="/" aria-label="ReLU home" className="inline-flex min-h-11 items-center">
                     <Image src="/images/light_text_logo.png" loading="eager" sizes="(max-width: 639px) 68px, 80px" width={80} height={37} alt="ReLU" className="w-[4.25rem] sm:w-20" />
                 </Link>
                 <div className="hidden items-center lg:flex">
@@ -93,11 +90,11 @@ export default function Navbar() {
                             aria-current={current("/resources")}
                             className="nav-item"
                         >
-                            Resources <ChevronDown size={14} aria-hidden="true" className={resourcesOpen ? "rotate-180" : ""} />
+                            RESOURCES <ChevronDown size={14} aria-hidden="true" className={resourcesOpen ? "rotate-180" : ""} />
                         </button>
-                        <div hidden={!resourcesOpen} id="resources-menu" className="absolute left-1/2 top-full mt-3 max-h-[calc(100dvh-6rem)] w-52 -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/15 bg-[#10131e] p-2 shadow-2xl">
+                        <div hidden={!resourcesOpen} id="resources-menu" className="absolute left-1/2 top-full mt-2 max-h-[calc(100dvh-6rem)] w-52 -translate-x-1/2 overflow-y-auto border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg shadow-black/20">
                             {resources.map(({ name, path, icon: Icon }) => (
-                                <Link key={path} href={path} onClick={() => setResourcesOpen(false)} className="nav-item w-full justify-start rounded-xl">
+                                <Link key={path} href={path} onClick={() => setResourcesOpen(false)} className="nav-item w-full justify-start rounded-none">
                                     <Icon size={16} aria-hidden="true" /> {name}
                                 </Link>
                             ))}
@@ -113,24 +110,24 @@ export default function Navbar() {
                         aria-label="Open menu"
                         aria-haspopup="dialog"
                         aria-expanded={mobileOpen}
-                        className="grid size-11 place-items-center rounded-full bg-white/10 lg:hidden"
+                        className="grid size-11 place-items-center border border-[var(--color-border)] bg-transparent transition-colors hover:bg-[var(--color-surface-hover)] lg:hidden"
                     >
                         <Menu size={20} aria-hidden="true" />
                     </button>
                 </div>
             </nav>
             {mobileOpen && (
-                <Modal label="Navigation" onDismiss={() => setMobileOpen(false)} className="items-start justify-center p-3 sm:p-5">
-                    <nav aria-label="Mobile" className="w-full max-w-xl rounded-3xl border border-white/15 bg-[#10131e] p-3 shadow-2xl">
-                        <div className="mb-2 flex items-center justify-between pl-3">
-                            <span className="font-semibold">ReLU Club</span>
-                            <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="grid size-11 place-items-center rounded-full bg-white/10">
+                <Modal label="Navigation" onDismiss={() => setMobileOpen(false)} className="items-start justify-center p-0">
+                    <nav aria-label="Mobile" className="min-h-dvh w-full border-b border-[var(--color-border)] bg-[var(--color-bg)] p-4 uppercase sm:p-6">
+                        <div className="mb-6 flex items-center justify-between px-1">
+                            <span className="font-semibold text-[var(--color-text)]">ReLU Club</span>
+                            <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="grid size-11 place-items-center border border-[var(--color-border)] bg-transparent transition-colors hover:bg-[var(--color-surface-hover)]">
                                 <X size={20} aria-hidden="true" />
                             </button>
                         </div>
                         <div className="grid gap-1 sm:grid-cols-2">
                             {[...links, contact, ...resources].map(({ name, path, icon: Icon }) => (
-                                <Link key={path} href={path} aria-current={current(path)} onClick={() => setMobileOpen(false)} className="nav-item justify-start gap-3 rounded-xl">
+                                <Link key={path} href={path} aria-current={current(path)} onClick={() => setMobileOpen(false)} className="nav-item justify-start gap-3 rounded-none">
                                     <Icon size={17} aria-hidden="true" />{name}
                                 </Link>
                             ))}
