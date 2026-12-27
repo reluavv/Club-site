@@ -31,13 +31,9 @@
         "react-dom": "^19.3.1",
         "react-markdown": "^10.1.0",
         "sharp": "^0.35.6",
-        "uploadthing": "^7.7.4",
+        "uploadthing": "7.7.4",
         "write-excel-file": "4.1.18",
         "zod": "^4.6.7"
-    },
-    "overrides": {
-        "effect": "3.22.2",
-        "@effect/platform": "0.97.2"
     },
     "devDependencies": {
         "@firebase/rules-unit-testing": "^6.0.0",
@@ -55,6 +51,8 @@
         "typescript": "^5"
     },
     "overrides": {
+        "effect": "3.22.2",
+        "@effect/platform": "0.97.2",
         "websocket-driver": "0.8.3",
         "cross-spawn@7": "7.1.2",
         "semver@6": "6.3.2",
