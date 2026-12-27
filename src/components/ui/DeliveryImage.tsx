@@ -16,8 +16,12 @@ export default function DeliveryImage({ src, alt, unoptimized, ...props }: Image
     const { props: image } = getImageProps({ ...rest, src, alt, unoptimized: true,
         loading: critical ? "eager" : loading, fetchPriority: critical ? "high" : fetchPriority });
     const displaySizes = sizes ?? (props.width ? `${props.width}px` : "100vw");
-    return <picture>
-        <source type="image/webp" sizes={displaySizes} srcSet={variants.map(({ width, file }) => `/images/prebuilt/${file} ${width}w`).join(", ")} />
-        <img {...image} alt={alt} />
-    </picture>;
+    const srcSet = variants.map(({ width, file }) => `/images/prebuilt/${file} ${width}w`).join(", ");
+    return <>
+        {critical && <link rel="preload" as="image" type="image/webp" imageSrcSet={srcSet} imageSizes={displaySizes} fetchPriority="high" />}
+        <picture>
+            <source type="image/webp" sizes={displaySizes} srcSet={srcSet} />
+            <img {...image} alt={alt} />
+        </picture>
+    </>;
 }

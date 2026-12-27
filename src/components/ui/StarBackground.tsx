@@ -10,7 +10,8 @@ function constellation() {
         id,
         size: ["small", "medium", "large"][id % 3],
         style: {
-            top: `${random() * 100}%`, left: `${random() * 100}%`,
+            // Preserve the original overscan positions without an oversized layout box.
+            top: `${random() * 108 - 4}%`, left: `${random() * 104 - 2}%`,
             animationDuration: `${2 + random() * 3}s`, animationDelay: `${random() * 2}s`,
         },
     }));

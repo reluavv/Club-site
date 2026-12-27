@@ -75,7 +75,7 @@
 }
 
 
-.sky-plane { position:absolute; inset:-4% -2%; }
+.sky-plane { position:absolute; inset:0; }
 .star.large { background:#e6f3ff; box-shadow:0 0 7px #9cbdff99; }
 .star.medium { background:#c6dcff; }
 /* Keep the redesigned masthead grid and its responsive order intact. */

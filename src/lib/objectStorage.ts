@@ -301,7 +301,10 @@ export async function losslesslyOptimize(
             return { data: body, contentType, ext: extFor(contentType) };
         }
 
-        const lossless = await sharp(body)
+        const source = sharp(body, { limitInputPixels: 64 * 1024 * 1024 });
+        const metadata = await source.metadata();
+        if ((metadata.pages ?? 1) > 1) return { data: body, contentType, ext: extFor(contentType) };
+        const lossless = await source.autoOrient()
             .webp({ lossless: true, effort: 4 })
             .toBuffer();
         if (lossless.length > 0 && lossless.length < body.length) {

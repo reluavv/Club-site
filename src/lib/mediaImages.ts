@@ -18,13 +18,27 @@ export function optimizeImage(bytes: Buffer, path: string) {
         const animated = (metadata.pages ?? 1) > 1;
         const profile = ["profiles", "avatars", "team_profiles"].includes(path);
         const gallery = path === "gallery" && !animated;
-        const max = path === "directory-portraits" ? 256 : profile ? 512 : path === "resource-thumbnails" ? 640 : animated ? 960 : gallery ? 2560 : 1920;
+        const limits: Record<string, number> = {
+            "directory-portraits": 256, profiles: 512, avatars: 512, team_profiles: 512,
+            alumini: 640, "resource-thumbnails": 640, "resources/images": 1440,
+            "event-covers": 1600, "event-images": 1600,
+        };
+        const max = animated ? Math.min(limits[path] ?? 960, 960) : limits[path] ?? (gallery ? 2560 : 1920);
         if (!animated) image.autoOrient();
         image.resize(max, max, { fit: "inside", withoutEnlargement: true });
         const jpeg = gallery && !metadata.hasAlpha;
         const encoded = jpeg ? image.jpeg({ quality: 88, progressive: true })
-            : image.webp({ quality: profile ? 80 : 84, effort: 3 });
-        const { data, info } = await encoded.toBuffer({ resolveWithObject: true });
+            : image.webp({ quality: profile ? 84 : 86, effort: 3, alphaQuality: 100,
+                ...(animated ? { loop: metadata.loop, delay: metadata.delay } : {}) });
+        let { data, info } = await encoded.toBuffer({ resolveWithObject: true });
+        // For in-bounds transparent PNG artwork, prefer pixel-lossless WebP
+        // when it is smaller than the source. Keep the same orientation and alpha.
+        if (!animated && metadata.format === "png" && metadata.hasAlpha &&
+            Math.max(metadata.width, metadata.height) <= max) {
+            const lossless = await sharp(bytes, { limitInputPixels: 64 * 1024 * 1024 })
+                .autoOrient().webp({ lossless: true, effort: 3 }).toBuffer({ resolveWithObject: true });
+            if (lossless.data.length < bytes.length) ({ data, info } = lossless);
+        }
         return { data, width: info.width, height: info.height, animated,
             ext: jpeg ? ".jpg" : ".webp", contentType: jpeg ? "image/jpeg" : "image/webp" };
     });

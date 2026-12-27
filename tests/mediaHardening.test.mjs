@@ -805,6 +805,24 @@ test("a failed gallery publish cleans already-written derivatives via version-aw
     assert.ok(removed.includes(writes[0]));
 });
 
+test("upload image presets preserve alpha and aspect ratio without upscaling", async () => {
+    const { optimizeImage } = await import("../src/lib/mediaImages.ts");
+    const source = await sharp({ create: { width: 1800, height: 900, channels: 4,
+        background: { r: 10, g: 90, b: 210, alpha: .45 } } }).png().toBuffer();
+    for (const [usage, expected] of [["event-covers", 1600], ["resources/images", 1440], ["resource-thumbnails", 640], ["avatars", 512], ["alumini", 640]]) {
+        const optimized = await optimizeImage(source, usage);
+        const metadata = await sharp(optimized.data).metadata();
+        assert.equal(optimized.contentType, "image/webp");
+        assert.equal(metadata.width, expected);
+        assert.equal(metadata.height, expected / 2);
+        assert.ok(metadata.hasAlpha);
+    }
+    const small = await sharp(source).resize(96).png().toBuffer();
+    const optimized = await optimizeImage(small, "profiles");
+    assert.equal(optimized.width, 96);
+    assert.ok((await sharp(optimized.data).metadata()).hasAlpha);
+});
+
 test("generic profile uploads downsample and strip EXIF before storage", async () => {
     const photo = await sharp({create:{width:1600,height:800,channels:3,background:"blue"}}).withMetadata().jpeg().toBuffer();
     assert.equal((await upload(form(photo,"profiles"))).status, 200);

@@ -3,7 +3,10 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Cookie } from "lucide-react";
-import { enableAnalytics } from "@/lib/firebase";
+
+function enableAnalytics() {
+    void import("@/lib/firebase").then(module => module.enableAnalytics()).catch(() => {});
+}
 
 const CONSENT_KEY = "relu_cookie_consent";
 

@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Calendar } from "lucide-react";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "@/lib/firebase";
 import type { Event } from "@/types";
 
 export function JoinLink() {
     // This CTA needs session presence, not another profile and tenure lookup.
     const [signedIn, setSignedIn] = useState<boolean | null>(null);
-    useEffect(() => onAuthStateChanged(auth, (user) => setSignedIn(Boolean(user))), []);
+    useEffect(() => {
+        let cancelled = false;
+        let unsubscribe: (() => void) | undefined;
+        void Promise.all([import("firebase/auth"), import("@/lib/firebase")]).then(([sdk, firebase]) => {
+            if (!cancelled) unsubscribe = sdk.onAuthStateChanged(firebase.auth, user => setSignedIn(Boolean(user)));
+        }).catch(() => { if (!cancelled) setSignedIn(false); });
+        return () => { cancelled = true; unsubscribe?.(); };
+    }, []);
     if (signedIn === null) return <span aria-hidden="true" className="min-h-11 min-w-28" />;
     if (signedIn) return null;
     return <Link href="/auth/signup" className="btn btn-md text-cyan-200 hover:bg-cyan-400/10">Join the Family</Link>;
