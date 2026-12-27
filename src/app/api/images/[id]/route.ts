@@ -6,7 +6,7 @@ import { isRestrictedRecoveryKey } from "@/lib/storageValidation";
 import { getAdminFirestore } from "@/lib/firebaseAdmin";
 import { isAssetId } from "@/lib/imageStash";
 import { streamObject, getStorageConfig, validateKey } from "@/lib/objectStorage";
-import { managedImageKey, readPublicImage } from '@/lib/imageStorage';
+import { managedImageKey, getPublicImageUrl } from '@/lib/imageStorage';
 
 export const dynamic = "force-dynamic";
 
@@ -62,10 +62,14 @@ async function deliver(request: Request, context: RouteContext) {
         }
         if (isRestrictedRecoveryKey(asset.key) || isDirectoryPhotoKey(asset.key)) return fail("Image not found.", 404);
         const managed = asset.provider === 'uploadthing' && managedImageKey(asset.key);
-        if (managed && asset.deleting) return fail('Image not found.', 404);
-        const config = managed ? null : getStorageConfig();
-        if (!managed && !config) return fail('Media storage is not configured.', 503);
-        const object = config ? await streamObject(config, asset.key) : await readPublicImage(asset.key);
+        if (managed) {
+            const target = asset.deleting ? null : await getPublicImageUrl(asset.key);
+            return target ? new Response(null, { status:307, headers:{ ...privateHeaders, Location:target.href } })
+                : fail('Image not found.', 404);
+        }
+        const config = getStorageConfig();
+        if (!config) return fail('Media storage is not configured.', 503);
+        const object = await streamObject(config, asset.key);
         if (!object) {
             return fail("Image not found.", 404);
         }

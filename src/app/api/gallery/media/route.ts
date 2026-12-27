@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { managedImageKey, readPublicImage, readRestrictedImage } from '@/lib/imageStorage';
+import { managedImageKey, getPublicImageUrl, readRestrictedImage } from '@/lib/imageStorage';
 import { sessionAccount, SESSION_COOKIE } from '@/lib/workspaceSession';
 import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import { projectTeamCard } from '@/services/teamProjection';
@@ -49,14 +49,9 @@ export async function GET(request: Request) {
                 headers.set('Vary', DELIVERY_VARY);
                 return new Response(image.body, { headers });
             }
-            const image = await readPublicImage(key);
-            if (!image) return fail('Item not found.', 404);
-            const headers = deliveryHeaders(image.contentType, key.split('/').at(-1)!, true);
-            if (image.contentLength !== undefined) headers.set('Content-Length', String(image.contentLength));
-            headers.set('Cache-Control', canShareDelivery(request) && search === `?key=${encodeURIComponent(key)}` &&
-                await isPublicMedia(key) ? PUBLIC_MEDIA : PRIVATE_NO_STORE);
-            headers.set('Vary', DELIVERY_VARY);
-            return new Response(image.body, { headers });
+            const target = await getPublicImageUrl(key);
+            return target ? new Response(null, { status:307, headers:{ ...privateHeaders, Location:target.href } })
+                : fail('Item not found.', 404);
         } catch {
             return fail('Image storage is unavailable.', 503);
         }

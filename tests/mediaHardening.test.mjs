@@ -34,7 +34,7 @@ const mocks = new Map([
             await globalThis.mediaTest.send({input:{Prefix:key}});
             if (globalThis.mediaTest.replacementRef) await globalThis.mediaTest.send({input:{Key:key, VersionId:'stage'}});
         };
-        export const readPublicImage = async () => null;
+        export const getPublicImageUrl = async () => null;
         export const readRestrictedImage = async () => null;
     `],
     ["@/lib/serverAuthz", `

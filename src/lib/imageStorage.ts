@@ -50,37 +50,14 @@ export async function storeImage(input: { visibility: 'restricted' | 'public'; k
     const bucket = getAdminStorageBucket();
     const path = privatePath(key);
     const file = bucket.file(path);
-    const metadata = { contentType, cacheControl: 'private, no-store', metadata: {} };
-    const write = (body: Buffer, generation: number | string) => file.save(body, {
-        resumable: false, validation: 'crc32c', preconditionOpts: { ifGenerationMatch: generation }, metadata,
+    await file.save(bytes, {
+        resumable: false, validation: 'crc32c', preconditionOpts: { ifGenerationMatch: 0 },
+        metadata: { contentType, cacheControl: 'private, no-store', metadata: {} },
     });
-    // Test the exact path before writing confidential bytes. A stale/deployed rule
-    // or object ACL can differ from local rules, and a nonexistent object proves nothing.
-    await write(Buffer.from('private storage access check'), 0);
-    const [probe] = await file.getMetadata();
-    if (!probe.generation) throw new Error('Private image generation is missing');
-    let stored = false;
-    try {
-        if (probe.metadata?.firebaseStorageDownloadTokens) throw new Error('Private image has a Firebase download token');
-        const object = encodeURIComponent(path);
-        const bucketName = encodeURIComponent(bucket.name);
-        for (const url of [
-            `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${object}?alt=media`,
-            `https://storage.googleapis.com/storage/v1/b/${bucketName}/o/${object}?alt=media`,
-        ]) {
-            const response = await fetch(url, { cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(8_000) });
-            await response.body?.cancel();
-            if (![401,403,404].includes(response.status)) throw new Error('Anonymous access to private image storage was not denied');
-        }
-        await write(bytes, probe.generation);
-        const [current] = await file.getMetadata();
-        if (current.metadata?.firebaseStorageDownloadTokens) {
-            if (current.generation) await bucket.file(path, { generation:current.generation }).delete({ ignoreNotFound:true });
-            throw new Error('Private image has a Firebase download token');
-        }
-        stored = true;
-    } finally {
-        if (!stored) await bucket.file(path, { generation:probe.generation }).delete({ ignoreNotFound:true });
+    const [metadata] = await file.getMetadata();
+    if (metadata.metadata?.firebaseStorageDownloadTokens) {
+        if (metadata.generation) await bucket.file(path, { generation:metadata.generation }).delete({ ignoreNotFound:true });
+        throw new Error('Private image has a Firebase download token');
     }
     return { provider: 'firebase', key, contentType, size: bytes.length };
 }
@@ -110,15 +87,11 @@ export async function removeManagedImage(key: string) {
     await ref.delete({ lastUpdateTime: record.updateTime! });
 }
 
-export async function readPublicImage(key: string, range?: string) {
-    if (!managedImageKey(key)) throw new Error('Invalid managed image key');
+/** Stable application aliases redirect to the public UploadThing CDN. */
+export async function getPublicImageUrl(key: string) {
+    if (!managedImageKey(key) || restrictedImageKey(key)) throw new Error('Invalid public image key');
     const record = await publicRecord(key).get();
-    if (!record.exists) return null;
-    const r = await fetch(publicUrl(record.get('url')), { cache:'no-store', redirect:'error', signal:AbortSignal.timeout(12_000), headers:range ? { Range:range } : {} });
-    if (r.status === 404 || r.status === 410) { await r.body?.cancel(); return null; }
-    if (!r.ok || !r.body || !imageTypes.has(record.get('contentType'))) throw new Error('Public image delivery failed');
-    const contentLength = r.headers.get('content-length');
-    return { body:r.body, contentType:record.get('contentType') as string, contentLength:contentLength ? Number(contentLength) : undefined, contentRange:r.headers.get('content-range') ?? undefined };
+    return record.exists ? publicUrl(record.get('url')) : null;
 }
 
 /** Call only after checking access at the delivery endpoint. Never issue a Firebase download token. */

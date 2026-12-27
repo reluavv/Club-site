@@ -75,7 +75,7 @@ export async function proxy(request: NextRequest) {
         "font-src 'self'",
         "worker-src 'self' blob:",
         "media-src 'self' blob:",
-        "img-src 'self' data: blob: https://reluclub.cloud.run https://relu-website-service-asia-735268143198.asia-south1.run.app https://relu-website-service-asia-7izwcfkkqq-el.a.run.app https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://images.unsplash.com https://www.google-analytics.com https://www.googletagmanager.com",
+        "img-src 'self' data: blob: https://reluclub.cloud.run https://relu-website-service-asia-735268143198.asia-south1.run.app https://relu-website-service-asia-7izwcfkkqq-el.a.run.app https://firebasestorage.googleapis.com https://*.ufs.sh https://lh3.googleusercontent.com https://images.unsplash.com https://www.google-analytics.com https://www.googletagmanager.com",
         preview ? [
             "connect-src 'self' ws://localhost:3425",
             'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',
