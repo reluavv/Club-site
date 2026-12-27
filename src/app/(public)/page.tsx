@@ -1,12 +1,21 @@
+import JsonLd from '@/components/public/JsonLd';
+import { absolute, organization, publicMetadata } from '@/lib/seo';
 import Activation from "@/components/public/Activation";
 import Image from "@/components/ui/DeliveryImage";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { JoinLink, NextEvent } from "@/components/public/HomeActions";
 
+export const metadata = publicMetadata('/');
+
 export default function Home() {
     return (
         <div className="landing">
+            <JsonLd nodes={[organization, {
+                '@type': 'WebSite', '@id': absolute('/#website'), url: absolute('/'),
+                name: 'ReLU', alternateName: 'ReLU Club', inLanguage: 'en-IN',
+                publisher: { '@id': organization['@id'] },
+            }]} />
             <section className="masthead" aria-label="ReLU Club">
                 <div className="intro">
                     <h1 className="relative aspect-[3.65/1]">

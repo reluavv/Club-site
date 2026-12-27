@@ -1,15 +1,12 @@
 import { publishDueEvents } from '@/services/eventPublication';
-import { Metadata } from 'next';
+import { publicMetadata } from '@/lib/seo';
 import EventsClient from './EventsClient';
 import { getEvents } from '@/services/events';
 import { publicRead } from '@/lib/publicRead';
 
 const readEvents = publicRead(getEvents);
 
-export const metadata: Metadata = {
-    title: 'Events',
-    description: 'Stay updated with the latest events, workshops, and news from the ReLU AI/ML Club.',
-};
+export const metadata = publicMetadata('/events');
 
 export const revalidate = 0;
 

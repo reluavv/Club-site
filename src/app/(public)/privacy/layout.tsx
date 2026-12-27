@@ -1,9 +1,6 @@
-import { Metadata } from "next";
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: "Privacy Policy",
-    description: "How the ReLU website collects and uses your data.",
-};
+export const metadata = publicMetadata('/privacy');
 
 export default function Layout({ children }: { children: React.ReactNode }) {
     return children;

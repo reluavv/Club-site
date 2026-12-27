@@ -2,16 +2,13 @@ import ResourceSearch from "@/components/public/ResourceSearch";
 import ResourceCard from "@/components/ui/ResourceCard";
 import { ResourceCategory } from "@/types";
 import ResourceCategoryTabs from "@/components/public/ResourceCategoryTabs";
-import { Metadata } from "next";
+import { publicMetadata } from '@/lib/seo';
 import { getResources } from "@/services/resources";
 import { publicRead } from "@/lib/publicRead";
 
 const readResources = publicRead(() => getResources({ throwOnError: true }), 20_000);
 
-export const metadata: Metadata = {
-    title: "Learning Resources",
-    description: "Curated collection of AI/ML and DSA resources for all levels.",
-};
+export const metadata = publicMetadata('/resources');
 
 export const revalidate = 0;
 

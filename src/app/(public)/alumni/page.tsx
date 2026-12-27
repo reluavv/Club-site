@@ -3,12 +3,9 @@ import { getAlumni } from "@/services/alumni";
 import { publicRead } from "@/lib/publicRead";
 import { Alumni } from "@/types";
 import { groupAlumniByBatch } from "@/lib/alumni";
-import { Metadata } from "next";
+import { publicMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: "Alumni Network",
-    description: "Connect with past members of the ReLU AI&ML Club.",
-};
+export const metadata = publicMetadata('/alumni');
 
 export const revalidate = 0;
 const readAlumni = publicRead(getAlumni, 20_000);
