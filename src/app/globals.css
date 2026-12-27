@@ -167,6 +167,17 @@ html:has(.cookie-banner) { scroll-padding-bottom: min(46dvh, 13rem); }
 }
 
 @layer components {
+    .skel {
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgb(255 255 255 / 4%) 25%, rgb(255 255 255 / 10%) 37%, rgb(255 255 255 / 4%) 63%);
+        background-size: 400% 100%;
+        animation: skel-shimmer 1.4s ease-in-out infinite;
+    }
+    @keyframes skel-shimmer {
+        0% { background-position: 100% 0; }
+        100% { background-position: 0 0; }
+    }
+
     .public-title {
         @apply font-bold tracking-tight text-white text-center px-4;
         font-size: clamp(2rem, 1.3rem + 3.4vw, 3.75rem);

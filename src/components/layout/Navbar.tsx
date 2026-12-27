@@ -2,25 +2,22 @@
 
 import Link from "next/link";
 import Image from "@/components/ui/DeliveryImage";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { Book, Bot, ChevronDown, Code, GraduationCap, History, Home, Mail, Menu, Megaphone, Users, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import NavbarAccount from "@/components/layout/NavbarAccount";
 
-const NavbarAccount = dynamic(() => import("@/components/layout/NavbarAccount"), {
-    ssr: false, loading: () => <span className="w-20" aria-hidden="true" />,
-});
 const links = [
-    { name: "Home", path: "/", icon: Home },
-    { name: "About", path: "/about", icon: Users },
-    { name: "Ex-Core", path: "/ex-core", icon: History },
-    { name: "Events", path: "/events", icon: Megaphone },
-    { name: "Alumni", path: "/alumni", icon: GraduationCap },
+    { name: "HOME", path: "/", icon: Home },
+    { name: "ABOUT", path: "/about", icon: Users },
+    { name: "EX-CORE", path: "/ex-core", icon: History },
+    { name: "EVENTS", path: "/events", icon: Megaphone },
+    { name: "ALUMNI", path: "/alumni", icon: GraduationCap },
 ];
-const contact = { name: "Contact", path: "/contact", icon: Mail };
+const contact = { name: "CONTACT", path: "/contact", icon: Mail };
 const resources = [
-    { name: "All Resources", path: "/resources", icon: Book },
+    { name: "ALL RESOURCES", path: "/resources", icon: Book },
     { name: "AI/ML", path: "/resources?category=AIML", icon: Bot },
     { name: "DSA", path: "/resources?category=DSA", icon: Code },
 ];
@@ -62,7 +59,7 @@ export default function Navbar() {
     }
 
     return (
-        <header className="fixed inset-x-0 top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
+        <header className="fixed inset-x-0 top-0 z-50 bg-[var(--color-bg)]">
             <nav aria-label="Main" className="relative mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5 uppercase lg:h-16 lg:gap-3 lg:px-8">
                 <Link href="/" aria-label="ReLU home" className="inline-flex min-h-11 items-center">
                     <Image src="/images/light_text_logo.png" loading="eager" sizes="(max-width: 639px) 68px, 80px" width={80} height={37} alt="ReLU" className="w-[4.25rem] sm:w-20" />
@@ -93,7 +90,7 @@ export default function Navbar() {
                             aria-current={current("/resources")}
                             className="nav-item"
                         >
-                            Resources <ChevronDown size={14} aria-hidden="true" className={resourcesOpen ? "rotate-180" : ""} />
+                            RESOURCES <ChevronDown size={14} aria-hidden="true" className={resourcesOpen ? "rotate-180" : ""} />
                         </button>
                         <div hidden={!resourcesOpen} id="resources-menu" className="absolute left-1/2 top-full mt-2 max-h-[calc(100dvh-6rem)] w-52 -translate-x-1/2 overflow-y-auto border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg shadow-black/20">
                             {resources.map(({ name, path, icon: Icon }) => (

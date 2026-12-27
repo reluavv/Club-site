@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 
 type EventStatus = "upcoming" | "running" | "completed";
 
-type HomeEvent = {
+export type HomeEventItem = {
     index: string;
     kind: string;
     title: string;
@@ -16,33 +16,14 @@ type HomeEvent = {
     note?: string;
 };
 
-const EVENTS: HomeEvent[] = [
-    {
-        index: "01",
-        kind: "Past event",
-        title: "Intro to Neural Networks",
-        date: "14 Feb 2026",
-        status: "completed",
-        image: "/images/banner.png",
-    },
-    {
-        index: "02",
-        kind: "Past event",
-        title: "DSA Sprint: Graphs & Traversals",
-        date: "21 Mar 2026",
-        status: "completed",
-        image: "/images/event-placeholder.jpg",
-    },
-    {
-        index: "03",
-        kind: "Upcoming event",
-        title: "????",
-        date: "TBA",
-        status: "upcoming",
-        image: "/images/hero-logo.png",
-        note: "Details to be announced",
-    },
-];
+const UPCOMING_EVENT: Omit<HomeEventItem, "index"> = {
+    kind: "Upcoming event",
+    title: "????",
+    date: "TBA",
+    status: "upcoming",
+    image: "/images/hero-logo.png",
+    note: "Details to be announced",
+};
 
 function statusLabel(status: EventStatus) {
     if (status === "running") return "Running now";
@@ -56,24 +37,35 @@ function statusTone(status: EventStatus) {
     return "text-[var(--color-text-muted)]";
 }
 
-export default function HomeEvents() {
+export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[] }) {
+    const events: HomeEventItem[] = [
+        ...pastEvents.slice(0, 2),
+        { ...UPCOMING_EVENT, index: String(Math.min(pastEvents.length, 2) + 1).padStart(2, "0") },
+    ];
+
     const [active, setActive] = useState<number | null>(null);
     const frame = useRef<HTMLDivElement>(null);
     const floatRef = useRef<HTMLDivElement>(null);
     const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
 
     useEffect(() => {
+        const onScroll = () => {
+            setActive(null);
+            if (pos.current.raf) {
+                cancelAnimationFrame(pos.current.raf);
+                pos.current.raf = 0;
+            }
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
+            window.removeEventListener("scroll", onScroll);
             if (pos.current.raf) cancelAnimationFrame(pos.current.raf);
         };
     }, []);
 
-    const move = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType !== "mouse") return;
-        const rect = frame.current?.getBoundingClientRect();
-        if (!rect) return;
-        pos.current.tx = e.clientX - rect.left;
-        pos.current.ty = e.clientY - rect.top;
+    const place = (clientX: number, clientY: number) => {
+        pos.current.tx = clientX;
+        pos.current.ty = clientY;
         if (!pos.current.raf) {
             const tick = () => {
                 pos.current.x += (pos.current.tx - pos.current.x) * 0.18;
@@ -93,17 +85,15 @@ export default function HomeEvents() {
         }
     };
 
-    const enter = (index: number, e: React.PointerEvent<HTMLLIElement>) => {
-        if (e.pointerType !== "mouse") return;
-        const rect = frame.current?.getBoundingClientRect();
-        if (rect) {
-            pos.current.x = e.clientX - rect.left;
-            pos.current.y = e.clientY - rect.top;
-            pos.current.tx = pos.current.x;
-            pos.current.ty = pos.current.y;
-            if (floatRef.current) {
-                floatRef.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0) translate(-50%, -50%)`;
-            }
+    const enter = (index: number, e: React.MouseEvent<HTMLLIElement>) => {
+        const x = e.clientX;
+        const y = e.clientY;
+        pos.current.x = x;
+        pos.current.y = y;
+        pos.current.tx = x;
+        pos.current.ty = y;
+        if (floatRef.current) {
+            floatRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
         }
         setActive(index);
     };
@@ -116,7 +106,7 @@ export default function HomeEvents() {
         }
     };
 
-    const activeEvent = active === null ? null : EVENTS[active];
+    const activeEvent = active === null ? null : events[active];
 
     return (
         <section className="club-feed home-events" aria-labelledby="home-events-heading">
@@ -128,7 +118,7 @@ export default function HomeEvents() {
                 </div>
             </div>
 
-            <div ref={frame} className="home-events-frame" onPointerMove={move} onPointerLeave={leave}>
+            <div ref={frame} className="home-events-frame" onMouseMove={(e) => place(e.clientX, e.clientY)} onMouseLeave={leave}>
                 <div
                     ref={floatRef}
                     className={`home-events-float ${activeEvent ? "is-active" : ""}`}
@@ -154,12 +144,12 @@ export default function HomeEvents() {
                 </div>
 
                 <ul className="home-events-list">
-                    {EVENTS.map((event, index) => (
+                    {events.map((event, index) => (
                         <li
-                            key={event.index}
+                            key={`${event.index}-${event.title}`}
                             className="home-event-row"
                             data-active={active === index ? "true" : undefined}
-                            onPointerEnter={(e) => enter(index, e)}
+                            onMouseEnter={(e) => enter(index, e)}
                         >
                             <div className="home-event-index">
                                 <span className="home-event-num">{event.index}</span>
@@ -172,11 +162,11 @@ export default function HomeEvents() {
                             </div>
 
                             <div className="home-event-meta">
-                                <time className="home-event-date">{event.date}</time>
-                                <span className={`home-event-status ${statusTone(event.status)}`}>
+                                <p className="home-event-date">{event.date}</p>
+                                <p className={`home-event-status ${statusTone(event.status)}`}>
                                     {event.status === "running" && <span className="home-event-live" aria-hidden="true" />}
-                                    {statusLabel(event.status)}
-                                </span>
+                                    <span>{statusLabel(event.status)}</span>
+                                </p>
                             </div>
 
                             <span className="home-event-arrow" aria-hidden="true">
