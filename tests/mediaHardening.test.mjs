@@ -6,7 +6,8 @@ import { validateKey, validateLegacyRootKey } from "../src/lib/storageValidation
 
 const storageUrl = new URL("../src/lib/objectStorage.ts", import.meta.url).href;
 const mocks = new Map([
-    ["next/server", `export class NextResponse extends Response {
+    ["next/server", `export class NextRequest extends Request {}
+    export class NextResponse extends Response {
         static redirect(url, init) { return new Response(null, {...init, headers: {...init.headers, Location: String(url)}}); }
     }`],
     ["@aws-sdk/client-s3", `
@@ -23,6 +24,19 @@ const mocks = new Map([
         export const getStorageConfig = () => ({bucketName: 'offline', endpoint: 'https://s3.test.backblazeb2.com'});
     `],
     ["@/lib/serverAuth", "export const verifyAuthToken = async () => globalThis.mediaTest.ctx;"],
+    ["@/lib/workspaceSession", "export const SESSION_COOKIE = '__session'; export const sessionAccount = async () => null;"],
+    ["@/lib/imageStorage", `
+        export const managedImageKey = key => key.split('/').at(-1).startsWith('managed-v1-');
+        export const storeImage = async ({ key, bytes, contentType, visibility }) => {
+            await globalThis.mediaTest.send({input:{Key:key, Body:bytes, ContentType:contentType, visibility}});
+        };
+        export const removeManagedImage = async key => {
+            await globalThis.mediaTest.send({input:{Prefix:key}});
+            if (globalThis.mediaTest.replacementRef) await globalThis.mediaTest.send({input:{Key:key, VersionId:'stage'}});
+        };
+        export const readPublicImage = async () => null;
+        export const readRestrictedImage = async () => null;
+    `],
     ["@/lib/serverAuthz", `
         export const getAdminContext = async () => globalThis.mediaTest.ctx;
         export const getAdminAuthorization = async () => globalThis.mediaTest.authorization ?? {context: globalThis.mediaTest.ctx};
@@ -404,7 +418,7 @@ test("directory derivatives require the live, unchanged public member and reject
     }
 });
 
-test("eligible profile uploads automatically stage a compact private preview", async () => {
+test("a public profile upload stores optimized bytes without altering the directory reference", async () => {
     const photoURL = "/api/gallery/media?key=profiles%2Fu%2Ffirst.webp";
     const member = { role: "CTO", status: "active", photoURL };
     offline.publicRows = { admins: { "member-1": member } };
@@ -415,10 +429,11 @@ test("eligible profile uploads automatically stage a compact private preview", a
     assert.equal(res.status, 200);
     const { url } = await res.json();
     assert.equal(member.photoURL, photoURL);
-    assert.equal(member.autoDirectoryPhotos[0].source, url);
-    assert.match(calls[1].Key, /^directory-portraits\/v2\/[a-f0-9]{32}\.webp$/);
-    assert.equal((await sharp(calls[1].Body).metadata()).width, 256);
-    assert.equal((await serve(media(calls[1].Key))).status, 404);
+    assert.equal(member.autoDirectoryPhotos, undefined);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].visibility, 'public');
+    assert.equal(url, `/api/gallery/media?key=${encodeURIComponent(calls[0].Key)}`);
+    assert.equal((await sharp(calls[0].Body).metadata()).width, 512);
 });
 
 test("future portrait previews only serve after the profile points at their corresponding source", async () => {

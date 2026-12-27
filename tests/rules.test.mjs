@@ -286,6 +286,19 @@ test('missing profile or role, absent permissions and malformed grants fail clos
   await assertSucceeds(uploadBytes(ref(st('media'), 'gallery/granted.png'), png, { contentType: 'image/png' }));
 });
 
+test('anonymous and signed-in clients cannot read or modify server-managed images', async () => {
+  const key = 'managed-images/v1/avatars/student/managed-v1-private-probe.png';
+  await env.withSecurityRulesDisabled(async ctx => {
+    await uploadBytes(ref(ctx.storage(), key), png, { contentType: 'image/png' });
+  });
+  for (const storage of [st(), st('student')]) {
+    const file = ref(storage, key);
+    await assertFails(getMetadata(file));
+    await assertFails(uploadBytes(file, png, { contentType: 'image/png' }));
+    await assertFails(deleteObject(file));
+  }
+});
+
 test('storage writes are admin-only except own avatar', async () => {
   await assertFails(uploadBytes(ref(st('s1'), 'events/x.png'), png, { contentType: 'image/png' }));
   await assertFails(uploadBytes(ref(st('s1'), 'gallery/e1/x.png'), png, { contentType: 'image/png' }));

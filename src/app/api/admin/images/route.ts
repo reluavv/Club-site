@@ -18,10 +18,10 @@ import {
 } from "@/lib/imageStashServer";
 import {
     extFor,
-    getStorageConfig,
-    uploadObject,
     validateKey,
 } from "@/lib/objectStorage";
+
+import { removeManagedImage, storeImage } from '@/lib/imageStorage';
 
 export const dynamic = "force-dynamic";
 
@@ -46,17 +46,6 @@ export async function POST(request: Request) {
         if (!ctx) return unauthorized();
         if (!canUploadToStash(ctx)) {
             return forbidden("gallery.manage | alumni.manage | excore.manage | team.manage | resources.manage | events.manage");
-        }
-
-        const config = getStorageConfig();
-        if (!config) {
-            return NextResponse.json(
-                {
-                    error:
-                        "Object storage is not configured. Set the B2_* environment variables (B2_S3_ENDPOINT, B2_REGION, B2_BUCKET_NAME, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY) and restart the server.",
-                },
-                { status: 503 },
-            );
         }
 
         const upload = await readImageUpload(request);
@@ -85,12 +74,12 @@ export async function POST(request: Request) {
         }
 
         const ext = upload.optimized.ext || extFor(upload.optimized.contentType) || ".bin";
-        const key = `${IMAGE_STASH_NAMESPACE}/${crypto.randomUUID()}-${sanitizeImageName(upload.file.name)}${ext}`;
+        const key = `${IMAGE_STASH_NAMESPACE}/managed-v1-${crypto.randomUUID()}-${sanitizeImageName(upload.file.name)}${ext}`;
         if (!validateKey(key)) {
             return NextResponse.json({ error: "Generated object key failed validation." }, { status: 500 });
         }
 
-        await uploadObject(config, key, upload.optimized.data, upload.optimized.contentType);
+        await storeImage({ visibility: 'public', key, bytes: upload.optimized.data, contentType: upload.optimized.contentType });
 
         const id = crypto.randomUUID();
         const url = friendlyImageUrl(id);
@@ -106,7 +95,7 @@ export async function POST(request: Request) {
                 originalSize: upload.original.length,
                 checksum: upload.checksum,
                 source: "upload",
-                provider: "b2",
+                provider: "uploadthing",
                 revision: 1,
                 uploadedBy: ctx.uid,
                 uploadedByName: ctx.name,
@@ -116,8 +105,7 @@ export async function POST(request: Request) {
         } catch (err) {
             // Never leave an object the index does not know about.
             try {
-                const { deleteObjectPermanent } = await import("@/lib/objectStorage");
-                await deleteObjectPermanent(config, key);
+                if (!(await db.collection('image_assets').doc(id).get()).exists) await removeManagedImage(key);
             } catch {
                 console.error("[image-stash] Could not roll back an unindexed upload.");
             }

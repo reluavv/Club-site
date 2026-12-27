@@ -1,6 +1,5 @@
 import { compressVideo } from "@/lib/videoCompress";
 import { optimizeImage } from "@/lib/mediaImages";
-import { stageDirectoryPhoto } from "@/lib/directoryPhotoUpload";
 import { MediaUploadError, readMediaForm, sniffMediaUpload } from '@/lib/mediaUploadServer';
 import { NextResponse } from 'next/server';
 import { getAdminContext, hasPermission, unauthorized, forbidden, logServerActivity } from '@/lib/serverAuthz';
@@ -8,6 +7,8 @@ import {
     getStorageConfig, validateKey, uploadObject, MAX_GALLERY_UPLOAD_BYTES,
     extFor,
 } from '@/lib/objectStorage';
+import { storeImage } from '@/lib/imageStorage';
+import { mediaUrl as deliveryUrl } from '@/lib/mediaVariants';
 import { generateVideoThumbnail } from '@/lib/videoThumbnail';
 
 export const dynamic = 'force-dynamic';
@@ -83,12 +84,6 @@ export async function POST(request: Request) {
             return forbidden('gallery.manage');
         }
 
-        const config = getStorageConfig();
-        if (!config) {
-            console.error('B2 environment variables not configured');
-            return NextResponse.json({ error: 'Object storage is not configured. Set the B2_* environment variables (B2_S3_ENDPOINT, B2_REGION, B2_BUCKET_NAME, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY) and restart the server.' }, { status: 503 });
-        }
-
         // Read and sniff real content — never trust the browser-provided type.
         const bytes = await file.arrayBuffer();
         const buf = Buffer.from(bytes);
@@ -113,22 +108,20 @@ export async function POST(request: Request) {
         const safeName = sanitizeFilename(file.name.replace(/\.[^.]+$/, ''));
         const ext = extFor(optimized.contentType) || extFor(sniffed.contentType) || '.bin';
         const folder = personal ? `${path}/${ctx.uid}` : path;
-        const key = `${folder}/${crypto.randomUUID()}-${safeName}${ext}`;
+        const isImage = sniffed.type === 'image';
+        const restricted = path === 'avatars' || onboarding;
+        const key = `${folder}/${isImage ? `managed-v1-${restricted ? 'private-' : ''}` : ''}${crypto.randomUUID()}-${safeName}${ext}`;
         if (!validateKey(key)) {
             return NextResponse.json({ error: 'Generated object key failed validation.' }, { status: 500 });
         }
 
-        // Publish the primary first so a failed write cannot orphan a poster.
-        const mediaUrl = await uploadObject(config, key, optimized.data, optimized.contentType);
-        if ((path === "profiles" || path === "team_profiles") && (ctx.isAdmin || onboarding) &&
-            "animated" in optimized && !optimized.animated && "width" in optimized &&
-            Math.max(Number(optimized.width), Number(optimized.height)) > 256) {
-            await stageDirectoryPhoto(config, ctx.uid, mediaUrl, optimized.data).catch(() => {
-                console.warn("Directory portrait preview skipped; retained the optimized profile image.");
-            });
-        }
+        const config = isImage ? null : getStorageConfig();
+        if (!isImage && !config) return NextResponse.json({ error:'Video/PDF storage is not configured.' }, { status:503 });
+        if (config) await uploadObject(config, key, optimized.data, optimized.contentType);
+        else await storeImage({ visibility:restricted ? 'restricted' : 'public', key, bytes:optimized.data, contentType:optimized.contentType });
+        const mediaUrl = deliveryUrl(key);
         let videoThumbnailKey: string | undefined;
-        if (sniffed.type === 'video') {
+        if (sniffed.type === 'video' && config) {
             try {
                 const thumb = await generateVideoThumbnail(buf, sniffed.contentType);
                 if (thumb) {

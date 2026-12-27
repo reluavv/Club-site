@@ -32,9 +32,6 @@ export async function POST(request: Request) {
     if (!ctx.isAdmin) return NextResponse.json({ error: "Only approved admins can upload gallery media." }, { status: 403 });
     if (!hasPermission(ctx, "gallery.manage")) return NextResponse.json({ error: "Forbidden: requires the \"gallery.manage\" permission" }, { status: 403 });
 
-    const config = getStorageConfig();
-    if (!config) return NextResponse.json({ error: "Gallery object storage is not configured. Set the B2_* environment variables (B2_S3_ENDPOINT, B2_REGION, B2_BUCKET_NAME, B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY) and restart the server." }, { status: 503 });
-
     let upload;
     try {
         upload = await readMediaForm(request, "eventId");
@@ -57,7 +54,7 @@ export async function POST(request: Request) {
 
     if (sniffed.type === "image") {
         try {
-            const photo = await publishPhoto(config, eventIdClean, buf);
+            const photo = await publishPhoto(eventIdClean, buf);
             await logServerActivity(ctx.uid, ctx.name, "Uploaded gallery media", { namespace: "gallery", contentType: photo.contentType, key: photo.key });
             return NextResponse.json({ ...photo, originalSize: buf.length, lossless: false, processingStatus: "done" });
         } catch {
@@ -65,6 +62,8 @@ export async function POST(request: Request) {
         }
     }
 
+    const config = getStorageConfig();
+    if (!config) return NextResponse.json({ error: "Video/PDF storage is not configured." }, { status:503 });
     if (sniffed.type !== "video") {
         const optimized = await losslesslyOptimize(buf, sniffed.contentType);
         const key = buildGalleryKey(eventIdClean, baseName, optimized.ext);

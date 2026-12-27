@@ -1,6 +1,7 @@
 import sharp from "sharp";
-import { buildGalleryKey, deleteObjectPermanent, uploadObject, type StorageConfig } from "@/lib/objectStorage";
-import { galleryPhoto } from "@/lib/mediaVariants";
+import { buildGalleryKey } from '@/lib/objectStorage';
+import { removeManagedImage, storeImage } from '@/lib/imageStorage';
+import { galleryPhoto, mediaUrl } from "@/lib/mediaVariants";
 
 // Share slots across route bundles. Bound queued buffers as well as native work.
 const globalState = globalThis as typeof globalThis & { __reluImageJobs?: number };
@@ -44,11 +45,12 @@ export function optimizeImage(bytes: Buffer, path: string) {
     });
 }
 
-export async function publishPhoto(config: StorageConfig, eventId: string, bytes: Buffer) {
+export async function publishPhoto(eventId: string, bytes: Buffer) {
     const image = await optimizeImage(bytes, "gallery");
     const name = image.animated ? "animation" : `r1-${image.width}x${image.height}`;
-    const key = buildGalleryKey(eventId, name, image.ext);
-    if (!key) throw new Error("Invalid photo key");
+    const raw = buildGalleryKey(eventId, name, image.ext);
+    if (!raw) throw new Error("Invalid photo key");
+    const key = raw.replace(/([^/]+)$/, "managed-v1-$1");
     const variants = galleryPhoto(key)?.variants ?? [];
     // Resize the already oriented, bounded master, never the large source again.
     const { previews, blurDataURL } = await withImageSlot(async () => {
@@ -63,14 +65,15 @@ export async function publishPhoto(config: StorageConfig, eventId: string, bytes
     const uploaded: string[] = [];
     try {
         for (const preview of previews) {
-            await uploadObject(config, preview.key, preview.data, "image/webp");
+            await storeImage({ visibility:'public', key:preview.key, bytes:preview.data, contentType:'image/webp' });
             uploaded.push(preview.key);
         }
-        const url = await uploadObject(config, key, image.data, image.contentType);
+        await storeImage({ visibility:'public', key, bytes:image.data, contentType:image.contentType });
+        const url = mediaUrl(key);
         return { key, url, blurDataURL, storedSize: image.data.length, contentType: image.contentType };
     } catch (error) {
         for (const sibling of uploaded) {
-            await deleteObjectPermanent(config, sibling).catch(() => console.warn("Gallery rollback incomplete."));
+            await removeManagedImage(sibling).catch(() => console.warn("Gallery rollback incomplete."));
         }
         throw error;
     }

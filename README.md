@@ -6,6 +6,14 @@ Student site and staff workspace for the AI/ML and DSA club at Amrita Vishwa Vid
 
 Use Node 26.15.1 (see `.nvmrc`), npm and the committed lockfile. The application uses Next.js 16.5.3 App Router, React 19.3.1, TypeScript, Tailwind, Firebase Authentication, Firestore, the Firebase Admin SDK, B2, Sharp and FFmpeg. Use Temurin JDK 25 (Firebase Tools 16.0.1) for rules tests and install FFmpeg/ffprobe for local video processing. The Docker runner includes FFmpeg.
 
+### Image storage
+
+New uploads for public display (including Image Stash and gallery photos) are public on UploadThing Free. Do not use these endpoints to upload confidential files. Owner-only image uploads and onboarding portraits use the existing Firebase bucket, under `managed-images/v1/`, without Firebase download tokens. The onboarding portrait can be served through the site only after the current public staff directory references it. Static avatar choices are bundled with the site and do not use cloud storage.
+
+Keep the UploadThing V7 token in Secret Manager as `uploadthing-token`; expose it only as the server runtime variable `UPLOADTHING_TOKEN`. The Cloud Run runtime identity must be allowed to access that secret and manage objects in the existing Firebase bucket. Do not grant anonymous IAM or object access to the private prefix. Deploy reviewed Storage Rules before releasing and verify anonymous access is denied through both Firebase and Cloud Storage using a harmless temporary object. Restricted uploads also check the exact path before storing any image bytes and refuse objects with Firebase download tokens. The `managed_image_objects` Firestore collection maps site media keys to UploadThing file keys and is server-only. Keep these records in backups. Do not update or delete them independently of their objects and references.
+
+Keep legacy B2 bindings while existing image URLs or video/PDF workflows need them. No migration is required to retain legacy images. Before releasing, smoke-test both providers with a staging staff account: sign in, upload, load signed out or as the owner as appropriate, replace, and remove; check that shared files remain and that a removed public object URL returns 404.
+
 ```sh
 npm ci
 cp .env.example .env.local  # only if this file does not exist yet

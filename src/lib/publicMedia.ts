@@ -47,7 +47,7 @@ type Lookup = [collection: string, field: string];
 const eventImage: Lookup = ["events", "image"];
 const resourceUrl: Lookup = ["resources", "url"];
 const resourceThumbnail: Lookup = ["resources", "thumbnailUrl"];
-const publicPeople: Lookup[] = [["alumni", "photoURL"], ["team_core", "photoURL"], ["team_mentors", "photoURL"]];
+const publicPeople: Lookup[] = [["alumni", "photoURL"], ["ex_core_members", "photoURL"], ["team_core", "photoURL"], ["team_mentors", "photoURL"]];
 
 async function hasPublicReference(candidates: string[], targets: Lookup[]) {
     if (!targets.length) return false;

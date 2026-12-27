@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminContext, hasPermission, unauthorized, forbidden, logServerActivity } from '@/lib/serverAuthz';
+import { managedImageKey, removeManagedImage } from '@/lib/imageStorage';
+import { hasRawImageReference } from '@/lib/imageReferences';
 import { getStorageConfig, deleteObjectPermanent } from '@/lib/objectStorage';
 import { extractMediaKey, validateKey, validateLegacyRootKey } from '@/lib/storageValidation';
 
@@ -46,9 +48,6 @@ export async function POST(request: Request) {
     const mediaPerms = ['gallery.manage', 'resources.manage'];
     if (!mediaPerms.some(p => hasPermission(ctx, p))) return forbidden('gallery.manage | resources.manage');
 
-    const config = getStorageConfig();
-    if (!config) return NextResponse.json({ error: 'Storage not configured.' }, { status: 503 });
-
     const body = await request.json().catch(() => null);
     const key = extractMediaKey(body?.url ?? body?.key, request.url);
     if (!key || !validateDeletionKey(key)) {
@@ -65,7 +64,14 @@ export async function POST(request: Request) {
 
     // Use permanent deletion to remove all versions when bucket versioning is enabled.
     try {
-        await deleteObjectPermanent(config, key, true);
+        if (managedImageKey(key)) {
+            if (await hasRawImageReference(key, '')) return NextResponse.json({ error:'This image is still referenced.' }, { status:409 });
+            await removeManagedImage(key);
+        } else {
+            const config = getStorageConfig();
+            if (!config) return NextResponse.json({ error:'Legacy storage not configured.' }, { status:503 });
+            await deleteObjectPermanent(config, key, true);
+        }
         await logServerActivity(ctx.uid, ctx.name, 'DELETE_STORED_OBJECT', { keyPrefix: sanitizeKeyForLog(key) });
         return NextResponse.json({ ok: true });
     } catch {

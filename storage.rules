@@ -67,6 +67,11 @@ service firebase.storage {
       allow write: if request.auth != null && request.auth.uid == userId
         && (request.resource == null || (bounded(5) && image()));
     }
+    // Server-managed restricted images never use Firebase client access or download tokens.
+    match /managed-images/{path=**} {
+      allow read, write: if false;
+    }
+
     // Unrecognized objects are neither readable nor writable.
   }
 }

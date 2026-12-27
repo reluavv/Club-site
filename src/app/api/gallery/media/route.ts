@@ -1,3 +1,8 @@
+import { NextRequest } from 'next/server';
+import { managedImageKey, readPublicImage, readRestrictedImage } from '@/lib/imageStorage';
+import { sessionAccount, SESSION_COOKIE } from '@/lib/workspaceSession';
+import { getAdminFirestore } from '@/lib/firebaseAdmin';
+import { projectTeamCard } from '@/services/teamProjection';
 import { getAdminContext, hasPermission } from "@/lib/serverAuthz";
 import { deliveryHeaders, resolveMediaRange } from "@/lib/mediaDelivery";
 import { canShareDelivery, DELIVERY_VARY, privateHeaders, PRIVATE_NO_STORE, PUBLIC_MEDIA } from "@/lib/cachePolicy";
@@ -24,6 +29,38 @@ export async function GET(request: Request) {
     const key = keys[0];
     if (keys.length !== 1 || !validateKey(key)) return fail("Invalid object key.", 400);
 
+    if (managedImageKey(key)) {
+        try {
+            const [folder, owner, name] = key.split('/');
+            if (name?.startsWith('managed-v1-private-')) {
+                // The onboarding original stays server-only. Once the staff directory
+                // actually publishes this exact portrait, the same alias can serve it.
+                const account = await getAdminContext(request) ?? await sessionAccount(new NextRequest(request).cookies.get(SESSION_COOKIE)?.value);
+                if (account?.uid !== owner) {
+                    if (folder !== 'team_profiles') return fail('Item not found.', 404);
+                    const profile = (await getAdminFirestore().collection('admins').doc(owner).get()).data();
+                    const url = `/api/gallery/media?key=${encodeURIComponent(key)}`;
+                    if (!profile || projectTeamCard(profile, 0)?.photoURL !== url) return fail('Item not found.', 404);
+                }
+                const image = await readRestrictedImage(key);
+                if (!image) return fail('Item not found.', 404);
+                const headers = deliveryHeaders(image.contentType, key.split('/').at(-1)!, true);
+                headers.set('Cache-Control', PRIVATE_NO_STORE);
+                headers.set('Vary', DELIVERY_VARY);
+                return new Response(image.body, { headers });
+            }
+            const image = await readPublicImage(key);
+            if (!image) return fail('Item not found.', 404);
+            const headers = deliveryHeaders(image.contentType, key.split('/').at(-1)!, true);
+            if (image.contentLength !== undefined) headers.set('Content-Length', String(image.contentLength));
+            headers.set('Cache-Control', canShareDelivery(request) && search === `?key=${encodeURIComponent(key)}` &&
+                await isPublicMedia(key) ? PUBLIC_MEDIA : PRIVATE_NO_STORE);
+            headers.set('Vary', DELIVERY_VARY);
+            return new Response(image.body, { headers });
+        } catch {
+            return fail('Image storage is unavailable.', 503);
+        }
+    }
     const directoryPhoto = isDirectoryPhotoKey(key);
     if (directoryPhoto && !await isPublishedDirectoryPhoto(key)) return fail("Item not found.", 404);
     const recovery = isRestrictedRecoveryKey(key);

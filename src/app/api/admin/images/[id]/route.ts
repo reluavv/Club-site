@@ -11,6 +11,8 @@ import { canDeleteFromStash } from "@/lib/imageStashServer";
 import { describeReferences, findImageReferences } from "@/lib/imageReferences";
 import { deleteObjectPermanent, getStorageConfig, validateKey } from "@/lib/objectStorage";
 
+import { managedImageKey, removeManagedImage } from '@/lib/imageStorage';
+
 export const dynamic = "force-dynamic";
 
 interface RouteContext {
@@ -72,13 +74,15 @@ export async function DELETE(request: Request, context: RouteContext) {
 
     const storageDeleted = Boolean(ownedKey);
     if (ownedKey && !validateKey(ownedKey)) return NextResponse.json({ error: "Stored object key failed validation." }, { status: 500 });
-    const config = ownedKey ? getStorageConfig() : null;
-    if (ownedKey && !config) return NextResponse.json({ error: "Image storage is not configured. No image was removed." }, { status: 503 });
+    const managed = ownedKey && managedImageKey(ownedKey);
+    const config = ownedKey && !managed ? getStorageConfig() : null;
+    if (ownedKey && !managed && !config) return NextResponse.json({ error: "Image storage is not configured. No image was removed." }, { status: 503 });
 
     try {
         // Freeze the revision before deleting bytes; keep this record on failure for retry.
         const version = asset.deleting ? snap.updateTime : (await ref.update({ deleting: true }, { lastUpdateTime: snap.updateTime })).writeTime;
-        if (ownedKey && config) await deleteObjectPermanent(config, ownedKey);
+        if (ownedKey && managed) await removeManagedImage(ownedKey);
+        else if (ownedKey && config) await deleteObjectPermanent(config, ownedKey);
         await ref.delete({ lastUpdateTime: version });
     } catch (error) {
         if ([5, 9].includes(Number((error as { code?: unknown }).code))) {

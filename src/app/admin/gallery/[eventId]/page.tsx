@@ -394,7 +394,7 @@ export default function EventGalleryManager() {
                                         {item.status === "failed" ? (
                                             <p className="text-xs text-red-400 mt-1 flex items-center gap-1.5"><AlertCircle size={11} className="shrink-0" /> {item.error}</p>
                                         ) : item.status === "completed" ? (
-                                            <p className="text-xs text-green-400 mt-1 flex items-center gap-1.5"><CheckCircle2 size={11} className="shrink-0" /> Uploaded{item.outcome?.processingStatus === "partial" ? " — processing incomplete" : " to Backblaze B2"}</p>
+                                            <p className="text-xs text-green-400 mt-1 flex items-center gap-1.5"><CheckCircle2 size={11} className="shrink-0" /> Uploaded{item.outcome?.processingStatus === "partial" ? " — processing incomplete" : ""}</p>
                                         ) : (
                                             <div className="mt-1.5 h-1 bg-white/10 rounded-full overflow-hidden">
                                                 <div

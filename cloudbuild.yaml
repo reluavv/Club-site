@@ -82,7 +82,7 @@ steps:
 
       # Add/update secrets without removing existing secret mappings
       - '--update-secrets'
-      - 'ADMIN_ENTRY_SEGMENT=relu-admin-entry:$_ADMIN_ENTRY_VERSION,EMAIL_PASS=email-pass:latest,FIREBASE_ADMIN_KEY=firebase-admin-key:latest,B2_APPLICATION_KEY_ID=b2-application-key-id:latest,B2_APPLICATION_KEY=b2-application-key:latest'
+      - 'ADMIN_ENTRY_SEGMENT=relu-admin-entry:$_ADMIN_ENTRY_VERSION,EMAIL_PASS=email-pass:latest,FIREBASE_ADMIN_KEY=firebase-admin-key:latest,UPLOADTHING_TOKEN=uploadthing-token:latest,B2_APPLICATION_KEY_ID=b2-application-key-id:latest,B2_APPLICATION_KEY=b2-application-key:latest'
 
       # AUTOMATIC BIRTHDAY MAIL on Cloud Run (optional, documented but OFF
       # until you follow these three steps — do not uncomment early, a missing

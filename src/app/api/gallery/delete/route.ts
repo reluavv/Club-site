@@ -1,3 +1,4 @@
+import { managedImageKey, removeManagedImage } from '@/lib/imageStorage';
 import { galleryPhoto, mobileVideoKey } from "@/lib/mediaVariants";
 import { NextResponse } from "next/server";
 
@@ -22,9 +23,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Forbidden: requires the \"gallery.manage\" permission" }, { status: 403 });
     }
 
-    const config = getStorageConfig();
-    if (!config) return NextResponse.json({ error: "Gallery object storage is not configured on this server." }, { status: 503 });
-
     const body = await request.json().catch(() => null);
     const primary = typeof body?.key === "string" ? body.key : "";
     const extras: unknown[] = [body?.thumbnailKey, body?.originalKey].filter(k => k != null && k !== "");
@@ -46,11 +44,15 @@ export async function POST(request: Request) {
     }
 
     try {
-        // Remove derivatives first; retain metadata on any failure so the caller can retry.
-        for (const key of validKeys) {
-            if (key !== primary) await deleteObjectPermanent(config, key);
-        }
-        await deleteObjectPermanent(config, primary);
+        const config = [...validKeys].some(key => !managedImageKey(key)) ? getStorageConfig() : null;
+        const remove = (key: string) => {
+            if (managedImageKey(key)) return removeManagedImage(key);
+            if (!config) throw new Error('Video or legacy storage is not configured');
+            return deleteObjectPermanent(config, key);
+        };
+        // Retain metadata on failure so the caller can retry.
+        for (const key of validKeys) if (key !== primary) await remove(key);
+        await remove(primary);
         await logServerActivity(ctx.uid, ctx.name, "Deleted gallery media", {
             count: validKeys.size,
             withExtras: extras.length > 0,

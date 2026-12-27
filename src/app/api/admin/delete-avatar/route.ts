@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminContext, unauthorized, forbidden } from '@/lib/serverAuthz';
+import { managedImageKey, removeManagedImage } from '@/lib/imageStorage';
+import { hasRawImageReference } from '@/lib/imageReferences';
 import { getStorageConfig, deleteObjectPermanent } from '@/lib/objectStorage';
 import { validateKey } from '@/lib/storageValidation';
 
@@ -12,13 +14,10 @@ export const dynamic = 'force-dynamic';
  * The key is validated against our B2 namespace before any deletion attempt.
  */
 export async function POST(request: Request) {
-    // Server-side authorization: verified approved admin, same bar as before.
+    // Server-side authorization: verified *** admin, same bar as before.
     const ctx = await getAdminContext(request);
     if (!ctx) return unauthorized();
     if (!ctx.isAdmin) return forbidden('admin profile required');
-
-    const config = getStorageConfig();
-    if (!config) return NextResponse.json({ error: 'Storage not configured.' }, { status: 503 });
 
     let body: any;
     try {
@@ -34,7 +33,14 @@ export async function POST(request: Request) {
 
     // Use permanent deletion to remove all versions when bucket versioning is enabled.
     try {
-        await deleteObjectPermanent(config, key, true);
+        if (managedImageKey(key)) {
+            if (await hasRawImageReference(key, '')) return NextResponse.json({ error:'This image is still referenced.' }, { status:409 });
+            await removeManagedImage(key);
+        } else {
+            const config = getStorageConfig();
+            if (!config) return NextResponse.json({ error:'Legacy storage not configured.' }, { status:503 });
+            await deleteObjectPermanent(config, key, true);
+        }
         return NextResponse.json({ ok: true });
     } catch (error) {
         return NextResponse.json({ 

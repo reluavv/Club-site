@@ -4,7 +4,9 @@ import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import { friendlyImageUrl, isAssetId, sanitizeImageName } from '@/lib/imageStash';
 import { ImageUploadError, canDeleteFromStash, readImageUpload } from '@/lib/imageStashServer';
 import { hasRawImageReference } from '@/lib/imageReferences';
-import { deleteObjectPermanent, extFor, getStorageConfig, uploadObject, validateKey } from '@/lib/objectStorage';
+import { deleteObjectPermanent, extFor, getStorageConfig, validateKey } from '@/lib/objectStorage';
+
+import { managedImageKey, removeManagedImage, storeImage } from '@/lib/imageStorage';
 
 type Cleanup = { phase: 'cleanup'; keys: string[]; rollback: boolean; preserved: boolean };
 type Journal = { phase: 'uploading'; key: string; startedAt: number } | Cleanup;
@@ -34,18 +36,19 @@ async function finish(snap: DocumentSnapshot, job: Cleanup) {
     let preserved = job.preserved;
     let removed = 0;
     if (job.keys.length) {
-        const config = getStorageConfig();
-        if (!config) throw new Error('Storage not configured.');
+        const config = job.keys.some(key => !managedImageKey(key)) ? getStorageConfig() : null;
+        if (!config && job.keys.some(key => !managedImageKey(key))) throw new Error('Legacy storage not configured.');
         // A direct usage pins the full old family; friendly URLs follow the current record.
         if (!job.rollback && (await Promise.all(job.keys.map(key => {
             const path = key.split('/').map(encodeURIComponent).join('/');
-            return hasRawImageReference(key, snap.id, [
+            return hasRawImageReference(key, snap.id, config && !managedImageKey(key) ? [
                 `${config.endpoint}/${config.bucketName}/${path}`,
                 `https://${config.bucketName}.${new URL(config.endpoint).host}/${path}`,
-            ]);
+            ] : []);
         }))).some(Boolean)) preserved = true;
         else for (const key of job.keys) {
-            await deleteObjectPermanent(config, key, false, true);
+            if (managedImageKey(key)) await removeManagedImage(key);
+            else if (config) await deleteObjectPermanent(config, key, false, true);
             removed++;
         }
     }
@@ -81,8 +84,6 @@ export async function POST(request: Request, context: RouteContext) {
         if (!canDeleteFromStash(ctx)) return forbidden('gallery.manage');
         const {id} = await context.params;
         if (!isAssetId(id)) return Response.json({error:'Invalid image asset id.'},{status:400});
-        const config = getStorageConfig();
-        if (!config) return Response.json({error:'Image storage is not configured.'},{status:503});
         const ref = getAdminFirestore().collection('image_assets').doc(id);
         const snap = await ref.get();
         if (!snap.updateTime) return Response.json({error:'Image not found.'},{status:404});
@@ -91,25 +92,25 @@ export async function POST(request: Request, context: RouteContext) {
         if (previous.replacement) return pending('A replacement is already recorded. Use Retry cleanup before uploading again.',409);
         const upload = await readImageUpload(request);
         const ext = upload.optimized.ext || extFor(upload.optimized.contentType);
-        const key = `image-stash/${crypto.randomUUID()}-${sanitizeImageName(upload.file.name)}${ext}`;
+        const key = `image-stash/managed-v1-${crypto.randomUUID()}-${sanitizeImageName(upload.file.name)}${ext}`;
         if (!owned(key)) throw new Error('Invalid staging key.');
         const job = obsolete(previous);
         const replacement: Journal = {phase:'uploading', key, startedAt:Date.now()};
-        // Persist the staging key before writing to B2; compare-and-swap also prevents concurrent deletion.
+        // Persist the staging key before storing the new bytes; compare-and-swap also prevents concurrent deletion.
         const reservation = await ref.update({replacement}, {lastUpdateTime:snap.updateTime});
         let putAcknowledged = false;
         try {
-            await uploadObject(config,key,upload.optimized.data,upload.optimized.contentType,AbortSignal.timeout(90_000));
+            await storeImage({ visibility:'public', key, bytes:upload.optimized.data, contentType:upload.optimized.contentType });
             putAcknowledged = true;
             await ref.update({
                 key, url:friendlyImageUrl(id), filename:upload.file.name.slice(0,180) || sanitizeImageName(upload.file.name),
                 contentType:upload.optimized.contentType, size:upload.optimized.data.length, originalSize:upload.original.length,
-                checksum:upload.checksum, provider:'b2', source:'upload', externalUrl:FieldValue.delete(),
+                checksum:upload.checksum, provider:'uploadthing', source:'upload', externalUrl:FieldValue.delete(),
                 thumbnailKey:FieldValue.delete(), originalKey:FieldValue.delete(), variantKeys:FieldValue.delete(),
                 revision:FieldValue.increment(1), updatedAt:FieldValue.serverTimestamp(), replacement:job,
             }, {lastUpdateTime:reservation.writeTime});
         } catch {
-            // A timed-out PUT can still arrive at B2. Keep its journal until the recovery window passes.
+            // A timed-out PUT can still reach the provider. Keep its journal until the recovery window passes.
             if (!putAcknowledged) return pending('Upload could not be confirmed. The original is unchanged. Retry cleanup in 10 minutes.');
             // A lost reply may hide a committed write. Only roll back a key Firestore confirms is still staging.
             const actual = await ref.get();

@@ -1,5 +1,5 @@
 /** Versioned, server-generated gallery families. Never infer siblings for legacy keys. */
-const family = /^gallery\/[\w-]{1,64}\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}-/;
+const family = /^gallery\/[\w-]{1,64}\/(?:managed-v1-)?[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}-/;
 
 export function galleryPhoto(key: string) {
     const match = key.replace(family, "").match(/^r1-(\d{1,4})x(\d{1,4})\.(jpg|webp)$/);

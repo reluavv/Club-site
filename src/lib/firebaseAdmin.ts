@@ -1,6 +1,7 @@
 import { initializeApp, getApps, cert, type App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 
 /**
  * Server-side Firebase Admin SDK initialization.
@@ -66,4 +67,10 @@ export function getAdminAuth() {
 
 export function getAdminFirestore() {
     return getFirestore(getAdminApp(), getDatabaseId());
+}
+
+export function getAdminStorageBucket() {
+    const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+    if (!bucket) throw new Error('Firebase Storage bucket is not configured');
+    return getStorage(getAdminApp()).bucket(bucket);
 }
