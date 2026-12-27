@@ -1,10 +1,11 @@
 import JsonLd from '@/components/public/JsonLd';
 import { absolute, organization, publicMetadata } from '@/lib/seo';
 import Activation from "@/components/public/Activation";
+import StarBackground from "@/components/ui/StarBackground";
 import Image from "@/components/ui/DeliveryImage";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
-import { JoinLink, NextEvent } from "@/components/public/HomeActions";
+import { NextEvent } from "@/components/public/HomeActions";
 
 export const metadata = publicMetadata('/');
 
@@ -16,7 +17,8 @@ export default function Home() {
                 name: 'ReLU', alternateName: 'ReLU Club', inLanguage: 'en-IN',
                 publisher: { '@id': organization['@id'] },
             }]} />
-            <section className="masthead" aria-label="ReLU Club">
+            <section className="masthead relative" aria-label="ReLU Club">
+                <StarBackground />
                 <div className="intro">
                     <h1 className="relative aspect-[3.65/1]">
                         <Image src="/images/light_text_logo.png" alt="ReLU" fill priority
@@ -27,7 +29,6 @@ export default function Home() {
                     <div className="actions flex flex-wrap gap-3">
                         <Link href="/events" className="btn btn-md btn-primary">Explore Events <ArrowRight size={17} aria-hidden="true" /></Link>
                         <Link href="/about" className="btn btn-md btn-secondary">Meet the Team</Link>
-                        <JoinLink />
                     </div>
                 </div>
                 <Activation />

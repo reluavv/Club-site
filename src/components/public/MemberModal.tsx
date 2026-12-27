@@ -88,7 +88,7 @@ export default function MemberModal({ member, roles, onClose, publicView = false
                             </div>
                         </div>
                         <h2 id="member-modal-name" className="text-2xl font-bold text-white mb-1 break-words">{member.displayName || member.email}</h2>
-                        <span className="text-blue-400 text-sm font-mono uppercase tracking-wider bg-blue-500/10 px-3 py-1 rounded-full break-words max-w-full text-center">
+                        <span className="text-blue-400 text-sm font-meta uppercase tracking-wider bg-blue-500/10 px-3 py-1 rounded-full break-words max-w-full text-center">
                             {exCore
                                 ? (exCore.memberType === "activator" ? "Activator" : "Ex-Core")
                                 : roleLabel(roles, member.role)}

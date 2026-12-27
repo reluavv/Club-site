@@ -68,7 +68,7 @@ export default function TeamMemberCard({
                     )}
                 </div>
                 <h3 className="text-lg font-bold text-white mb-1 break-words group-hover:text-blue-300 transition-colors">{member.name}</h3>
-                <p className="text-xs text-blue-300 uppercase tracking-widest font-mono break-words mb-2">{member.role}</p>
+                <p className="text-xs text-blue-300 uppercase tracking-widest font-meta break-words mb-2">{member.role}</p>
                 <span className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-semibold text-gray-500 group-hover:text-blue-400 transition-colors">
                     <User size={11} aria-hidden="true" /> Details <ChevronRight size={11} className="group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
                 </span>

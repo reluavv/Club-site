@@ -79,8 +79,7 @@
 .star.large { background:#e6f3ff; box-shadow:0 0 7px #9cbdff99; }
 .star.medium { background:#c6dcff; }
 /* Keep the redesigned masthead grid and its responsive order intact. */
-.activation input:focus-visible { outline:2px solid #8ddcff; outline-offset:3px; }
-.activation .probe circle:last-child { filter:drop-shadow(0 0 5px #98e9ff); }
+.activation input:focus-visible { outline:2px solid var(--color-accent-hover); outline-offset:3px; }
 .intro .blurb { text-wrap:pretty; }
 .contact-grid .surface, .directory-empty, .alumni-profile {
     background-color:rgb(15 21 36 / 94%); border:1px solid var(--hairline);
@@ -171,7 +170,7 @@ nav:has(.workspace-link) .workspace-no-results { display:none; }
     .intro .actions > :nth-child(3) { animation-delay:.66s; }
     .activation figcaption { animation-delay:.5s; }
     .activation .probe { transition:transform .15s var(--ease-out); }
-    .activation:has(input:focus-visible) .probe circle:first-child { animation:bloom 1.8s ease-in-out infinite; }
+    .activation:has(input:focus-visible) .probe > circle:first-child { animation:bloom 1.8s ease-in-out infinite; }
     .event-cover img { animation:establish .9s var(--ease-out); }
     .alumni-profile img, .contact-grid .surface svg, [aria-label="Resource categories"] svg { transition:transform .3s var(--ease-out); }
     .alumni-profile:hover img { transform:scale(1.055); }
@@ -185,7 +184,6 @@ nav:has(.workspace-link) .workspace-no-results { display:none; }
     .workspace-link:is(:hover,:focus-visible) svg { transform:translateX(2px); }
     .btn:active:not(:disabled) { scale:.97; }
     @media (hover:hover) {
-        .intro .btn:hover { translate:0 -3px; box-shadow:0 10px 26px #406dd633; }
         .club-feed a.surface:hover { background-color:#121e36; border-color:#85baff85; }
         .team-tile:hover .surface { border-color:#9abfff80; }
     }
