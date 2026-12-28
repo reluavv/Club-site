@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "@/components/ui/DeliveryImage";
+import PrefetchImages from "@/components/ui/PrefetchImages";
+import MysteryEventSvg from "@/components/public/MysteryEventSvg";
+import { prefetchImage } from "@/lib/imagePrefetch";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -23,7 +26,7 @@ const UPCOMING_EVENT: Omit<HomeEventItem, "index"> = {
     title: "????",
     date: "TBA",
     status: "upcoming",
-    image: "/images/hero-logo.png",
+    image: "",
     note: "Details to be announced",
 };
 
@@ -112,6 +115,8 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
 
     return (
         <section className="club-feed home-events" aria-labelledby="home-events-heading">
+            {/* Float previews only mount on hover; warm them during idle time. */}
+            <PrefetchImages images={pastEvents.map(event => ({ src: event.image, sizes: "320px" }))} />
             <div className="home-events-head">
                 <p className="eyebrow !text-left">Schedule / 01</p>
                 <div className="home-events-head-row">
@@ -127,15 +132,18 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                     aria-hidden="true"
                 >
                     <div className="home-events-float-media">
-                        {activeEvent && (
+                        {activeEvent && (activeEvent.status === "upcoming" ? (
+                            <MysteryEventSvg />
+                        ) : (
                             <Image
-                                src={activeEvent.image}
+                                src={activeEvent.image || "/images/event-placeholder.jpg"}
                                 alt=""
-                                fill
+                                width={640}
+                                height={480}
                                 sizes="320px"
-                                className="object-cover"
+                                loading="eager"
                             />
-                        )}
+                        ))}
                     </div>
                     {activeEvent && (
                         <p className="home-events-float-caption">
@@ -174,7 +182,16 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                         );
 
                         return (
-                            <li key={`${event.index}-${event.title}`} onMouseEnter={(e) => enter(index, e)}>
+                            <li
+                                key={`${event.index}-${event.title}`}
+                                onMouseEnter={(e) => {
+                                    if (event.status !== "upcoming") prefetchImage({ src: event.image, sizes: "320px" });
+                                    enter(index, e);
+                                }}
+                                onFocus={() => {
+                                    if (event.status !== "upcoming") prefetchImage({ src: event.image, sizes: "320px" });
+                                }}
+                            >
                                 {event.href ? (
                                     <Link
                                         href={event.href}

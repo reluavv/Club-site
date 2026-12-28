@@ -5,6 +5,8 @@ import { AdminProfile, subscribeToAllAdmins, subscribeToRoles } from "@/lib/api"
 import { ClubRole, roleLabel, withBuiltIns, sortMembersByRole, EX_CORE_ROLE } from "@/lib/roles";
 import { Users, ChevronRight } from "lucide-react";
 import Image from "@/components/ui/DeliveryImage";
+import PrefetchImages from "@/components/ui/PrefetchImages";
+import { prefetchImage } from "@/lib/imagePrefetch";
 import PageHeader from "@/components/ui/PageHeader";
 import MemberModal, { RoleIcon } from "@/components/public/MemberModal";
 
@@ -49,6 +51,8 @@ export default function TeamPage() {
                 icon={<Users size={26} />}
             />
 
+            {!loading && members.length > 0 && <PrefetchImages images={members.map(member => member.photoURL)} />}
+
             {loading ? (
                 // Skeleton mirrors the real card layout so nothing jumps on load.
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8" aria-busy="true">
@@ -73,6 +77,8 @@ export default function TeamPage() {
                             key={member.uid}
                             type="button"
                             onClick={() => setSelectedMember(member)}
+                            onPointerEnter={() => prefetchImage(member.photoURL)}
+                            onFocus={() => prefetchImage(member.photoURL)}
                             aria-label={`View contact details for ${member.displayName || member.email}`}
                             className="group bg-white/5 border border-white/10 rounded-2xl p-6 text-center hover:bg-white/10 hover:border-blue-500/40 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none flex flex-col items-center"
                         >

@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { AdminProfile } from "@/types";
 import Image from "@/components/ui/DeliveryImage";
+import PrefetchImages from "@/components/ui/PrefetchImages";
+import { prefetchImage } from "@/lib/imagePrefetch";
 import { ArrowUpRight } from "lucide-react";
-import TeamMemberCard from "@/components/public/TeamCards";
+import TeamMemberCard, { TEAM_CARD_SIZES } from "@/components/public/TeamCards";
 import { ClubRole, DEFAULT_ROLE_ID, roleLabel, sortMembersByRole } from "@/lib/roles";
-import MemberModal, { RoleIcon } from "@/components/public/MemberModal";
+import MemberModal, { RoleIcon, MEMBER_MODAL_SIZES } from "@/components/public/MemberModal";
 
 interface AboutClientProps {
     team: AdminProfile[];
@@ -32,8 +34,19 @@ export default function AboutClient({ team, roles }: AboutClientProps) {
 
     const [selectedMember, setSelectedMember] = useState<AdminProfile | null>(null);
 
+    const photoSizes = (u: AdminProfile) => ({
+        src: u.photoURL,
+        sizes: u.role !== DEFAULT_ROLE_ID && u.role !== "pending" ? TEAM_CARD_SIZES : MEMBER_MODAL_SIZES,
+    });
+
     return (
         <div className="about-page">
+            <PrefetchImages
+                images={[
+                    ...team.map(photoSizes),
+                    ...founders.map(founder => ({ src: `/images/founders/${founder.img}`, sizes: TEAM_CARD_SIZES })),
+                ]}
+            />
             <div className="about-shell">
                 <header className="about-header">
                     <p className="eyebrow !text-left">About / 01</p>
@@ -84,6 +97,8 @@ export default function AboutClient({ team, roles }: AboutClientProps) {
                                     key={u.uid}
                                     type="button"
                                     onClick={() => setSelectedMember(u)}
+                                    onPointerEnter={() => prefetchImage({ src: u.photoURL, sizes: MEMBER_MODAL_SIZES })}
+                                    onFocus={() => prefetchImage({ src: u.photoURL, sizes: MEMBER_MODAL_SIZES })}
                                     aria-label={`View contact details for ${u.displayName || u.email}`}
                                     className="about-activator"
                                 >

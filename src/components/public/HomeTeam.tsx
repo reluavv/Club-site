@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Image from "@/components/ui/DeliveryImage";
+import PrefetchImages from "@/components/ui/PrefetchImages";
 
 export type HomeTeamMember = {
     name: string;
@@ -11,6 +12,12 @@ export type HomeTeamMember = {
 export default function HomeTeam({ members }: { members: HomeTeamMember[] }) {
     return (
         <section className="home-team" aria-labelledby="home-team-heading">
+            <PrefetchImages
+                images={members.map(member => ({
+                    src: member.image,
+                    sizes: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw",
+                }))}
+            />
             <div className="home-team-inner">
                 <div className="home-team-head">
                     <p className="eyebrow !text-left">Team / 02</p>

@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import type { ExCoreMember } from "@/lib/excore";
 import { groupByTenureYearDesc, latestRoleLabel } from "@/lib/excore";
-import TeamMemberCard from "@/components/public/TeamCards";
-import MemberModal, { safeHttpUrl } from "@/components/public/MemberModal";
+import TeamMemberCard, { TEAM_CARD_SIZES } from "@/components/public/TeamCards";
+import MemberModal, { safeHttpUrl, MEMBER_MODAL_SIZES } from "@/components/public/MemberModal";
+import PrefetchImages from "@/components/ui/PrefetchImages";
+import { prefetchImage } from "@/lib/imagePrefetch";
 import { normalizeRoleEntry, tenureLabel } from "@/lib/excore";
 import { History, ArrowUpRight } from "lucide-react";
 
@@ -43,6 +45,12 @@ export default function ExCoreClient({ members }: { members: ExCoreMember[] }) {
 
     return (
         <div className="about-page">
+            <PrefetchImages
+                images={members.map(m => ({
+                    src: m.photoURL,
+                    sizes: m.memberType === "activator" ? MEMBER_MODAL_SIZES : TEAM_CARD_SIZES,
+                }))}
+            />
             <div className="about-shell">
                 <header className="about-header">
                     <p className="eyebrow !text-left">Archive / 01</p>
@@ -93,6 +101,8 @@ export default function ExCoreClient({ members }: { members: ExCoreMember[] }) {
                                                 key={`${group.year}-${m.id}`}
                                                 type="button"
                                                 onClick={() => openMember(m)}
+                                                onPointerEnter={() => prefetchImage({ src: m.photoURL, sizes: MEMBER_MODAL_SIZES })}
+                                                onFocus={() => prefetchImage({ src: m.photoURL, sizes: MEMBER_MODAL_SIZES })}
                                                 aria-label={`View details for ${m.name || "activator"}`}
                                                 className="about-activator"
                                             >

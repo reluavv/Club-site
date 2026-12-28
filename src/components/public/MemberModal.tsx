@@ -11,6 +11,8 @@ import Image from "@/components/ui/DeliveryImage";
 
 export { safeHttpUrl };
 
+export const MEMBER_MODAL_SIZES = "(max-width: 768px) 100vw, 320px";
+
 export function RoleIcon({ role, className = "" }: { role: string; className?: string }) {
     const icon = {
         "President": <Crown className="text-[var(--color-warning)]" size={15} />,
@@ -74,7 +76,7 @@ export default function MemberModal({ member, roles, onClose, publicView = false
                     <div className="member-modal-portrait">
                         <div className="member-modal-photo">
                             {member.photoURL ? (
-                                <Image src={member.photoURL} alt="" fill className="object-cover" sizes="(max-width: 768px) 100vw, 320px" />
+                                <Image src={member.photoURL} alt="" fill className="object-cover" sizes={MEMBER_MODAL_SIZES} loading="eager" fetchPriority="high" />
                             ) : (
                                 <div className="member-modal-fallback" aria-hidden="true">
                                     {(name)[0].toUpperCase()}
