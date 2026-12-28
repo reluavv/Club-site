@@ -145,7 +145,7 @@ export default function AlumniClient({ groups }: { groups: AlumniGroup[] }) {
                                     >
                                         <div className="team-card-photo">
                                             {alumnus.photoURL ? (
-                                                <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px" />
+                                                <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes={TEAM_CARD_SIZES} />
                                             ) : (
                                                 <div className="team-card-fallback" aria-hidden="true">
                                                     <RobotAvatar seed={alumnus.name} />
