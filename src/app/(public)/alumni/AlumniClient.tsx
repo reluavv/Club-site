@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "@/components/ui/DeliveryImage";
+import RobotAvatar from "@/components/ui/RobotAvatar";
 import PrefetchImages from "@/components/ui/PrefetchImages";
 import { prefetchImage } from "@/lib/imagePrefetch";
 import { TEAM_CARD_SIZES } from "@/components/public/TeamCards";
@@ -39,7 +40,7 @@ function AlumniModal({ alumnus, onClose }: { alumnus: Alumni; onClose: () => voi
                                 <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes="(max-width: 768px) 100vw, 320px" loading="eager" fetchPriority="high" />
                             ) : (
                                 <div className="member-modal-fallback" aria-hidden="true">
-                                    {alumnus.name.charAt(0).toUpperCase()}
+                                    <RobotAvatar seed={alumnus.name} />
                                 </div>
                             )}
                         </div>
@@ -147,7 +148,7 @@ export default function AlumniClient({ groups }: { groups: AlumniGroup[] }) {
                                                 <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px" />
                                             ) : (
                                                 <div className="team-card-fallback" aria-hidden="true">
-                                                    <span>{alumnus.name.charAt(0).toUpperCase()}</span>
+                                                    <RobotAvatar seed={alumnus.name} />
                                                 </div>
                                             )}
                                         </div>

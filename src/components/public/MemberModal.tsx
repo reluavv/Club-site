@@ -8,6 +8,7 @@ import { formatDisplayDate } from "@/lib/birthdays";
 import { safeHttpUrl } from "@/lib/publicUrl";
 import { Shield, Briefcase, GraduationCap, Coins, Terminal, Zap, Crown, Linkedin, Github, Instagram, X, Calendar, User, History, ArrowUpRight } from "lucide-react";
 import Image from "@/components/ui/DeliveryImage";
+import RobotAvatar from "@/components/ui/RobotAvatar";
 
 export { safeHttpUrl };
 
@@ -79,7 +80,7 @@ export default function MemberModal({ member, roles, onClose, publicView = false
                                 <Image src={member.photoURL} alt="" fill className="object-cover" sizes={MEMBER_MODAL_SIZES} loading="eager" fetchPriority="high" />
                             ) : (
                                 <div className="member-modal-fallback" aria-hidden="true">
-                                    {(name)[0].toUpperCase()}
+                                    <RobotAvatar seed={name} />
                                 </div>
                             )}
                         </div>

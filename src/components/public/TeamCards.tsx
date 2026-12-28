@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "@/components/ui/DeliveryImage";
+import RobotAvatar from "@/components/ui/RobotAvatar";
 import { prefetchImage } from "@/lib/imagePrefetch";
 import { ArrowUpRight } from "lucide-react";
 
@@ -26,7 +27,6 @@ export default function TeamMemberCard({
     icon?: React.ReactNode;
     eagerPhoto?: boolean;
 }) {
-    const initials = member.name.charAt(0).toUpperCase();
     const warmPhoto = () => {
         if (member.image) prefetchImage({ src: member.image, sizes: TEAM_CARD_SIZES });
     };
@@ -54,7 +54,7 @@ export default function TeamMemberCard({
                     />
                 ) : (
                     <div className="team-card-fallback" aria-hidden="true">
-                        <span>{initials}</span>
+                        <RobotAvatar seed={member.name} />
                     </div>
                 )}
                 {icon && <span className="team-card-icon">{icon}</span>}

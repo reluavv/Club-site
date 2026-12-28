@@ -5,6 +5,7 @@ import { AdminProfile, subscribeToAllAdmins, subscribeToRoles } from "@/lib/api"
 import { ClubRole, roleLabel, withBuiltIns, sortMembersByRole, EX_CORE_ROLE } from "@/lib/roles";
 import { Users, ChevronRight } from "lucide-react";
 import Image from "@/components/ui/DeliveryImage";
+import RobotAvatar from "@/components/ui/RobotAvatar";
 import PrefetchImages from "@/components/ui/PrefetchImages";
 import { prefetchImage } from "@/lib/imagePrefetch";
 import PageHeader from "@/components/ui/PageHeader";
@@ -87,9 +88,7 @@ export default function TeamPage() {
                                     {member.photoURL ? (
                                         <Image src={member.photoURL} alt="" fill className="object-cover" sizes="128px" />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-gray-500 font-bold text-3xl" aria-hidden="true">
-                                            {(member.displayName || member.email)[0].toUpperCase()}
-                                        </div>
+                                        <RobotAvatar seed={member.displayName || member.email} />
                                     )}
                                 </div>
                                 <div className="absolute -bottom-2 -right-2 bg-[#111] rounded-full p-1.5 border border-white/10 shadow-lg">

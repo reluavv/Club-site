@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Image from "@/components/ui/DeliveryImage";
 import PrefetchImages from "@/components/ui/PrefetchImages";
+import RobotAvatar from "@/components/ui/RobotAvatar";
 
 export type HomeTeamMember = {
     name: string;
@@ -48,7 +49,7 @@ export default function HomeTeam({ members }: { members: HomeTeamMember[] }) {
                                         />
                                     ) : (
                                         <div className="home-team-photo-fallback" aria-hidden="true">
-                                            <span>{member.name.slice(0, 1).toUpperCase()}</span>
+                                            <RobotAvatar seed={member.name} />
                                         </div>
                                     )}
                                     <span className="home-team-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
