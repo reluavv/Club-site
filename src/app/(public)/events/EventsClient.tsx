@@ -591,7 +591,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                             </button>
 
                             {/* Modal Image */}
-                            <div className="relative flex min-h-56 w-full items-end pt-16 sm:min-h-64">
+                            <div className="relative flex min-h-56 w-full items-end overflow-hidden pt-16 sm:min-h-64">
                                 <Image
                                     src={selectedEvent.image || "/images/banner.png"}
                                     alt={selectedEvent.title}
