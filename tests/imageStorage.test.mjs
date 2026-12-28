@@ -24,7 +24,7 @@ function fixture({ token } = {}) {
         async get() { return { exists:records.has(id), updateTime:1, get:k=>records.get(id)?.[k] }; },
         async delete() { records.delete(id); },
     }; } }; } };
-    runInNewContext(js, { exports, Buffer, Uint8Array, URL, AbortSignal, process:{ env:{ UPLOADTHING_TOKEN:'test-only' } },
+    runInNewContext(js, { exports, Buffer, Uint8Array, URL, AbortSignal, performance, process:{ env:{ UPLOADTHING_TOKEN:'test-only' } },
         fetch:() => assert.fail('Image storage must not probe anonymous endpoints or proxy public image bytes'),
         require(id) {
             if (id === '@/lib/firebaseAdmin') return { getAdminStorageBucket:()=>bucket, getAdminFirestore:()=>db };

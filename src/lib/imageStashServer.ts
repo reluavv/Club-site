@@ -57,7 +57,9 @@ export async function readImageUpload(request: Request): Promise<ValidatedImageU
         throw new MediaUploadError("The Image Stash accepts images only.", 400);
     }
 
-    const optimized = await losslesslyOptimize(original, sniffed.contentType);
+    const optimized = sniffed.contentType === "image/gif"
+        ? { data:original, ext:".gif", contentType:sniffed.contentType }
+        : await losslesslyOptimize(original, sniffed.contentType);
     if (!optimized.ext) {
         optimized.ext = extFor(sniffed.contentType);
     }

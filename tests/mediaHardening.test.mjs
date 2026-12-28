@@ -802,6 +802,18 @@ test("event editors can upload event images without inheriting gallery or resour
     assert.equal((await upload(form(photo,"event-images"))).status, 403);
 });
 
+test('gallery preserves GIF bytes and reports no optimization time', async () => {
+    const frame = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==','base64');
+    const response = await galleryUpload(form(frame, 'event-1'));
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.contentType, 'image/gif');
+    assert.match(response.headers.get('server-timing'), /optimize;dur=0\.0/);
+    assert.equal(calls.filter(call => call.Body).length, 1);
+    assert.deepEqual(calls.find(call => call.Body).Body, frame);
+    assert.equal((await galleryUpload(form(frame.subarray(0,-1), 'event-1'))).status, 400);
+});
+
 test("gallery photos publish stripped responsive siblings and remove the whole family", async () => {
     const photo = await sharp({create:{width: 3000, height: 1500, channels:3, background:"orange"}})
         .withMetadata({orientation: 6}).jpeg().toBuffer();

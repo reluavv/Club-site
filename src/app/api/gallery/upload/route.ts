@@ -28,11 +28,13 @@ import { generateVideoThumbnail } from "@/lib/videoThumbnail";
  * transcode keeps the accepted source as the playable partial result.
  */
 export async function POST(request: Request) {
+    const start = performance.now();
     const ctx = await getAdminContext(request);
     if (!ctx) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
     if (!ctx.isAdmin) return NextResponse.json({ error: "Only approved admins can upload gallery media." }, { status: 403 });
     if (!hasPermission(ctx, "gallery.manage")) return NextResponse.json({ error: "Forbidden: requires the \"gallery.manage\" permission" }, { status: 403 });
 
+    const auth = performance.now();
     let upload;
     try {
         upload = await readMediaForm(request, "eventId");
@@ -40,6 +42,7 @@ export async function POST(request: Request) {
         if (error instanceof MediaUploadError) return NextResponse.json({ error: error.message }, { status: error.status });
         return NextResponse.json({ error: "Invalid upload request." }, { status: 400 });
     }
+    const received = performance.now();
     const { file, value } = upload;
     const eventIdClean = value.trim();
     if (!/^[\w-]{1,64}$/.test(eventIdClean)) {
@@ -55,9 +58,14 @@ export async function POST(request: Request) {
 
     if (sniffed.type === "image") {
         try {
-            const photo = await publishPhoto(eventIdClean, buf);
+            const timing: Record<string, number> = { auth:auth-start, multipart:received-auth, validate:performance.now()-received };
+            const photo = await publishPhoto(eventIdClean, buf, sniffed.contentType, timing);
+            const audited = performance.now();
             await logServerActivity(ctx.uid, ctx.name, "Uploaded gallery media", { namespace: "gallery", contentType: photo.contentType, key: photo.key });
-            return NextResponse.json({ ...photo, originalSize: buf.length, lossless: false, processingStatus: "done" });
+            timing.audit = performance.now() - audited;
+            return NextResponse.json({ ...photo, originalSize: buf.length, lossless: photo.contentType === 'image/gif', processingStatus: "done" }, {
+                headers: { 'Server-Timing': Object.entries(timing).map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`).join(', ') },
+            });
         } catch {
             return NextResponse.json({ error: "Could not process or store the photo. Try again." }, { status: 500 });
         }

@@ -184,7 +184,7 @@ export default function EventGalleryManager() {
                 }
                 fingerprints.current.set(fingerprint, id);
             }
-            // 1) bytes → B2 via the admin-token route; progress = transfer.
+            // Progress measures bytes transferred; the request then stores the file.
             const outcome = previous ?? await uploadGalleryMedia(file, event.id, pct => patchItem(id, { progress: pct }));
 
             // 2) metadata → Firestore; "saving" until the doc write lands.
@@ -402,6 +402,11 @@ export default function EventGalleryManager() {
                                                     style={{ width: `${item.status === "saving" ? 100 : item.progress}%` }}
                                                 />
                                             </div>
+                                        )}
+                                        {(item.status === "uploading" || item.status === "saving") && (
+                                            <p className="mt-1 text-xs text-gray-400">
+                                                {item.status === "saving" || item.progress >= 100 ? "Saving media…" : `Uploading… ${item.progress}%`}
+                                            </p>
                                         )}
                                     </div>
 

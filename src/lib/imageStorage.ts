@@ -25,19 +25,26 @@ function uploadThing() {
 
 /** Visibility is decided by the calling server workflow, not by the upload request.
  * In particular, uploading or attaching to an editable document is not publication. */
-export async function storeImage(input: { visibility: 'restricted' | 'public'; key: string; bytes: Buffer; contentType: string }): Promise<StoredImage> {
-    const { visibility, key, bytes, contentType } = input;
+export async function storeImage(input: { visibility: 'restricted' | 'public'; key: string; bytes: Buffer; contentType: string; timing?: Record<string, number> }): Promise<StoredImage> {
+    const { visibility, key, bytes, contentType, timing } = input;
+    const recordDuration = (name: string, start: number) => {
+        if (timing) timing[name] = (timing[name] ?? 0) + performance.now() - start;
+    };
     if (!bytes.length || !imageTypes.has(contentType)) throw new Error('Invalid optimized image');
     if (visibility === 'public') {
         if (!managedImageKey(key) || restrictedImageKey(key)) throw new Error('Invalid public image key');
         const file = new UTFile([new Uint8Array(bytes)], key.split('/').at(-1)!, { type: contentType });
+        const storageStarted = performance.now();
         const result = await uploadThing().uploadFiles(file, { acl: 'public-read' });
+        recordDuration('storage', storageStarted);
         if (result.error || !result.data?.key) throw new Error('Public image upload failed');
         const fileKey = result.data.key;
         const url = result.data.ufsUrl;
         try {
             publicUrl(url);
+            const mappingStarted = performance.now();
             await publicRecord(key).create({ fileKey, url, contentType, size: bytes.length });
+            recordDuration('mapping', mappingStarted);
         } catch (error) {
             const record = await publicRecord(key).get();
             if (record.get('fileKey') !== fileKey) {
