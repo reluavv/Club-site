@@ -16,11 +16,28 @@ main :is(h1,h2,h3), .motto { font-family: var(--display); letter-spacing: -.032e
 .landing { width:min(1280px,92%); margin:auto; padding:clamp(7rem,12vh,9rem) 0 0; }
 .masthead { display:grid; grid-template-columns:5fr 7fr; align-items:center; gap:clamp(2rem,5vw,5rem); padding:1rem 0 3.5rem; position:relative; }
 .masthead > .intro, .masthead > .activation { position:relative; z-index:1; }
-.intro { min-width:0; }
-.intro h1 { width:min(85%,26rem); }
-.motto { margin-top:1.65rem; color:var(--color-text); font-size:clamp(2.5rem,4vw,3.5rem); letter-spacing:-.045em; line-height:1.08; font-weight:550; text-wrap:balance; }
-.blurb { max-width:55ch; margin:1.3rem 0 1.8rem; font-size:clamp(1rem,1.26vw,1.125rem); line-height:1.62; color:var(--color-text-secondary); }
-.intro .actions .btn { min-height:46px; padding-inline:1rem; border-radius:0; box-shadow:none; font-size:.94rem; font-weight:500; }
+.intro { min-width:0; width:100%; align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; min-height:28rem; text-align:left; }
+.intro-top, .intro-bottom { flex-shrink:0; }
+.intro h1 { margin:0; width:min(9.5rem,50%); }
+.motto { margin:.75rem 0 0; color:var(--color-text); font-size:clamp(1rem,1.55vw,1.35rem); letter-spacing:-.03em; line-height:1.2; font-weight:550; white-space:nowrap; }
+.blurb { max-width:44ch; margin:0 0 1.3rem; font-size:clamp(.9rem,1.05vw,1rem); line-height:1.6; color:var(--color-text-secondary); }
+.intro .actions .btn { min-height:42px; padding-inline:.95rem; border-radius:0; box-shadow:none; font-size:.88rem; font-weight:500; }
+
+/* Sci-fi sine-wave separator between intro title and subtext */
+.signal-wave { flex:1 1 auto; min-height:5.5rem; margin-block:.85rem; display:flex; align-items:center; }
+.signal-wave-svg { display:block; width:100%; height:100%; min-height:5.5rem; overflow:hidden; }
+.signal-scan { opacity:0; }
+@keyframes signal-drift-a { from { transform:translateX(0); } to { transform:translateX(-220px); } }
+@keyframes signal-drift-b { from { transform:translateX(0); } to { transform:translateX(180px); } }
+@keyframes signal-drift-c { from { transform:translateX(0); } to { transform:translateX(-140px); } }
+@keyframes signal-scan-sweep { from { transform:translateX(-44px); opacity:0; } 6% { opacity:1; } 94% { opacity:1; } to { transform:translateX(640px); opacity:0; } }
+@media (prefers-reduced-motion: no-preference) {
+    .signal-wave { animation:fadeIn 1s ease-out .2s backwards; }
+    .signal-drift-a { animation:signal-drift-a 16s linear infinite; }
+    .signal-drift-b { animation:signal-drift-b 12s linear infinite; }
+    .signal-drift-c { animation:signal-drift-c 7s linear infinite; }
+    .signal-scan { opacity:1; animation:signal-scan-sweep 5.5s linear infinite; }
+}
 .intro .btn-primary { color:var(--color-accent-ink); background:var(--color-accent); }
 .intro .btn-primary:hover { background:var(--color-accent-hover); }
 .intro .btn-secondary { color:var(--color-text); background:transparent; border-color:var(--color-border); }
@@ -87,15 +104,16 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
 #admin-content tbody tr:hover {background-color:#8cafff0d;}
 #admin-content .surface h2 {letter-spacing:-.014em;}
 @media(max-width:960px){
-    .masthead {grid-template-columns:1fr; gap:1rem; justify-items:center; padding:0 0 1.7rem;}
+    .masthead {grid-template-columns:1fr; gap:1.5rem; justify-items:stretch; padding:0 0 1.7rem;}
     .landing {width:min(92%,44rem); padding-top:7rem;}
-    .intro {text-align:center;}
-    .intro h1 {margin:auto; width:min(91%,22rem);}
-    .actions {justify-content:center; gap:8px;}
+    .intro {text-align:left; min-height:0;}
+    .intro h1 {margin:0; width:min(42%,9rem);}
+    .signal-wave {flex:none; height:6rem; min-height:6rem; margin-block:1.25rem 1.5rem;}
+    .intro .actions {justify-content:flex-start; gap:8px;}
     .actions .btn {padding-inline:.8rem; font-size:.9rem;}
-    .activation {width:min(100%,26rem);}
+    .activation {width:min(100%,26rem); justify-self:center;}
     .activation figcaption {gap:.5rem; font-size:.76rem;}
-    .blurb {margin:1rem auto 1.25rem; padding-inline:4px;}
+    .blurb {margin:0 0 1.25rem; padding-inline:0; max-width:48ch;}
     .story {grid-template-columns:1fr;gap:1.25rem; padding-block:0 2rem;margin-bottom:2.5rem;}
 }
 @media(max-width:480px){
@@ -103,7 +121,7 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
     .actions .btn {font-size:.86rem; padding-inline:.7rem;}
     .actions .btn:first-child {gap:.3rem;}
     .club-feed .surface {padding:1.2rem;}
-    .motto {margin-top:1.15rem;}
+    .motto {margin-top:.65rem;}
     .activation {max-width:21rem;}
     .event-art {aspect-ratio:1.55;}
 }

@@ -158,12 +158,32 @@ nav:has(.workspace-link) .workspace-no-results { display:none; }
 @keyframes fadeIn { from {opacity:0} to {opacity:1} }
 @keyframes trace { from {scale:0 1} to {scale:1 1} }
 @keyframes draw-ramp { from { stroke-dashoffset:520 } to { stroke-dashoffset:0 } }
+/* Sparse, irregular micro chromatic fringes on the hero motto (theme coral + periwinkle). */
+@keyframes motto-chroma {
+    0%, 6.4% { text-shadow:none; }
+    6.5%, 6.8% { text-shadow:-.9px 0 rgb(241 132 132 / .34), .9px 0 rgb(129 162 217 / .34); }
+    6.9%, 7.3% { text-shadow:1.7px 0 rgb(241 132 132 / .38), -1.7px 0 rgb(129 162 217 / .38); }
+    7.4%, 18.9% { text-shadow:none; }
+    19%, 19.4% { text-shadow:1.2px -.5px rgb(241 132 132 / .3), -1.2px .5px rgb(129 162 217 / .3); }
+    19.5%, 20% { text-shadow:none; }
+    20.1%, 20.6% { text-shadow:-2.1px .4px rgb(241 132 132 / .4), 2.1px -.4px rgb(129 162 217 / .4); }
+    20.7%, 37.9% { text-shadow:none; }
+    38%, 38.9% { text-shadow:.8px 0 rgb(241 132 132 / .28), -.8px 0 rgb(129 162 217 / .28); }
+    39%, 56.9% { text-shadow:none; }
+    57%, 57.5% { text-shadow:-1.5px -.6px rgb(241 132 132 / .34), 1.5px .6px rgb(129 162 217 / .34); }
+    57.6%, 58.2% { text-shadow:.9px .3px rgb(241 132 132 / .28), -.9px -.3px rgb(129 162 217 / .28); }
+    58.3%, 74.4% { text-shadow:none; }
+    74.5%, 75% { text-shadow:1.1px 0 rgb(241 132 132 / .3), -1.1px 0 rgb(129 162 217 / .3); }
+    75.1%, 90.9% { text-shadow:none; }
+    91%, 91.4% { text-shadow:-1.9px .3px rgb(241 132 132 / .36), 1.9px -.3px rgb(129 162 217 / .36); }
+    91.5%, 100% { text-shadow:none; }
+}
 @media(prefers-reduced-motion:no-preference) {
     .sky-plane { transform:translate3d(var(--dx,0px),var(--dy,0px),0); transition:transform .85s ease-out; }
     .sky-plane:first-child { transform:translate3d(calc(var(--dx,0px)*.32),calc(var(--dy,0px)*.32),0); }
     .sky-plane:nth-child(2) { translate:0 var(--drift-y, 0px); }
     .intro h1 { animation:fadeIn 1s ease-out; }
-    .intro .motto { animation:slideUp 1s ease-out .3s backwards; }
+    .intro .motto { animation:slideUp 1s ease-out .3s backwards, motto-chroma 13.7s steps(1,end) infinite; }
     .intro .blurb { animation:slideUp 1s ease-out .4s backwards; }
     .intro .actions > * { animation:slideUp .75s ease-out .5s backwards; }
     .intro .actions > :nth-child(2) { animation-delay:.58s; }
