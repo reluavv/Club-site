@@ -52,6 +52,7 @@ function sanitizeFilename(name: string): string {
  * Returns a private-bucket-safe delivery URL (/api/gallery/media?key=…).
  */
 export async function POST(request: Request) {
+    const started = performance.now();
     try {
         // Authentication + authorization (server-side; never client-checked).
         const ctx = await getAdminContext(request);
@@ -59,7 +60,9 @@ export async function POST(request: Request) {
         const onboarding = ctx.scope === 'onboarding' && ctx.role !== 'pending';
         if (!ctx.isAdmin && !ctx.isExCore && !onboarding) return forbidden('approved account');
 
+        const authorized = performance.now();
         const { file, value: path } = await readMediaForm(request, 'path');
+        const received = performance.now();
 
         // Validate namespace
         if (!isValidPath(path)) {
@@ -97,10 +100,11 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'File type is not allowed for this upload path.' }, { status: 400 });
         }
 
+        const validated = performance.now();
         const video = sniffed.type === 'video' ? await compressVideo(buf, sniffed.contentType, false) : null;
         const normalized = video?.data?.length && video.data.length <= MAX_GALLERY_UPLOAD_BYTES;
         const optimized = sniffed.type === 'image'
-            ? await optimizeImage(buf, path)
+            ? sniffed.contentType === 'image/gif' ? { data:buf, contentType:sniffed.contentType } : await optimizeImage(buf, path)
             : normalized && video?.data ? { data: video.data, contentType: video.contentType }
             : { data: buf, contentType: sniffed.contentType };
 
@@ -115,10 +119,11 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Generated object key failed validation.' }, { status: 500 });
         }
 
+        const timing: Record<string, number> = { auth:authorized-started, multipart:received-authorized, validate:validated-received, optimize:performance.now()-validated };
         const config = isImage ? null : getStorageConfig();
         if (!isImage && !config) return NextResponse.json({ error:'Video/PDF storage is not configured.' }, { status:503 });
         if (config) await uploadObject(config, key, optimized.data, optimized.contentType);
-        else await storeImage({ visibility:restricted ? 'restricted' : 'public', key, bytes:optimized.data, contentType:optimized.contentType });
+        else await storeImage({ visibility:restricted ? 'restricted' : 'public', key, bytes:optimized.data, contentType:optimized.contentType, timing });
         const mediaUrl = deliveryUrl(key);
         let videoThumbnailKey: string | undefined;
         if (sniffed.type === 'video' && config) {
@@ -137,11 +142,14 @@ export async function POST(request: Request) {
             }
         }
 
+        const auditStarted = performance.now();
         await logServerActivity(ctx.uid, ctx.name, 'Uploaded media', { namespace: path, contentType: optimized.contentType, key });
 
         // Return the original profile/media delivery URL, not the derivative.
 
-        return NextResponse.json({ url: mediaUrl, key, ...(video ? {processingStatus: normalized && videoThumbnailKey ? 'done' : 'partial'} : {}), ...(videoThumbnailKey ? { thumbnailKey: videoThumbnailKey } : {}) }, { status: 200 });
+        return NextResponse.json({ url: mediaUrl, key, ...(video ? {processingStatus: normalized && videoThumbnailKey ? 'done' : 'partial'} : {}), ...(videoThumbnailKey ? { thumbnailKey: videoThumbnailKey } : {}) }, { status: 200, ...(isImage ? { headers: {
+            'Server-Timing': Object.entries({ ...timing, audit:performance.now()-auditStarted }).map(([name, duration]) => `${name};dur=${duration.toFixed(1)}`).join(', '),
+        } } : {}) });
 
     } catch (error) {
         if (error instanceof MediaUploadError) return NextResponse.json({ error: error.message }, { status: error.status });

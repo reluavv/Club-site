@@ -31,21 +31,30 @@ export function optimizeImage(bytes: Buffer, path: string) {
         const encoded = jpeg ? image.jpeg({ quality: 88, progressive: true })
             : image.webp({ quality: profile ? 84 : 86, effort: 3, alphaQuality: 100,
                 ...(animated ? { loop: metadata.loop, delay: metadata.delay } : {}) });
-        let { data, info } = await encoded.toBuffer({ resolveWithObject: true });
-        // For in-bounds transparent PNG artwork, prefer pixel-lossless WebP
-        // when it is smaller than the source. Keep the same orientation and alpha.
+        // Try the preferred lossless rendition first; skip the lossy encode when it wins.
         if (!animated && metadata.format === "png" && metadata.hasAlpha &&
             Math.max(metadata.width, metadata.height) <= max) {
             const lossless = await sharp(bytes, { limitInputPixels: 64 * 1024 * 1024 })
                 .autoOrient().webp({ lossless: true, effort: 3 }).toBuffer({ resolveWithObject: true });
-            if (lossless.data.length < bytes.length) ({ data, info } = lossless);
+            if (lossless.data.length < bytes.length) return { data:lossless.data, width:lossless.info.width,
+                height:lossless.info.height, animated:false, ext:'.webp', contentType:'image/webp' };
         }
+        const { data, info } = await encoded.toBuffer({ resolveWithObject: true });
         return { data, width: info.width, height: info.height, animated,
             ext: jpeg ? ".jpg" : ".webp", contentType: jpeg ? "image/jpeg" : "image/webp" };
     });
 }
 
-export async function publishPhoto(eventId: string, bytes: Buffer) {
+export async function publishPhoto(eventId: string, bytes: Buffer, contentType?: string, timing?: Record<string, number>) {
+    if (contentType === 'image/gif') {
+        const raw = buildGalleryKey(eventId, 'animation', '.gif');
+        if (!raw) throw new Error('Invalid photo key');
+        const key = raw.replace(/([^/]+)$/, 'managed-v1-$1');
+        if (timing) timing.optimize = 0;
+        await storeImage({ visibility:'public', key, bytes, contentType, timing });
+        return { key, url:mediaUrl(key), storedSize:bytes.length, contentType };
+    }
+    const processing = performance.now();
     const image = await optimizeImage(bytes, "gallery");
     const name = image.animated ? "animation" : `r1-${image.width}x${image.height}`;
     const raw = buildGalleryKey(eventId, name, image.ext);
@@ -62,13 +71,14 @@ export async function publishPhoto(eventId: string, bytes: Buffer) {
         const blur = await sharp(previews[0]?.data ?? image.data).resize(12, 12, { fit: "inside" }).webp({ quality: 35 }).toBuffer();
         return { previews, blurDataURL: `data:image/webp;base64,${blur.toString("base64")}` };
     });
+    if (timing) timing.optimize = performance.now() - processing;
     const uploaded: string[] = [];
     try {
         for (const preview of previews) {
-            await storeImage({ visibility:'public', key:preview.key, bytes:preview.data, contentType:'image/webp' });
+            await storeImage({ visibility:'public', key:preview.key, bytes:preview.data, contentType:'image/webp', timing });
             uploaded.push(preview.key);
         }
-        await storeImage({ visibility:'public', key, bytes:image.data, contentType:image.contentType });
+        await storeImage({ visibility:'public', key, bytes:image.data, contentType:image.contentType, timing });
         const url = mediaUrl(key);
         return { key, url, blurDataURL, storedSize: image.data.length, contentType: image.contentType };
     } catch (error) {

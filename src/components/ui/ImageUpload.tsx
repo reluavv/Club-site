@@ -115,7 +115,7 @@ export default function ImageUpload({ path, onUpload, currentImage }: ImageUploa
                     />
                 </div>
             )}
-            {uploading && <p className="text-xs text-blue-400 text-center mt-2">Uploading... {Math.round(progress)}%</p>}
+            {uploading && <p className="text-xs text-blue-400 text-center mt-2">{progress >= 100 ? "Saving image…" : `Uploading… ${Math.round(progress)}%`}</p>}
         </div>
     );
 }

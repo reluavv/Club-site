@@ -67,10 +67,48 @@ function isMp4(data: Buffer) {
     return false;
 }
 
+/** Walk GIF container blocks without decoding pixels or changing animation bytes. */
+function validGif(data: Buffer) {
+    if (data.length < 14 || !/^GIF8[79]a$/.test(data.toString('ascii', 0, 6))) return false;
+    const width = data.readUInt16LE(6), height = data.readUInt16LE(8);
+    if (!width || !height || width * height > MAX_IMAGE_PIXELS) return false;
+    let offset = 13 + ((data[10] & 128) ? 3 * (2 << (data[10] & 7)) : 0);
+    let frames = 0;
+    const blocks = () => {
+        while (offset < data.length) {
+            const size = data[offset++];
+            if (!size) return true;
+            offset += size;
+        }
+        return false;
+    };
+    while (offset < data.length) {
+        switch (data[offset++]) {
+            case 0x3b: return frames > 0 && offset === data.length;
+            case 0x21:
+                if (offset++ >= data.length || !blocks()) return false;
+                break;
+            case 0x2c: {
+                if (offset + 10 > data.length) return false;
+                const w = data.readUInt16LE(offset + 4), h = data.readUInt16LE(offset + 6);
+                if (!w || !h || data.readUInt16LE(offset) + w > width || data.readUInt16LE(offset + 2) + h > height ||
+                    ++frames * width * height > MAX_IMAGE_PIXELS) return false;
+                const packed = data[offset + 8];
+                offset += 9 + ((packed & 128) ? 3 * (2 << (packed & 7)) : 0);
+                if (offset + 1 >= data.length || data[offset] < 2 || data[offset] > 8 || !data[++offset] || !blocks()) return false;
+                break;
+            }
+            default: return false;
+        }
+    }
+    return false;
+}
+
 /** Magic bytes are a classifier, not enough on their own to admit a file. */
 export async function sniffMediaUpload(data: Buffer) {
     const detected = sniffMedia(data, "");
     if (!detected) return null;
+    if (detected.contentType === "image/gif") return validGif(data) ? detected : null;
     if (detected.type === "pdf") {
         return /^%PDF-[12]\.\d/.test(data.toString("latin1", 0, 8)) && data.subarray(-1024).includes("%%EOF") ? detected : null;
     }
