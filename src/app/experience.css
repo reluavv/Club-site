@@ -252,8 +252,10 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
     .home-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
-    .home-team-grid { grid-template-columns: 1fr; }
+    .home-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .home-team-link { width: 100%; justify-content: space-between; }
+    .home-team-meta { padding: .75rem .75rem .85rem; }
+    .home-team-name { font-size: .92rem; }
 }
 
 /* Footer */
@@ -440,7 +442,14 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
     .about-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-    .about-team-grid, .about-activators-grid, .about-founders-grid { grid-template-columns: 1fr; }
+    .about-team-grid, .about-activators-grid, .about-founders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .about-activator { padding: .8rem .75rem; gap: .5rem; align-items: flex-start; flex-direction: column; }
+    .about-activator-cta { font-size: 9px; }
+    .team-card-meta { padding: .75rem .75rem .85rem; }
+    .team-card-name { font-size: .92rem; }
+    .team-card-role { font-size: 9px; }
+    .about-founder-meta { padding: .75rem .75rem .85rem; }
+    .about-founder-name { font-size: .92rem; }
     .member-modal-row, .member-modal-tenure { grid-template-columns: 1fr; gap: .25rem; }
     .member-modal-body, .member-modal-identity { padding: 1rem; }
 }
