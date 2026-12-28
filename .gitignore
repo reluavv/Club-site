@@ -62,3 +62,5 @@ prod-server.log
 
 .cloud-attachments
 .next-dev.log
+
+bun.lock
