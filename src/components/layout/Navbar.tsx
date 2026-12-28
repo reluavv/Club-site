@@ -59,7 +59,7 @@ export default function Navbar() {
     }
 
     return (
-        <header className="fixed inset-x-0 top-0 z-50 bg-[var(--color-bg)]">
+        <header className={`fixed inset-x-0 top-0 z-50 ${pathname === "/auth/login" || pathname === "/auth/signup" ? "bg-transparent" : "bg-[var(--color-bg)]"}`}>
             <nav aria-label="Main" className="relative mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5 uppercase lg:h-16 lg:gap-3 lg:px-8">
                 <Link href="/" aria-label="ReLU home" className="inline-flex min-h-11 items-center">
                     <Image src="/images/light_text_logo.png" loading="eager" sizes="(max-width: 639px) 68px, 80px" width={80} height={37} alt="ReLU" className="w-[4.25rem] sm:w-20" />

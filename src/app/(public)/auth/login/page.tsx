@@ -9,6 +9,7 @@ import { auth } from "@/lib/firebase";
 import Link from "next/link";
 import { Mail, Lock, ArrowRight, AlertTriangle, KeyRound, CheckCircle, ShieldAlert, Timer, X } from "lucide-react";
 import { useLoginRateLimit } from "@/hooks/useLoginRateLimit";
+import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -115,16 +116,13 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="auth-page">
-            <div className="auth-shell">
-                <div className="auth-frame">
-                    <div className="auth-intro">
-                        <p className="eyebrow !text-left">Access / 01</p>
-                        <h1 className="auth-title">Sign in</h1>
-                        <p className="auth-lead">Access your ReLU account or admin dashboard.</p>
-                    </div>
-
-                    <form onSubmit={handleLogin} aria-busy={loading} className="auth-form">
+        <>
+            <AuthSplitLayout
+                title="Sign in"
+                lead="Access your ReLU account or admin dashboard."
+                image="/images/auth/starburst-blue-darker.webp"
+            >
+                <form onSubmit={handleLogin} aria-busy={loading} className="auth-form">
                         <div className="contact-field">
                             <label htmlFor="login-email" className="contact-label">Email</label>
                             <div className="auth-input-wrap">
@@ -208,16 +206,15 @@ export default function LoginPage() {
                         </button>
                     </form>
 
-                    {preview ? (
-                        <p className="auth-note">Use your existing club account. Changes are disabled here. Signing out revokes other Firebase sessions for this account.</p>
-                    ) : (
-                        <p className="auth-note">
-                            Don&apos;t have an account?{" "}
-                            <Link href="/auth/signup" className="auth-link">Sign up here</Link>
-                        </p>
-                    )}
-                </div>
-            </div>
+                {preview ? (
+                    <p className="auth-note">Use your existing club account. Changes are disabled here. Signing out revokes other Firebase sessions for this account.</p>
+                ) : (
+                    <p className="auth-note">
+                        Don&apos;t have an account?{" "}
+                        <Link href="/auth/signup" className="auth-link">Sign up here</Link>
+                    </p>
+                )}
+            </AuthSplitLayout>
 
             {showResetModal && (
                 <div
@@ -289,6 +286,6 @@ export default function LoginPage() {
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }

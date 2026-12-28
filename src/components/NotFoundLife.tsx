@@ -305,7 +305,6 @@ export default function NotFoundLife() {
                         <button
                             type="button"
                             aria-label={running ? "Pause simulation" : "Play simulation"}
-                            title={running ? "Pause" : "Play"}
                             onClick={() => setRunning((v) => !v)}
                             className="inline-flex h-10 w-10 items-center justify-center border border-[var(--color-border)] bg-[rgba(20,23,31,0.9)] text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
                         >
@@ -314,7 +313,6 @@ export default function NotFoundLife() {
                         <button
                             type="button"
                             aria-label="Step simulation"
-                            title="Step"
                             onClick={() => {
                                 setRunning(false);
                                 stepSimulation();
@@ -326,7 +324,6 @@ export default function NotFoundLife() {
                         <button
                             type="button"
                             aria-label="Reseed 404"
-                            title="Reseed 404"
                             onClick={() => {
                                 seed404();
                                 setRunning(true);
