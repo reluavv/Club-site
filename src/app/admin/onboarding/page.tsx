@@ -10,7 +10,10 @@ import { EX_CORE_ROLE, DEFAULT_ROLE_ID } from "@/lib/roles";
 import { parseDateString } from "@/lib/birthdays";
 import { cleanupOwnedPhoto, uploadMedia } from "@/lib/mediaUpload";
 import { useToast } from "@/components/ui/Toast";
-import { CalendarDays, Clock, LogOut, RefreshCw } from "lucide-react";
+import Select from "@/components/ui/Select";
+import DatePicker from "@/components/ui/DatePicker";
+import ImageCropper from "@/components/ui/ImageCropper";
+import { Clock, LogOut, RefreshCw } from "lucide-react";
 
 /**
  * Roll number format for admins: AV.<2 letters>.U4<3 letters><5 digits>
@@ -55,7 +58,16 @@ export default function OnboardingPage() {
         }
     });
     const [imageFile, setImageFile] = useState<File | null>(null);
-    const dobInputRef = useRef<HTMLInputElement>(null);
+    const [sourceFile, setSourceFile] = useState<File | null>(null);
+    const [cropSourceFile, setCropSourceFile] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const photoInputRef = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (!imageFile) { setImagePreview(null); return; }
+        const url = URL.createObjectURL(imageFile);
+        setImagePreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [imageFile]);
 
     // Pending applicants can check status, not choose a role or complete setup.
     const isPending = profile?.role === "pending";
@@ -245,42 +257,32 @@ export default function OnboardingPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label htmlFor="onboarding-dob" className="block text-sm font-bold text-gray-400 mb-2">Date of Birth</label>
-                            <div className="relative w-full">
-                                <button
-                                    type="button"
-                                    onClick={() => dobInputRef.current?.showPicker()}
-                                    className="w-full bg-black/40 border border-white/10 rounded-lg p-3 pl-10 text-left flex items-center hover:bg-black/60 transition-colors"
-                                >
-                                    <CalendarDays size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                                    <span className={formData.dob ? 'text-white' : 'text-gray-500'}>
-                                        {formatDob(formData.dob) || 'Pick a date'}
-                                    </span>
-                                </button>
-                                <input
-                                    ref={dobInputRef}
-                                    type="date"
-                                    className="sr-only"
-                                    value={formData.dob}
-                                    onChange={e => setFormData({ ...formData, dob: e.target.value })}
-                                />
-                            </div>
+                            <DatePicker
+                                id="onboarding-dob"
+                                className="w-full"
+                                value={formData.dob}
+                                onChange={value => setFormData({ ...formData, dob: value })}
+                                placeholder="Pick a date"
+                                formatDisplay={formatDob}
+                                min={`${new Date().getFullYear() - 120}-01-01`}
+                                max={todayLocalISO()}
+                            />
                             <p className="text-xs text-gray-500 mt-1">Optional — used for birthday wishes. Your birth year stays private.</p>
                         </div>
                         <div>
                             <label htmlFor="onboarding-role" className="block text-sm font-bold text-gray-400 mb-2">Club Role</label>
                             {canChooseRole ? (
                                 <>
-                                    <select
+                                    <Select
                                         id="onboarding-role"
-                                        className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white"
+                                        className="w-full"
                                         value={formData.clubRole}
-                                        onChange={e => setFormData({ ...formData, clubRole: e.target.value })}
-                                    >
-                                        <option value={DEFAULT_ROLE_ID} disabled={profile?.role !== DEFAULT_ROLE_ID}>
-                                            Activator{isPending ? " (needs admin approval)" : ""}
-                                        </option>
-                                        <option value={EX_CORE_ROLE.id}>Ex-Core</option>
-                                    </select>
+                                        onChange={value => setFormData({ ...formData, clubRole: value })}
+                                        options={[
+                                            { value: DEFAULT_ROLE_ID, label: `Activator${isPending ? " (needs admin approval)" : ""}`, disabled: profile?.role !== DEFAULT_ROLE_ID },
+                                            { value: EX_CORE_ROLE.id, label: "Ex-Core" },
+                                        ]}
+                                    />
                                     {isPending && (
                                         <p className="text-xs text-gray-500 mt-1">
                                             Team (Activator) access still needs admin approval. Choosing Ex-Core finishes your
@@ -298,16 +300,57 @@ export default function OnboardingPage() {
                         </div>
                     </div>
 
-                    {/* Profile Pic */}
-                    <div>                            <label htmlFor="onboarding-photo" className="block text-sm font-bold text-gray-400 mb-2">Profile Photo</label>
-                            <input
-                                id="onboarding-photo"
-                                type="file"
-                                accept="image/*"
-                            onChange={e => setImageFile(e.target.files?.[0] || null)}
-                            className="w-full bg-black/40 border border-white/10 rounded-lg p-3"
+                    {cropSourceFile && (
+                        <ImageCropper
+                            file={cropSourceFile}
+                            title="Crop profile photo"
+                            aspectRatio={1}
+                            outputSize={800}
+                            onCancel={() => setCropSourceFile(null)}
+                            onApply={cropped => {
+                                setImageFile(cropped);
+                                setCropSourceFile(null);
+                            }}
                         />
-                        <p className="text-xs text-gray-500 mt-1">Recommended — used on the Team Page.</p>
+                    )}
+
+                    {/* Profile Photo */}
+                    <div>
+                        <span className="block text-sm font-bold text-gray-400 mb-2" id="onboarding-photo-label">Profile Photo</span>
+                        <div className="flex flex-wrap items-center gap-4">
+                            <div className="relative h-20 w-20 shrink-0 overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)] grid place-items-center font-mono text-xl text-[var(--color-text-muted)]">
+                                {imagePreview ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={imagePreview} alt="Selected profile preview" className="h-full w-full object-cover" />
+                                ) : (
+                                    <span>{(formData.displayName || profile?.email || user?.email || "A").slice(0, 1).toUpperCase()}</span>
+                                )}
+                            </div>
+                            <div>
+                                <input
+                                    ref={photoInputRef}
+                                    id="onboarding-photo"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/avif"
+                                    aria-labelledby="onboarding-photo-label"
+                                    className="sr-only"
+                                    onChange={e => {
+                                        const f = e.target.files?.[0];
+                                        if (f) { setSourceFile(f); setCropSourceFile(f); }
+                                        e.target.value = "";
+                                    }}
+                                />
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" onClick={() => photoInputRef.current?.click()} className="btn btn-secondary btn-sm">
+                                        {imageFile ? "Replace photo" : "Upload photo"}
+                                    </button>
+                                    {sourceFile && imageFile && (
+                                        <button type="button" onClick={() => setCropSourceFile(sourceFile)} className="btn btn-ghost btn-sm">Re-crop</button>
+                                    )}
+                                </div>
+                                <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">1:1 crop · recommended for the team page</p>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Socials */}

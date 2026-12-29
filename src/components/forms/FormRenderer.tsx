@@ -8,7 +8,10 @@
  */
 import { useId, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { AlertCircle, Asterisk, CalendarDays } from "lucide-react";
+import { AlertCircle, Asterisk } from "lucide-react";
+import Select from "@/components/ui/Select";
+import DatePicker from "@/components/ui/DatePicker";
+import TimePicker from "@/components/ui/TimePicker";
 import {searchFormStudents} from "@/services/forms";
 import { FORM_LIMITS, visibleFields, parseAttachment } from "@/lib/forms";
 import type { SubmissionErrors } from "@/lib/forms";
@@ -109,7 +112,14 @@ function FieldInput({
             </label>
             {field.helpText && <p id={helpId} className="answer-help mb-2">{field.helpText}</p>}
 
-            {field.type === "time" && <input {...inputProps} type="time" className={shell} value={String(value ?? "")} onChange={e=>onChange(e.target.value)}/>}
+            {field.type === "time" && (
+                <TimePicker
+                    {...inputProps}
+                    value={typeof value === "string" ? value : ""}
+                    onChange={v => onChange(v)}
+                    placeholder={field.placeholder || "Select time"}
+                />
+            )}
             {field.type === "student" && <div className="space-y-2">
                 <input {...inputProps} type="search" placeholder="Student name or roll number" className={shell} value={term} onChange={e=>{setTerm(e.target.value);setStudents([]);onChange("");}}/>
                 <button type="button" disabled={disabled || term.trim().length<2} className="rounded-lg bg-blue-600 px-3 py-2 text-white disabled:opacity-50" onClick={async()=>{
@@ -191,41 +201,24 @@ function FieldInput({
                 />
             )}
             {field.type === "date" && (
-                <div className="relative cursor-pointer" onClick={e => {
-                    e.currentTarget.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker?.();
-                }}>
-                    <input
-                        {...inputProps}
-                        type="date"
-                        className={`${shell} pl-10`}
-                        value={typeof value === "string" ? value : ""}
-                        onChange={e => onChange(e.target.value)}
-                    />
-                    <button
-                        type="button"
-                        onClick={e => {
-                            e.stopPropagation();
-                            e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker?.();
-                        }}
-                        aria-label="Open date picker"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white transition-colors"
-                    >
-                        <CalendarDays size={18} aria-hidden="true" />
-                    </button>
-                </div>
+                <DatePicker
+                    {...inputProps}
+                    value={typeof value === "string" ? value : ""}
+                    onChange={v => onChange(v)}
+                    placeholder={field.placeholder || "Select date"}
+                />
             )}
             {(field.type === "singleChoice" || field.type === "dropdown") && (
-                <select
+                <Select
                     {...inputProps}
-                    className={`${shell} cursor-pointer`}
                     value={typeof value === "string" ? value : ""}
-                    onChange={e => onChange(e.target.value)}
-                >
-                    <option value="" className="bg-gray-900 text-gray-400">{field.placeholder || "Select an option…"}</option>
-                    {field.options?.map(opt => (
-                        <option key={opt} value={opt} className="bg-gray-900 text-white">{opt}</option>
-                    ))}
-                </select>
+                    onChange={v => onChange(v)}
+                    placeholder={field.placeholder || "Select an option…"}
+                    options={[
+                        { value: "", label: field.placeholder || "Select an option…" },
+                        ...(field.options?.filter(Boolean).map(opt => ({ value: opt, label: opt })) ?? []),
+                    ]}
+                />
             )}
             {field.type === "multiChoice" && (
                 <fieldset className="space-y-2" aria-labelledby={`${id}-label`} aria-describedby={describedBy} aria-invalid={error ? true : undefined}>

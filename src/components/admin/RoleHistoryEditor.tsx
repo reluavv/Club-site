@@ -1,8 +1,8 @@
 "use client";
 
-import { useId } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { ExCoreRoleEntry, normalizeRoleEntry, sanitizeRoleHistory } from "@/lib/excore";
+import Combobox from "@/components/ui/Combobox";
 
 /**
  * Editor for Ex-Core role-history entries (tenure rows). Shared by the CTO's
@@ -56,8 +56,6 @@ export default function RoleHistoryEditor({
     required = false,
     title = "Role history",
 }: RoleHistoryEditorProps) {
-    const listId = useId();
-
     return (
         <div>
             <div className="flex items-center justify-between">
@@ -101,13 +99,13 @@ export default function RoleHistoryEditor({
                             className="w-24 bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
                             aria-label={`Tenure end year ${i + 1}`}
                         />
-                        <input
-                            type="text"
-                            list={listId}
+                        <Combobox
                             value={row.role}
-                            onChange={e => onChange(rows.map((r, j) => j === i ? { ...r, role: e.target.value } : r))}
+                            onChange={role => onChange(rows.map((r, j) => j === i ? { ...r, role } : r))}
+                            options={roleOptions}
                             placeholder="Role held (e.g. CTO)"
-                            className="flex-1 min-w-[160px] bg-black/60 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
+                            className="flex-1 min-w-[160px]"
+                            size="sm"
                             aria-label={`Role held ${i + 1}`}
                         />
                         <button
@@ -121,9 +119,6 @@ export default function RoleHistoryEditor({
                     </div>
                 ))}
             </div>
-            <datalist id={listId}>
-                {roleOptions.map(r => <option key={r} value={r} />)}
-            </datalist>
         </div>
     );
 }

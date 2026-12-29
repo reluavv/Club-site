@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import Modal from "@/components/ui/Modal";
+import Select from "@/components/ui/Select";
 import Image from "@/components/ui/DeliveryImage";
 import { ArrowUpRight, Calendar, Clock, MapPin, ExternalLink, X, Check, AlertCircle, Loader2, MessageSquare, CheckCircle, Star, Users, Search, Trash2 } from "lucide-react";
 import { Event } from "@/types";
@@ -483,13 +484,20 @@ export default function EventsClient({ events: initialEvents, registrationPath }
                 </header>
             {/* Filters */}
             <div className="event-tools">
-                <select aria-label="Event type" value={typeFilter} onChange={e=>setTypeFilter(e.currentTarget.value)}>
-                    <option value="all">All types</option>
-                    {EVENT_TYPES.map(type => <option value={type} key={type}>{EVENT_LABELS[type]}</option>)}
-                </select>
-                <select aria-label="Sort events" className="min-h-11 bg-zinc-900 px-3" value={sort} onChange={e => setSort(e.target.value)}>
-                    <option value="featured">Live first</option><option value="earliest">Earliest</option><option value="latest">Latest</option><option value="title">Title A–Z</option>
-                </select>
+                <Select
+                    aria-label="Event type"
+                    className="w-full sm:w-auto sm:min-w-44"
+                    value={typeFilter}
+                    onChange={value => setTypeFilter(value)}
+                    options={[{ value: "all", label: "All types" }, ...EVENT_TYPES.map(type => ({ value: type, label: EVENT_LABELS[type] }))]}
+                />
+                <Select
+                    aria-label="Sort events"
+                    className="w-full sm:w-auto sm:min-w-44"
+                    value={sort}
+                    onChange={value => setSort(value)}
+                    options={[{ value: "featured", label: "Live first" }, { value: "earliest", label: "Earliest" }, { value: "latest", label: "Latest" }, { value: "title", label: "Title A–Z" }]}
+                />
                 <div role="group" aria-label="Filter events" className="flex flex-wrap justify-center gap-2">
                     {(["all", "upcoming", "ongoing", "past"] as const).map((f) => (
                         <button

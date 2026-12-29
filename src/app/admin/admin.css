@@ -1,0 +1,1303 @@
+/*
+ * Admin design system — DESIGN.md applied to every admin route.
+ *
+ * Scoped to `.relu-admin` (src/app/admin/layout.tsx). Visual rules:
+ * - Zero radius everywhere (square architectural geometry).
+ * - Neutral palette + a single accent (#6384ce, dark ink #11140b at 5.07:1 AA).
+ * - Semantic colors only for alerts/destructive actions and status words.
+ * - Hairline borders and tonal steps instead of shadows, glows and gradients.
+ * - Minimal icon use: labels, structure and alignment carry hierarchy.
+ * - Geist for communication, Geist Mono for labels, identifiers and figures.
+ */
+
+.relu-admin {
+    color-scheme: dark;
+    --admin-bg: var(--color-bg, #0b0c11);
+    --admin-raised: var(--color-bg-raised, #14171f);
+    --admin-surface: var(--color-surface, #141a23);
+    --admin-hover: var(--color-surface-hover, #1e252d);
+    --admin-strong: var(--color-surface-strong, #202a33);
+    --admin-border: var(--color-border, #283845);
+    --admin-border-subtle: color-mix(in srgb, var(--color-border, #283845) 65%, transparent);
+    --admin-border-strong: color-mix(in srgb, var(--color-border, #283845) 58%, var(--color-text, #f1f2ee) 30%);
+    --admin-text: var(--color-text, #f1f2ee);
+    --admin-text-secondary: var(--color-text-secondary, #b0b5ae);
+    --admin-text-muted: var(--color-text-muted, #7e899c);
+    --admin-accent: var(--color-accent, #6384ce);
+    --admin-accent-hover: var(--color-accent-hover, #81a2d9);
+    --admin-accent-ink: #11140b;
+    --admin-success: var(--color-success, #9be4a5);
+    --admin-warning: var(--color-warning, #f2c879);
+    --admin-danger: var(--color-danger, #f18484);
+    --admin-info: var(--color-info, #91bdeb);
+
+    background-color: var(--admin-bg);
+    color: var(--admin-text);
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+}
+
+/* ── Zero radius across every element, badge, avatar, picker and popover ── */
+
+.relu-admin *,
+.relu-admin *::before,
+.relu-admin *::after,
+.relu-admin .relu-picker-popover,
+.relu-admin .relu-picker-popover * {
+    border-radius: 0 !important;
+}
+
+/* ── §3 Surfaces, borders, restrained color ────────────────────────────── */
+
+.relu-admin #admin-content {
+    background-color: var(--admin-bg);
+    background-image: none;
+}
+
+.relu-admin :is(.bg-white\/5, .bg-white\/\[0\.03\], .bg-gray-900, .bg-zinc-900) {
+    background-color: var(--admin-surface);
+}
+
+.relu-admin :is(.bg-black\/20, .bg-black\/30, .bg-black\/40, .bg-black\/50, .bg-black\/60) {
+    background-color: var(--admin-raised);
+}
+
+.relu-admin :is(.bg-\[\#111\], .bg-\[\#0c0c14\], .bg-\[\#10131a\], .bg-\[\#0c0f19\]) {
+    background-color: var(--admin-surface);
+}
+
+.relu-admin :is(.bg-\[\#090b12\], .bg-\[\#0a0a0a\]) {
+    background-color: var(--admin-bg);
+}
+
+.relu-admin :is(.surface, .surface-raised, .panel, .card) {
+    background-color: var(--admin-surface);
+    background-image: none;
+    border-color: var(--admin-border);
+    box-shadow: none;
+}
+
+.relu-admin :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/25) {
+    border-color: var(--admin-border);
+}
+
+.relu-admin :is(.bg-gradient-to-br, .bg-gradient-to-r, .bg-gradient-to-t, .bg-gradient-to-b) {
+    background-image: none;
+}
+
+.relu-admin .bg-gradient-to-br {
+    background-color: var(--admin-strong);
+}
+
+/* Strip decorative box-shadows on non-elevation blocks; popovers/dialogs keep elevation */
+.relu-admin :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl) {
+    box-shadow: none !important;
+}
+
+.relu-admin [class*="shadow-[0_0"] {
+    box-shadow: none !important;
+}
+
+/* Neutralize rainbow tag/badge fills; text label carries the meaning */
+.relu-admin :is(span, div):is(
+    .bg-green-500\/10, .bg-green-500\/15, .bg-green-500\/20,
+    .bg-yellow-500\/10, .bg-yellow-500\/15, .bg-yellow-500\/20,
+    .bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20,
+    .bg-pink-500\/10, .bg-pink-500\/15, .bg-pink-500\/20,
+    .bg-purple-500\/10, .bg-purple-500\/15, .bg-purple-500\/20,
+    .bg-blue-500\/10, .bg-blue-500\/15, .bg-blue-500\/20
+):not([role="alert"]):not([class*="progress"]) {
+    background-color: var(--admin-surface-strong);
+    border-color: var(--admin-border);
+    color: var(--admin-text);
+}
+
+/* Blue-tinted callout banners become neutral raised strips */
+.relu-admin div:is(.bg-blue-500\/10, .bg-blue-500\/5):not([role="alert"]) {
+    background-color: var(--admin-raised);
+    border-color: var(--admin-border);
+    color: var(--admin-text-secondary);
+}
+
+/* Readable AA text tokens; minimize accent-text noise */
+.relu-admin .text-gray-400 {
+    color: var(--admin-text-secondary);
+}
+
+.relu-admin :is(.text-gray-500, .text-gray-600) {
+    color: var(--admin-text-muted);
+}
+
+.relu-admin :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500):not(a) {
+    color: var(--admin-text-secondary);
+}
+
+.relu-admin a:is(.text-blue-300, .text-blue-400) {
+    color: var(--admin-accent-hover);
+}
+
+.relu-admin :is(.border-blue-500\/20, .border-blue-500\/25, .border-blue-500\/30, .border-blue-500\/40, .border-blue-500\/60):not(a):not(.chip) {
+    border-color: var(--admin-border);
+}
+
+.relu-admin :is(.text-pink-300, .text-purple-300) {
+    color: var(--admin-text-secondary);
+}
+
+.relu-admin .bg-purple-500\/20 {
+    background-color: var(--admin-surface-strong);
+}
+
+/* Semantic text only for genuine status, error and success feedback */
+.relu-admin [role="alert"] {
+    color: var(--admin-danger);
+}
+
+.relu-admin [role="alert"].border,
+.relu-admin [role="alert"][class*="border-"] {
+    border-color: color-mix(in srgb, var(--admin-danger) 35%, transparent);
+}
+
+/* ── §4 Typography ─────────────────────────────────────────────────────── */
+
+.relu-admin :where(h1) {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(1.85rem, 2.8vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: var(--admin-text);
+    text-wrap: balance;
+}
+
+.relu-admin :where(#admin-content h2) {
+    font-family: var(--font-geist), sans-serif;
+    font-size: clamp(1.2rem, 1.5vw, 1.45rem);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    color: var(--admin-text);
+}
+
+.relu-admin :where(#admin-content h3) {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--admin-text);
+}
+
+.relu-admin :is(.label, .eyebrow) {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--admin-text-muted);
+}
+
+.relu-admin .eyebrow {
+    padding: 0;
+    text-align: left;
+}
+
+.relu-admin .eyebrow::after {
+    display: none;
+}
+
+/* ── PageHeader: pure typography on one baseline ───────────────────────── */
+
+.relu-admin .workspace-heading.admin-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-page-header h1 {
+    display: block;
+    font-size: clamp(1.85rem, 2.6vw, 2.4rem) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.03em !important;
+    line-height: 1.12 !important;
+}
+
+.admin-page-header .workspace-subtitle {
+    margin-top: 0.5rem;
+    max-width: 66ch;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--admin-text-secondary);
+}
+
+.admin-page-actions {
+    display: flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* ── §7 Sidebar & text-first navigation ────────────────────────────────── */
+
+.admin-sidebar {
+    background-color: var(--admin-bg);
+    border-color: var(--admin-border);
+    padding: 1.15rem 0.85rem;
+}
+
+.admin-sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.15rem 0.6rem 0.85rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid var(--admin-border-subtle);
+}
+
+.admin-brand-eyebrow {
+    margin: 0 0 0.2rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--admin-text-muted);
+}
+
+.admin-brand-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--admin-text);
+}
+
+.admin-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--admin-border);
+    background: transparent;
+    color: var(--admin-text-secondary);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.admin-icon-btn:hover {
+    background: var(--admin-surface);
+    color: var(--admin-text);
+}
+
+.admin-nav-group + .admin-nav-group {
+    margin-top: 1.15rem;
+    padding-top: 1.05rem;
+    border-top: 1px solid var(--admin-border-subtle);
+}
+
+.admin-nav-group-label {
+    margin: 0 0 0.35rem;
+    padding: 0 0.6rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--admin-text-muted);
+}
+
+.relu-admin .workspace-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.42rem 0.6rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--admin-text-secondary);
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.86rem;
+    font-weight: 400;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms ease, border-color 140ms ease;
+}
+
+.relu-admin .workspace-link:hover {
+    background: var(--admin-surface);
+    color: var(--admin-text);
+}
+
+.relu-admin .workspace-link.is-active,
+.relu-admin .workspace-link[aria-current="page"] {
+    background: var(--admin-surface);
+    border-color: var(--admin-border);
+    box-shadow: inset 2px 0 0 var(--admin-accent);
+    color: var(--admin-text);
+    font-weight: 500;
+}
+
+.relu-admin .workspace-link.is-danger {
+    color: var(--admin-text-secondary);
+}
+
+.relu-admin .workspace-link.is-danger:hover {
+    color: var(--admin-danger);
+}
+
+.workspace-count-badge {
+    flex: 0 0 auto;
+    min-width: 1.4rem;
+    padding: 0.08rem 0.35rem;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface-strong);
+    color: var(--admin-text);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.admin-sidebar-footer {
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--admin-border);
+}
+
+.admin-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.45rem;
+    margin-bottom: 0.35rem;
+    border: 1px solid transparent;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.admin-profile-card:hover {
+    background: var(--admin-surface);
+    border-color: var(--admin-border);
+}
+
+.admin-avatar {
+    width: 2rem;
+    height: 2rem;
+    background: var(--admin-strong);
+    color: var(--admin-text);
+    border: 1px solid var(--admin-border);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.admin-profile-link-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--admin-text-secondary);
+    text-align: left;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.admin-profile-link-row:hover {
+    background: var(--admin-surface);
+    color: var(--admin-text);
+}
+
+.admin-profile-link-row.is-destructive:hover {
+    color: var(--admin-danger);
+}
+
+.admin-mobile-header {
+    background-color: var(--admin-bg);
+    border-bottom: 1px solid var(--admin-border);
+}
+
+/* ── Advanced admin tool search (command palette) ──────────────────────── */
+
+.admin-search {
+    position: relative;
+    margin: 0 0.15rem;
+}
+
+.admin-search-field {
+    display: flex;
+    align-items: stretch;
+    min-height: 2.5rem;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    transition: border-color 140ms ease;
+}
+
+.admin-search.is-open .admin-search-field,
+.admin-search-field:focus-within {
+    border-color: var(--admin-accent);
+}
+
+.admin-search-field input,
+.admin-sidebar .admin-search-field input,
+.admin-sidebar .admin-search-field input:focus {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 2.45rem !important;
+    margin: 0;
+    padding: 0.45rem 0.65rem !important;
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    color: var(--admin-text);
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.8125rem;
+    outline: none !important;
+}
+
+.admin-search-field input::placeholder {
+    color: var(--admin-text-muted);
+}
+
+.admin-search-kbd {
+    align-self: center;
+    margin-right: 0.5rem;
+    padding: 0.08rem 0.35rem;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-bg);
+    color: var(--admin-text-muted);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.admin-search-clear {
+    flex: 0 0 2rem;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--admin-border);
+    background: transparent;
+    color: var(--admin-text-muted);
+    cursor: pointer;
+}
+
+.admin-search-clear:hover {
+    background: var(--admin-hover);
+    color: var(--admin-text);
+}
+
+.admin-search-popover {
+    background: var(--admin-bg) !important;
+    border: 1px solid var(--admin-border-strong) !important;
+    box-shadow: 0 18px 40px rgb(0 0 0 / 55%) !important;
+}
+
+.admin-search-popover:popover-open {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.admin-search-results {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: min(24rem, 58dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--admin-border) var(--admin-bg);
+}
+
+.admin-search-section + .admin-search-section {
+    border-top: 1px solid var(--admin-border-subtle);
+}
+
+.admin-search-group-label {
+    margin: 0;
+    padding: 0.45rem 0.65rem 0.3rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--admin-text-muted);
+}
+
+.admin-search-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    background: transparent;
+    color: var(--admin-text);
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-search-option:hover {
+    background: var(--admin-surface);
+}
+
+.admin-search-option.is-active {
+    background: var(--admin-accent);
+    color: var(--admin-accent-ink);
+}
+
+.admin-search-option-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-search-option-label mark {
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+}
+
+.admin-search-option.is-active mark {
+    text-decoration: none;
+}
+
+.admin-search-option-meta {
+    flex: 0 0 auto;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    color: var(--admin-text-muted);
+}
+
+.admin-search-option.is-active .admin-search-option-meta {
+    color: var(--admin-accent-ink);
+}
+
+.admin-search-empty {
+    margin: 0;
+    padding: 0.9rem 0.65rem;
+    color: var(--admin-text-muted);
+    font-size: 0.8125rem;
+}
+
+.admin-search-footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.65rem;
+    border-top: 1px solid var(--admin-border-subtle);
+    background: var(--admin-raised);
+    color: var(--admin-text-muted);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+}
+
+.admin-search-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    letter-spacing: 0.02em;
+}
+
+.admin-search-keys kbd {
+    font-family: inherit;
+    color: var(--admin-text-secondary);
+}
+
+/* ── §8 Buttons ────────────────────────────────────────────────────────── */
+
+.relu-admin .btn {
+    font-family: var(--font-geist), sans-serif;
+    font-weight: 600;
+    box-shadow: none;
+    transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms ease;
+}
+
+.relu-admin .btn:active:not(:disabled) {
+    scale: none;
+    filter: brightness(0.94);
+}
+
+.relu-admin .btn-sm {
+    min-height: 2.375rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8125rem;
+}
+
+.relu-admin .btn-md {
+    min-height: 2.75rem;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.875rem;
+}
+
+.relu-admin .btn-lg {
+    min-height: 2.875rem;
+    padding: 0.7rem 1.3rem;
+    font-size: 0.9375rem;
+}
+
+.relu-admin .btn-primary,
+.relu-admin :is(button, a):is(.bg-blue-600, .bg-blue-600\/80, .bg-blue-700):not(.workspace-link) {
+    background: var(--admin-accent) !important;
+    background-image: none !important;
+    border: 1px solid var(--admin-accent) !important;
+    color: var(--admin-accent-ink) !important;
+    box-shadow: none !important;
+}
+
+.relu-admin .btn-primary:hover:not(:disabled),
+.relu-admin :is(button, a):is(.bg-blue-600, .bg-blue-600\/80, .bg-blue-700):not(.workspace-link):hover:not(:disabled) {
+    background: var(--admin-accent-hover) !important;
+    border-color: var(--admin-accent-hover) !important;
+    color: var(--admin-accent-ink) !important;
+    transform: none;
+}
+
+.relu-admin .btn-secondary {
+    background: var(--admin-surface) !important;
+    border: 1px solid var(--admin-border) !important;
+    color: var(--admin-text) !important;
+}
+
+.relu-admin .btn-secondary:hover:not(:disabled) {
+    background: var(--admin-hover) !important;
+    border-color: var(--admin-border-strong) !important;
+}
+
+.relu-admin .btn-ghost {
+    background: transparent !important;
+    color: var(--admin-text-secondary) !important;
+}
+
+.relu-admin .btn-ghost:hover:not(:disabled) {
+    background: var(--admin-surface) !important;
+    color: var(--admin-text) !important;
+}
+
+.relu-admin .btn-danger {
+    background: transparent !important;
+    border: 1px solid color-mix(in srgb, var(--admin-danger) 42%, transparent) !important;
+    color: var(--admin-danger) !important;
+}
+
+.relu-admin .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--admin-danger) 10%, transparent) !important;
+}
+
+.relu-admin .chip {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    background: var(--admin-surface-strong);
+    border-color: var(--admin-border);
+    color: var(--admin-text);
+}
+
+.relu-admin :focus-visible {
+    outline: 2px solid var(--admin-accent-hover) !important;
+    outline-offset: 2px;
+}
+
+/* ── §9 Inputs & custom pickers ────────────────────────────────────────── */
+
+.relu-admin input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]),
+.relu-admin textarea {
+    background-color: var(--admin-bg);
+    border: 1px solid var(--admin-border);
+    color: var(--admin-text);
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.relu-admin input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]) {
+    min-height: 2.75rem;
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+    padding-right: 0.85rem;
+}
+
+.relu-admin input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]):where(:not([class*="pl-"]):not([class*="px-"]):not([class*="p-"])) {
+    padding-left: 0.85rem;
+}
+
+.relu-admin input.pl-8 { padding-left: 2rem !important; }
+.relu-admin input.pl-9 { padding-left: 2.25rem !important; }
+.relu-admin input.pl-10 { padding-left: 2.5rem !important; }
+
+.relu-admin textarea {
+    padding: 0.7rem 0.85rem;
+    line-height: 1.6;
+}
+
+.relu-admin input::placeholder,
+.relu-admin textarea::placeholder {
+    color: var(--admin-text-muted);
+}
+
+.relu-admin input:hover:not(:disabled):not(:focus),
+.relu-admin textarea:hover:not(:disabled):not(:focus) {
+    border-color: var(--admin-border-strong);
+}
+
+.relu-admin input:focus,
+.relu-admin textarea:focus {
+    background-color: var(--admin-bg);
+    border-color: var(--admin-accent);
+    box-shadow: none;
+    outline: none;
+}
+
+.relu-admin input:focus-visible,
+.relu-admin textarea:focus-visible {
+    outline: 2px solid var(--admin-accent-hover) !important;
+    outline-offset: 2px;
+}
+
+.relu-admin input:disabled,
+.relu-admin textarea:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Composite inner inputs stay borderless inside their wrapper */
+.relu-admin :is(.relu-select-search input, .relu-combobox-field input),
+.relu-admin :is(.relu-select-search input, .relu-combobox-field input):focus {
+    min-height: 1.5rem !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.relu-admin .relu-combobox-field input {
+    min-height: 2.65rem !important;
+    padding: 0.55rem 0.75rem !important;
+}
+
+.relu-admin .relu-combobox-field {
+    min-height: 2.75rem;
+    border-color: var(--admin-border);
+    background: var(--admin-bg);
+}
+
+.relu-admin .relu-picker .relu-trigger {
+    background: var(--admin-bg);
+    border-color: var(--admin-border);
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.875rem;
+    min-height: 2.75rem;
+}
+
+.relu-admin .relu-picker.is-sm .relu-trigger {
+    min-height: 2.375rem;
+    font-size: 0.8125rem;
+}
+
+.relu-admin .relu-trigger-value.is-muted {
+    color: var(--admin-text-muted);
+}
+
+.relu-admin .relu-select-option {
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.875rem;
+}
+
+.relu-admin .relu-select-option:hover:not(:disabled),
+.relu-admin .relu-select-option.is-active:not(.is-selected) {
+    background: var(--admin-surface);
+}
+
+.relu-admin .relu-select-option.is-selected {
+    background: var(--admin-accent);
+    color: var(--admin-accent-ink);
+}
+
+.relu-admin input[type="checkbox"],
+.relu-admin input[type="radio"] {
+    accent-color: var(--admin-accent);
+}
+
+/* ── §9 Tables ─────────────────────────────────────────────────────────── */
+
+.relu-admin table {
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--admin-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.relu-admin thead {
+    background-color: var(--admin-raised);
+    color: var(--admin-text-secondary);
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.relu-admin #admin-content th,
+.relu-admin th {
+    padding: 0.75rem 1rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--admin-text-secondary);
+}
+
+.relu-admin th:not(.text-right):not(.text-center) {
+    text-align: left;
+}
+
+.relu-admin td {
+    padding-top: 0.8rem;
+    padding-bottom: 0.8rem;
+    border-color: var(--admin-border-subtle) !important;
+    vertical-align: middle;
+}
+
+.relu-admin #admin-content tbody tr {
+    border-color: var(--admin-border-subtle);
+}
+
+.relu-admin #admin-content tbody tr:hover {
+    background-color: var(--admin-surface);
+}
+
+.relu-admin #admin-content tbody tr:focus-within {
+    background-color: var(--admin-hover);
+}
+
+/* ── §9 Metric panels: label + tabular figure, zero decoration ─────────── */
+
+.relu-admin :is(.metric, .surface) {
+    box-shadow: none !important;
+}
+
+.relu-admin #admin-content .metric,
+.relu-admin #admin-content .club-summary .metric {
+    --tone: var(--admin-accent) !important;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1.15rem 1.2rem !important;
+    border: 1px solid var(--admin-border) !important;
+    background-color: var(--admin-surface) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+    translate: none !important;
+}
+
+.relu-admin #admin-content .club-summary .metric:is(:hover, :focus-visible),
+.relu-admin .metric:is(:hover, :focus-visible) {
+    background-color: var(--admin-surface) !important;
+    border-color: var(--admin-border-strong) !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+}
+
+.relu-admin .metric-heading {
+    display: block;
+    color: var(--admin-text-muted);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+/* Hide decorative metric icons and trailing chevrons */
+.relu-admin .metric-heading > :first-child:not(:only-child),
+.relu-admin .metric-heading > svg {
+    display: none !important;
+}
+
+.relu-admin .metric-heading > span:last-child {
+    display: inline;
+}
+
+.relu-admin .club-summary :is(.metric-value, .metric-loading) {
+    font-family: var(--font-geist-mono), monospace !important;
+    font-size: clamp(1.85rem, 15cqi, 2.35rem) !important;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--admin-text) !important;
+    font-variant-numeric: tabular-nums;
+    animation: none !important;
+}
+
+.relu-admin .metric-note {
+    margin-top: auto;
+    padding-top: 0;
+    border-top: 0 !important;
+    color: var(--admin-text-muted) !important;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+/* ── Modals & drawers: elevation only where justified ──────────────────── */
+
+.relu-admin .relu-modal > :first-child {
+    background-color: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 52%) !important;
+}
+
+.relu-admin :is(.auth-sheet, .response-sheet, .profile-sheet) {
+    background-image: none !important;
+    background-color: var(--admin-surface);
+    border-color: var(--admin-border);
+    box-shadow: none !important;
+}
+
+/* ── §12 Motion: hover-only lift suppression & reduced motion ──────────── */
+
+@media (hover: hover) and (pointer: fine) {
+    .relu-admin :is(.metric, .surface, .team-tile, .resource-card, .event-card):hover {
+        translate: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .relu-admin *,
+    .relu-admin *::before,
+    .relu-admin *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ── §13 Responsive ────────────────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
+    .relu-admin .workspace-link,
+    .admin-profile-link-row {
+        min-height: 2.75rem;
+    }
+}
+
+@media (max-width: 639px) {
+    .relu-admin .workspace-heading.admin-page-header {
+        align-items: flex-start;
+        margin-bottom: 1.25rem;
+        padding-bottom: 1rem;
+    }
+
+    .admin-page-header h1 {
+        font-size: 1.7rem !important;
+    }
+
+    .relu-admin input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]),
+    .relu-admin .relu-picker .relu-trigger {
+        font-size: 1rem;
+    }
+
+    .relu-admin table {
+        font-size: 0.8125rem;
+    }
+}
+
+/* ── Profile customisation page (/profile in workspace) ────────────────── */
+
+.admin-profile-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.35rem;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-eyebrow {
+    margin: 0 0 0.55rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--admin-text-muted);
+}
+
+.admin-profile-title {
+    font-size: clamp(2rem, 3.4vw, 2.85rem) !important;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: var(--admin-text);
+}
+
+.admin-profile-lead {
+    margin-top: 0.6rem;
+    max-width: 58ch;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--admin-text-secondary);
+}
+
+.admin-profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem 3rem;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .admin-profile-grid {
+        grid-template-columns: 280px minmax(0, 1fr);
+    }
+}
+
+.admin-profile-rail {
+    min-width: 0;
+    padding-bottom: 1.5rem;
+}
+
+.admin-micro-label {
+    margin: 0;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--admin-text-muted);
+}
+
+.admin-portrait-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.7rem;
+}
+
+.admin-unsaved-tag {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--admin-accent-hover);
+}
+
+.admin-portrait-frame {
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+}
+
+.admin-portrait-initial {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 4.5rem;
+    font-weight: 400;
+    color: var(--admin-text-secondary);
+}
+
+.admin-identity-strip {
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--admin-border-subtle);
+}
+
+.admin-identity-name {
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--admin-text);
+}
+
+.admin-identity-email-line {
+    margin-top: 0.45rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--admin-text-secondary);
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.admin-identity-email-line::-webkit-scrollbar {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .admin-identity-email-line {
+        font-size: 0.875rem;
+    }
+}
+
+.admin-role-tag {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--admin-text-secondary);
+}
+
+.admin-rail-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--admin-border-subtle);
+    border-bottom: 1px solid var(--admin-border-subtle);
+    font-size: 0.85rem;
+    color: var(--admin-text);
+    text-decoration: none;
+}
+
+.admin-rail-link:hover {
+    color: var(--admin-accent-hover);
+}
+
+.admin-tenure-block {
+    margin-top: 1.5rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--admin-border-subtle);
+}
+
+.admin-progress-track {
+    height: 4px;
+    margin-top: 0.75rem;
+    background: var(--admin-surface-strong);
+    overflow: hidden;
+}
+
+.admin-progress-fill {
+    height: 100%;
+    background: var(--admin-accent);
+}
+
+.admin-form-section {
+    min-width: 0;
+}
+
+.admin-section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-section-head h2 {
+    font-size: 1.3rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
+}
+
+.admin-section-index {
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.75rem;
+    color: var(--admin-text-muted);
+}
+
+.admin-subhead {
+    margin: 0 0 0.85rem;
+}
+
+.admin-field-label {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--admin-text-secondary);
+}
+
+.admin-field-hint {
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    color: var(--admin-text-muted);
+}
+
+.admin-feedback {
+    margin: 0;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--admin-accent);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--admin-text);
+}
+
+.admin-feedback[data-tone="error"] {
+    border-left-color: var(--admin-danger);
+    color: var(--admin-danger);
+}
+
+.admin-feedback[data-tone="success"] {
+    border-left-color: var(--admin-success);
+}
+
+.admin-profile-page input[type="range"] {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    min-height: 2rem !important;
+}
+
+@media (max-width: 639px) {
+    .admin-portrait-frame {
+        max-width: 200px;
+    }
+}
+
+@media (forced-colors: active) {
+    .relu-admin .workspace-link[aria-current="page"],
+    .relu-admin .btn-primary {
+        border: 1px solid ButtonText !important;
+    }
+}

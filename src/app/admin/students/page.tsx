@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Users, Search, ChevronDown, ChevronRight, Pencil, Trash2, RefreshCw, X, AlertCircle, CheckCircle2, GraduationCap, Loader2 } from "lucide-react";
+import { Users, Search, ChevronRight, Pencil, Trash2, RefreshCw, X, AlertCircle, CheckCircle2, GraduationCap, Loader2 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
+import { getOnboardingConfig, type OnboardingConfig } from "@/services/settings";
 import { useToast } from "@/components/ui/Toast";
 import { getAuthHeaders } from "@/lib/authHeaders";
 import { useAuth } from "@/lib/auth";
@@ -67,6 +69,24 @@ export default function StudentsPage() {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [formError, setFormError] = useState("");
     const [saving, setSaving] = useState(false);
+    const [onboardingConfig, setOnboardingConfig] = useState<OnboardingConfig>({
+        classes: ["AIE", "CSE", "CCE", "AIDS"],
+        sections: ["A", "B", "C"],
+    });
+
+    useEffect(() => {
+        let active = true;
+        getOnboardingConfig()
+            .then(config => {
+                if (active) {
+                    setOnboardingConfig({
+                        classes: Array.isArray(config?.classes) ? config.classes.filter(Boolean) : [],
+                        sections: Array.isArray(config?.sections) ? config.sections.filter(Boolean) : [],
+                    });
+                }
+            });
+        return () => { active = false; };
+    }, []);
 
     // Delete confirmation
     const [deleting, setDeleting] = useState<StudentRow | null>(null);
@@ -245,17 +265,29 @@ export default function StudentsPage() {
                         onChange={e => setSearchInput(e.target.value)}
                     />
                 </div>
-                <select aria-label="Filter students" className={`${inputClass} sm:w-44`} value={verified} onChange={e => { setVerified(e.target.value as typeof verified); setPage(1); }}>
-                    <option value="all">All statuses</option>
-                    <option value="true">Verified</option>
-                    <option value="false">Not verified</option>
-                </select>
-                <select aria-label="Sort students" className={`${inputClass} sm:w-44`} value={sort} onChange={e => { setSort(e.target.value as typeof sort); setPage(1); }}>
-                    <option value="newest">Newest first</option>
-                    <option value="oldest">Oldest first</option>
-                    <option value="name">Name A→Z</option>
-                    <option value="email">Email A→Z</option>
-                </select>
+                <Select
+                    aria-label="Filter students"
+                    className="w-full sm:w-44"
+                    value={verified}
+                    onChange={value => { setVerified(value as typeof verified); setPage(1); }}
+                    options={[
+                        { value: "all", label: "All statuses" },
+                        { value: "true", label: "Verified" },
+                        { value: "false", label: "Not verified" },
+                    ]}
+                />
+                <Select
+                    aria-label="Sort students"
+                    className="w-full sm:w-44"
+                    value={sort}
+                    onChange={value => { setSort(value as typeof sort); setPage(1); }}
+                    options={[
+                        { value: "newest", label: "Newest first" },
+                        { value: "oldest", label: "Oldest first" },
+                        { value: "name", label: "Name A→Z" },
+                        { value: "email", label: "Email A→Z" },
+                    ]}
+                />
             </div>
 
             {/* Content states */}
@@ -379,10 +411,32 @@ export default function StudentsPage() {
                             </Field>
                             <div className="grid grid-cols-2 gap-3">
                                 <Field label="Department" id="f-class" error={fieldErrors.class}>
-                                    <input id="f-class" className={inputClass} value={form.class} onChange={e => setForm({ ...form, class: e.target.value })} aria-invalid={!!fieldErrors.class} />
+                                    <Select
+                                        id="f-class"
+                                        value={form.class}
+                                        placeholder="Select department"
+                                        aria-invalid={!!fieldErrors.class}
+                                        onChange={value => setForm({ ...form, class: value })}
+                                        options={[
+                                            { value: "", label: "Select department" },
+                                            ...(form.class && !onboardingConfig.classes.includes(form.class) ? [{ value: form.class, label: form.class }] : []),
+                                            ...onboardingConfig.classes.map(c => ({ value: c, label: c })),
+                                        ]}
+                                    />
                                 </Field>
                                 <Field label="Section" id="f-section" error={fieldErrors.section}>
-                                    <input id="f-section" className={inputClass} value={form.section} onChange={e => setForm({ ...form, section: e.target.value })} aria-invalid={!!fieldErrors.section} />
+                                    <Select
+                                        id="f-section"
+                                        value={form.section}
+                                        placeholder="Select section"
+                                        aria-invalid={!!fieldErrors.section}
+                                        onChange={value => setForm({ ...form, section: value })}
+                                        options={[
+                                            { value: "", label: "Select section" },
+                                            ...(form.section && !onboardingConfig.sections.includes(form.section) ? [{ value: form.section, label: form.section }] : []),
+                                            ...onboardingConfig.sections.map(s => ({ value: s, label: s })),
+                                        ]}
+                                    />
                                 </Field>
                             </div>
                             <Field label="Mobile" id="f-mobile" error={fieldErrors.mobile}>

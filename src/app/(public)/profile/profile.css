@@ -1,0 +1,181 @@
+/* Public /profile customisation — DESIGN.md aligned, square, neutral + accent. */
+
+.relu-profile-page {
+    color-scheme: dark;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+
+.relu-profile-page *,
+.relu-profile-page *::before,
+.relu-profile-page *::after {
+    border-radius: 0 !important;
+}
+
+.relu-profile-page .rp-sheet {
+    background-color: var(--color-bg) !important;
+    background-image: none !important;
+    border: 1px solid var(--color-border) !important;
+    box-shadow: none !important;
+}
+
+.relu-profile-page .rp-input,
+.relu-profile-page main :is(input.rp-input, input.rp-input:focus) {
+    min-height: 2.75rem;
+    width: 100%;
+    padding: 0.625rem 0.85rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-geist), sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.relu-profile-page input.rp-input:focus {
+    border-color: var(--color-accent);
+    box-shadow: none;
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}
+
+.relu-profile-page input.rp-input[readonly] {
+    color: var(--color-text-secondary);
+}
+
+.relu-profile-page .rp-label {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+}
+
+.relu-profile-page .rp-label-muted {
+    font-family: var(--font-geist), sans-serif;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--color-text-muted);
+}
+
+.relu-profile-page .rp-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid var(--color-accent);
+    background: var(--color-accent);
+    color: #11140b !important;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.relu-profile-page .rp-btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+}
+
+.relu-profile-page .rp-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text) !important;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.relu-profile-page .rp-btn-secondary:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    border-color: var(--color-border-strong);
+}
+
+.relu-profile-page .rp-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary) !important;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.relu-profile-page .rp-btn-ghost:hover:not(:disabled) {
+    color: var(--color-text) !important;
+    background: var(--color-surface);
+}
+
+.relu-profile-page button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.relu-profile-page :focus-visible {
+    outline: 2px solid var(--color-accent-hover) !important;
+    outline-offset: 2px;
+}
+
+.relu-profile-page .rp-cell {
+    background: var(--color-bg);
+    padding: 1rem 1.1rem;
+}
+
+.relu-profile-page .rp-cell-key {
+    margin-bottom: 0.35rem;
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+}
+
+.relu-profile-page .rp-cell-value {
+    font-size: 0.92rem;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.relu-profile-page .rp-residence-label {
+    position: relative;
+    cursor: pointer;
+}
+
+.relu-profile-page .rp-residence-box {
+    display: block;
+    min-width: 9rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    padding: 0.65rem 1rem;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+    text-align: center;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.relu-profile-page .rp-residence-input:checked + .rp-residence-box {
+    border-color: var(--color-accent);
+    background: var(--color-surface-strong);
+    color: var(--color-text);
+    box-shadow: inset 2px 0 0 var(--color-accent);
+}
+
+.relu-profile-page .rp-residence-input:focus-visible + .rp-residence-box {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}

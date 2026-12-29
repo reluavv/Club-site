@@ -11,8 +11,12 @@ import { useRouter } from "next/navigation";
 import { createEvent, updateEvent, Event } from "@/lib/api";
 import ImageUpload from "@/components/ui/ImageUpload";
 import MarkdownEditor from "@/components/admin/MarkdownEditor";
-import { Sparkles, Save, X, Calendar, Clock } from "lucide-react";
+import { Sparkles, Save, X, Clock } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import Select from "@/components/ui/Select";
+import DatePicker from "@/components/ui/DatePicker";
+import TimePicker from "@/components/ui/TimePicker";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import { storedDateToInput, inputDateToStored, storedTimeToInput, inputTimeToStored } from "@/lib/dateUtils";
 
 interface EventFormProps {
@@ -28,7 +32,7 @@ export default function EventForm({ initialData, isEdit = false }: EventFormProp
     const toast = useToast();
     const [dateError, setDateError] = useState("");
     const [teamSizeError, setTeamSizeError] = useState("");
-    // Native date/time pickers work in input-native formats; the stored fields
+    // Date/time pickers work in ISO input formats; the stored fields
     // keep the site's existing display strings (see lib/dateUtils.ts).
     const [dateInput, setDateInput] = useState<string>(() => storedDateToInput(initialData?.date || "") ?? "");
     const [timeRange, setTimeRange] = useState<{ start: string | null; end: string | null }>(
@@ -155,10 +159,13 @@ export default function EventForm({ initialData, isEdit = false }: EventFormProp
 
             <div>
                 <label htmlFor="event-type" className="block text-sm font-bold text-gray-300 mb-2">Event type</label>
-                <select id="event-type" name="eventType" className="w-full rounded-lg border p-3" value={formData.eventType}
-                    onChange={e => setFormData({ ...formData, eventType: eventTypeOf(e.currentTarget.value) })}>
-                    {EVENT_TYPES.map(type => <option key={type} value={type}>{EVENT_LABELS[type]}</option>)}
-                </select>
+                <Select
+                    id="event-type"
+                    name="eventType"
+                    value={eventTypeOf(formData.eventType)}
+                    options={EVENT_TYPES.map(type => ({ value: type, label: EVENT_LABELS[type] }))}
+                    onChange={value => setFormData({ ...formData, eventType: eventTypeOf(value) })}
+                />
             </div>
 
             <div>
@@ -176,74 +183,54 @@ export default function EventForm({ initialData, isEdit = false }: EventFormProp
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                     <label htmlFor="event-date" className="block text-sm font-bold text-gray-400 mb-2">Date <span aria-hidden="true" className="text-blue-400">*</span></label>
-                    <div className="relative cursor-pointer" onClick={e => {
-                        e.currentTarget.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                    }}>
-                        <input
-                            id="event-date"
-                            type="date"
-                            required={formData.publication !== 'draft'}
-                            className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 pl-10 [color-scheme:dark]"
-                            value={dateInput}
-                            onChange={e => handleDateChange(e.target.value)}
-                            aria-invalid={!!dateError}
-                            aria-describedby={dateError ? "event-date-error" : undefined}
-                        />
-                        <button
-                            type="button"
-                            onClick={e => {
-                            e.stopPropagation();
-                            e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                            }}
-                            aria-label="Open date picker"
-                            className="absolute left-3 top-3.5 p-1 text-gray-500 hover:text-white transition-colors"
-                        >
-                            <Calendar size={16} aria-hidden="true" />
-                        </button>
-                    </div>
+                    <DatePicker
+                        id="event-date"
+                        required={formData.publication !== 'draft'}
+                        value={dateInput}
+                        onChange={value => { void handleDateChange(value); }}
+                        aria-invalid={!!dateError}
+                        aria-describedby={dateError ? "event-date-error" : undefined}
+                    />
                     {dateError && (
                         <p id="event-date-error" role="alert" className="text-red-400 text-xs mt-1.5">{dateError}</p>
                     )}
                 </div>
                 <div>
                     <label htmlFor="event-status" className="block text-sm font-bold text-gray-400 mb-2">Status</label>
-                    <select
+                    <Select
                         id="event-status"
-                        className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                         value={formData.status}
-                        onChange={e => setFormData({ ...formData, status: e.target.value as Event["status"] })}
-                    >
-                        <option value="upcoming">Upcoming</option>
-                        <option value="ongoing">Ongoing (shown as live)</option>
-                        <option value="past">Past</option>
-                    </select>
+                        options={[
+                            { value: "upcoming", label: "Upcoming" },
+                            { value: "ongoing", label: "Ongoing (shown as live)" },
+                            { value: "past", label: "Past" },
+                        ]}
+                        onChange={value => setFormData({ ...formData, status: value as Event["status"] })}
+                    />
                 </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
-                    <label htmlFor="event-time-start" className="block text-sm font-bold text-gray-400 mb-2 flex items-center gap-1.5"><Clock size={13} aria-hidden="true" /> Time</label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="block text-sm font-bold text-gray-400 mb-2 flex items-center gap-1.5"><Clock size={13} aria-hidden="true" /> Time</div>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
                         <div>
                             <label htmlFor="event-time-start" className="sr-only">Start time</label>
-                            <input
+                            <TimePicker
                                 id="event-time-start"
-                                type="time"
-                                className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 [color-scheme:dark]"
                                 value={timeRange.start ?? ""}
-                                onChange={e => handleTimeChange("start", e.target.value)}
+                                onChange={value => handleTimeChange("start", value)}
                                 aria-invalid={!!timeError}
+                                aria-describedby={timeError ? "event-time-error" : undefined}
                             />
                             <p className="text-xs text-gray-500 mt-1">Start</p>
                         </div>
                         <div>
                             <label htmlFor="event-time-end" className="sr-only">End time</label>
-                            <input
+                            <TimePicker
                                 id="event-time-end"
-                                type="time"
-                                className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 [color-scheme:dark]"
                                 value={timeRange.end ?? ""}
-                                onChange={e => handleTimeChange("end", e.target.value)}
+                                onChange={value => handleTimeChange("end", value)}
                                 aria-invalid={!!timeError}
                                 aria-describedby={timeError ? "event-time-error" : undefined}
                             />
@@ -301,24 +288,50 @@ export default function EventForm({ initialData, isEdit = false }: EventFormProp
 
             <fieldset className="grid gap-4 sm:grid-cols-2 text-sm text-gray-200">
                 <legend className="font-bold mb-3">Publication & registration · India time</legend>
-                <label>Visibility
-                    <select className="mt-2 w-full rounded-lg bg-zinc-900 p-3" value={formData.publication} onChange={e => setFormData({...formData,publication:e.target.value as Event['publication']})}>
-                        <option value="draft">Private draft / unpublish</option><option value="published">Published</option>
-                        <option value="scheduled">Schedule publication</option><option value="archived">Archived (private)</option>
-                    </select>
-                </label>
-                <label>Registration
-                    <select className="mt-2 w-full rounded-lg bg-zinc-900 p-3" value={formData.registrationStatus} onChange={e => setFormData({...formData,registrationStatus:e.target.value as Event['registrationStatus']})}>
-                        <option value="upcoming">Upcoming · open at start below</option><option value="open">Open within window</option><option value="closed">Closed (override)</option>
-                    </select>
-                </label>
+                <div>
+                    <label htmlFor="event-publication" className="mb-2 block">Visibility</label>
+                    <Select
+                        id="event-publication"
+                        value={formData.publication ?? "draft"}
+                        options={[
+                            { value: "draft", label: "Private draft / unpublish" },
+                            { value: "published", label: "Published" },
+                            { value: "scheduled", label: "Schedule publication" },
+                            { value: "archived", label: "Archived (private)" },
+                        ]}
+                        onChange={value => setFormData({ ...formData, publication: value as Event["publication"] })}
+                    />
+                </div>
+                <div>
+                    <label htmlFor="event-registration-status" className="mb-2 block">Registration</label>
+                    <Select
+                        id="event-registration-status"
+                        value={formData.registrationStatus}
+                        options={[
+                            { value: "upcoming", label: "Upcoming · open at start below" },
+                            { value: "open", label: "Open within window" },
+                            { value: "closed", label: "Closed (override)" },
+                        ]}
+                        onChange={value => setFormData({ ...formData, registrationStatus: value as Event["registrationStatus"] })}
+                    />
+                </div>
                 {(['publishAt','registrationOpensAt','registrationClosesAt'] as const).map(key => {
                     if (key === 'publishAt' && formData.publication !== 'scheduled') return null;
                     const stamp = formData[key];
-                    return <label key={key}>{({publishAt:'Publish at',registrationOpensAt:'Registration opens',registrationClosesAt:'Registration closes'})[key]}
-                        <input type="datetime-local" required={key === 'publishAt'} className="mt-2 w-full rounded-lg bg-zinc-900 p-3" value={stamp ? new Date(stamp+330*60000).toISOString().slice(0,16) : ''}
-                            onChange={e => setFormData({...formData,[key]:e.target.value ? Date.parse(`${e.target.value}:00+05:30`) : null})}/>
-                    </label>;
+                    const fieldId = `event-${key}`;
+                    return (
+                        <div key={key}>
+                            <label htmlFor={fieldId} className="mb-2 block">
+                                {({publishAt:'Publish at',registrationOpensAt:'Registration opens',registrationClosesAt:'Registration closes'})[key]}
+                            </label>
+                            <DateTimePicker
+                                id={fieldId}
+                                required={key === 'publishAt'}
+                                value={stamp ? new Date(stamp + 330 * 60000).toISOString().slice(0, 16) : ''}
+                                onChange={value => setFormData({ ...formData, [key]: value ? Date.parse(`${value}:00+05:30`) : null })}
+                            />
+                        </div>
+                    );
                 })}
                 <label>Maximum teams<input type="number" min={1} placeholder="Unlimited" className="mt-2 w-full rounded-lg bg-zinc-900 p-3" value={formData.maxTeams ?? ''} onChange={e => setFormData({...formData,maxTeams:e.target.value ? Number(e.target.value) : null})}/></label>
                 <label>Eligible classes (comma separated)<input className="mt-2 w-full rounded-lg bg-zinc-900 p-3" placeholder="All classes" defaultValue={formData.eligibleClasses?.join(', ')} onChange={e => setFormData({...formData,eligibleClasses:e.target.value.split(',').map(v => v.trim()).filter(Boolean)})}/></label>

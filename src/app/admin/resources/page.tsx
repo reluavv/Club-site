@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { logActivity } from "@/lib/api";
 import Image from "@/components/ui/DeliveryImage";
 import { useToast } from "@/components/ui/Toast";
+import Select from "@/components/ui/Select";
 
 export default function AdminResourcesPage() {
     const ask = useActionDialog();
@@ -124,18 +125,19 @@ export default function AdminResourcesPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-gray-400 mb-1">Category</label>
-                                <select
+                                <label htmlFor="resource-category" className="block text-sm text-gray-400 mb-1">Category</label>
+                                <Select
                                     id="resource-category"
                                     required
+                                    className="w-full"
                                     value={formData.category}
-                                    onChange={e => setFormData({ ...formData, category: e.target.value as ResourceCategory })}
-                                    className="w-full bg-black/40 border border-white/10 rounded-lg p-3 focus:border-blue-500 outline-none"
-                                >
-                                    <option value="AIML">AI / Machine Learning</option>
-                                    <option value="DSA">Data Structures & Algo</option>
-                                    <option value="General">General (club-wide)</option>
-                                </select>
+                                    options={[
+                                        { value: "AIML", label: "AI / Machine Learning" },
+                                        { value: "DSA", label: "Data Structures & Algo" },
+                                        { value: "General", label: "General (club-wide)" },
+                                    ]}
+                                    onChange={value => setFormData({ ...formData, category: value as ResourceCategory })}
+                                />
                                 <p className="text-xs text-gray-500 mt-1.5">Legacy resources without a category show as General.</p>
                             </div>
                         </div>

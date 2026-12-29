@@ -5,8 +5,10 @@ import { getDocs, collection, query, orderBy, startAfter, limit as fsLimit, Time
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { AuditLog } from "@/lib/api";
-import { Activity, Search, RefreshCw, ChevronRight, Loader2, AlertCircle, Download, CalendarDays } from "lucide-react";
+import { Activity, Search, RefreshCw, ChevronRight, Loader2, AlertCircle, Download } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
+import DatePicker from "@/components/ui/DatePicker";
 import { useToast } from "@/components/ui/Toast";
 import { convertToCSV } from "@/lib/csvUtils";
 
@@ -147,59 +149,16 @@ export default function LogsPage() {
                         onChange={e => setSearchInput(e.target.value)}
                     />
                 </div>
-                <select
+                <Select
                     aria-label="Filter by action category"
-                    className="bg-black/40 border border-white/10 rounded-lg p-2.5 text-white text-sm sm:w-52"
+                    className="w-full sm:w-52 shrink-0"
                     value={group}
-                    onChange={e => setGroup(e.target.value)}
-                >
-                    <option value="all">All categories</option>
-                    {ACTION_GROUPS.map(g => <option key={g.label} value={g.label}>{g.label}</option>)}
-                </select>
-                <div className="flex gap-2">
-                    <div className="relative cursor-pointer" onClick={e => {
-                        e.currentTarget.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                    }}>
-                        <input
-                            type="date"
-                            aria-label="From date"
-                            className="bg-black/40 border border-white/10 rounded-lg p-2.5 text-white text-sm [color-scheme:dark] pl-8"
-                            value={range.from}
-                            onChange={e => setRange(r => ({ ...r, from: e.target.value }))}
-                        />
-                        <button
-                            type="button"
-                            onClick={e => {                                e.stopPropagation();
-                                e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                            }}
-                            aria-label="Open date picker"
-                            className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white transition-colors"
-                        >
-                            <CalendarDays size={14} aria-hidden="true" />
-                        </button>
-                    </div>
-                    <div className="relative cursor-pointer" onClick={e => {
-                        e.currentTarget.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                    }}>
-                        <input
-                            type="date"
-                            aria-label="To date"
-                            className="bg-black/40 border border-white/10 rounded-lg p-2.5 text-white text-sm [color-scheme:dark] pl-8"
-                            value={range.to}
-                            onChange={e => setRange(r => ({ ...r, to: e.target.value }))}
-                        />
-                        <button
-                            type="button"
-                            onClick={e => {
-                                e.stopPropagation();
-                                e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                            }}
-                            aria-label="Open date picker"
-                            className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white transition-colors"
-                        >
-                            <CalendarDays size={14} aria-hidden="true" />
-                        </button>
-                    </div>
+                    onChange={value => setGroup(value)}
+                    options={[{ value: "all", label: "All categories" }, ...ACTION_GROUPS.map(g => ({ value: g.label, label: g.label }))]}
+                />
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                    <DatePicker aria-label="From date" className="w-full sm:w-40" value={range.from} max={range.to || undefined} onChange={value => setRange(r => ({ ...r, from: value }))} />
+                    <DatePicker aria-label="To date" className="w-full sm:w-40" value={range.to} min={range.from || undefined} onChange={value => setRange(r => ({ ...r, to: value }))} />
                 </div>
             </div>
 
