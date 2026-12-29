@@ -15,6 +15,7 @@ function extractRollNo(email: string): string | null {
 import { sendEmailVerification } from "firebase/auth";
 import { isPasswordStrong } from "@/lib/schemas";
 import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
+import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 
 export default function SignupPage() {
     const router = useRouter();
@@ -82,16 +83,12 @@ export default function SignupPage() {
     };
 
     return (
-        <div className="auth-page">
-            <div className="auth-shell">
-                <div className="auth-frame">
-                    <div className="auth-intro">
-                        <p className="eyebrow !text-left">Access / 02</p>
-                        <h1 className="auth-title">Create account</h1>
-                        <p className="auth-lead">Join ReLU to register for events and workshops.</p>
-                    </div>
-
-                    <form onSubmit={handleSignup} className="auth-form">
+        <AuthSplitLayout
+            title="Create account"
+            lead="Join ReLU to register for events and workshops."
+            image="/images/auth/starburst-blue-darker.webp"
+        >
+            <form onSubmit={handleSignup} className="auth-form">
                         <div className="contact-field">
                             <label htmlFor="signup-email" className="contact-label">College email</label>
                             <div className="auth-input-wrap">
@@ -169,12 +166,10 @@ export default function SignupPage() {
                         </button>
                     </form>
 
-                    <p className="auth-note">
-                        Already verified?{" "}
-                        <Link href="/auth/login" className="auth-link">Sign in</Link>
-                    </p>
-                </div>
-            </div>
-        </div>
+            <p className="auth-note">
+                Already verified?{" "}
+                <Link href="/auth/login" className="auth-link">Sign in</Link>
+            </p>
+        </AuthSplitLayout>
     );
 }

@@ -1,6 +1,7 @@
 import type { EventType } from '../lib/eventTypes';
 
 export interface Event {
+    hackopolyCode?: string;
     eventType?: EventType;
     id: string;
     title: string;

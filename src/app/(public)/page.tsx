@@ -1,4 +1,5 @@
 import JsonLd from '@/components/public/JsonLd';
+import HomeBanner from '@/components/hackopoly/HomeBanner';
 import { absolute, organization, publicMetadata } from '@/lib/seo';
 import Activation from "@/components/public/Activation";
 import StarBackground from "@/components/ui/StarBackground";
@@ -15,6 +16,7 @@ import { ClubRole, withBuiltIns, roleLabel, sortMembersByRole, DEFAULT_ROLE_ID }
 import { currentDirectoryPhotoKey } from "@/lib/directoryPhoto";
 import { mediaUrl } from "@/lib/mediaVariants";
 import HomeTeam, { type HomeTeamMember } from "@/components/public/HomeTeam";
+import SignalWave from "@/components/public/SignalWave";
 
 export const metadata = publicMetadata('/');
 const readEvents = publicRead(getEvents);
@@ -82,6 +84,7 @@ export default async function Home() {
     return (
         <>
         <div className="landing">
+            <HomeBanner />
             <JsonLd nodes={[organization, {
                 '@type': 'WebSite', '@id': absolute('/#website'), url: absolute('/'),
                 name: 'ReLU', alternateName: 'ReLU Club', inLanguage: 'en-IN',
@@ -90,15 +93,20 @@ export default async function Home() {
             <section className="masthead relative" aria-label="ReLU Club">
                 <StarBackground />
                 <div className="intro">
-                    <h1 className="relative aspect-[3.65/1]">
-                        <Image src="/images/light_text_logo.png" alt="ReLU" fill priority
-                            sizes="(max-width: 640px) 85vw, 480px" className="object-cover object-[center_56%]" />
-                    </h1>
-                    <p className="motto">Refining Logic and <br/>Unleashing AI</p>
-                    <p className="blurb">Amrita Amaravati’s AI/ML and DSA club. Learn together through student-led workshops, hackathons and talks.</p>
-                    <div className="actions flex flex-wrap gap-3">
-                        <Link href="/events" className="btn btn-md btn-primary">Explore Events <ArrowRight size={17} aria-hidden="true" /></Link>
-                        <Link href="/about" className="btn btn-md btn-secondary">Meet the Team</Link>
+                    <div className="intro-top">
+                        <h1 className="relative aspect-[3.65/1]">
+                            <Image src="/images/light_text_logo.png" alt="ReLU" fill priority
+                                sizes="(max-width: 960px) 144px, 152px" className="object-cover object-[center_56%]" />
+                        </h1>
+                        <p className="motto">Refining Logic and Unleashing AI</p>
+                    </div>
+                    <SignalWave />
+                    <div className="intro-bottom">
+                        <p className="blurb">Amrita Amaravati’s AI/ML and DSA club. Learn together through student-led workshops, hackathons and talks.</p>
+                        <div className="actions flex flex-wrap gap-3">
+                            <Link href="/events" className="btn btn-md btn-primary">Explore Events <ArrowRight size={16} aria-hidden="true" /></Link>
+                            <Link href="/about" className="btn btn-md btn-secondary">Meet the Team</Link>
+                        </div>
                     </div>
                 </div>
                 <Activation />

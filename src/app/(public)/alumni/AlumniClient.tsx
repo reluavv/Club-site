@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import Image from "@/components/ui/DeliveryImage";
+import RobotAvatar from "@/components/ui/RobotAvatar";
+import PrefetchImages from "@/components/ui/PrefetchImages";
+import { prefetchImage } from "@/lib/imagePrefetch";
+import { TEAM_CARD_SIZES } from "@/components/public/TeamCards";
 import Modal from "@/components/ui/Modal";
 import { Alumni } from "@/types";
 import { ArrowUpRight, Briefcase, Building2, GraduationCap, Linkedin, X } from "lucide-react";
@@ -33,10 +37,10 @@ function AlumniModal({ alumnus, onClose }: { alumnus: Alumni; onClose: () => voi
                     <div className="member-modal-portrait">
                         <div className="member-modal-photo">
                             {alumnus.photoURL ? (
-                                <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes="(max-width: 768px) 100vw, 320px" />
+                                <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes="(max-width: 768px) 100vw, 320px" loading="eager" fetchPriority="high" />
                             ) : (
                                 <div className="member-modal-fallback" aria-hidden="true">
-                                    {alumnus.name.charAt(0).toUpperCase()}
+                                    <RobotAvatar seed={alumnus.name} />
                                 </div>
                             )}
                         </div>
@@ -101,6 +105,12 @@ export default function AlumniClient({ groups }: { groups: AlumniGroup[] }) {
 
     return (
         <div className="about-page">
+            <PrefetchImages
+                images={groups.flatMap(group => group.members.map(alumnus => ({
+                    src: alumnus.photoURL,
+                    sizes: TEAM_CARD_SIZES,
+                })))}
+            />
             <div className="about-shell">
                 <header className="about-header">
                     <p className="eyebrow !text-left">Alumni / 01</p>
@@ -127,16 +137,18 @@ export default function AlumniClient({ groups }: { groups: AlumniGroup[] }) {
                                         key={alumnus.id}
                                         type="button"
                                         onClick={() => setSelected(alumnus)}
+                                        onPointerEnter={() => prefetchImage({ src: alumnus.photoURL, sizes: TEAM_CARD_SIZES })}
+                                        onFocus={() => prefetchImage({ src: alumnus.photoURL, sizes: TEAM_CARD_SIZES })}
                                         aria-haspopup="dialog"
                                         aria-label={`View details for ${alumnus.name}`}
                                         className="team-card"
                                     >
                                         <div className="team-card-photo">
                                             {alumnus.photoURL ? (
-                                                <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px" />
+                                                <Image src={alumnus.photoURL} alt="" fill className="object-cover" sizes={TEAM_CARD_SIZES} />
                                             ) : (
                                                 <div className="team-card-fallback" aria-hidden="true">
-                                                    <span>{alumnus.name.charAt(0).toUpperCase()}</span>
+                                                    <RobotAvatar seed={alumnus.name} />
                                                 </div>
                                             )}
                                         </div>

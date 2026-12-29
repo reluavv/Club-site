@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Image from "@/components/ui/DeliveryImage";
+import PrefetchImages from "@/components/ui/PrefetchImages";
+import RobotAvatar from "@/components/ui/RobotAvatar";
 
 export type HomeTeamMember = {
     name: string;
@@ -11,6 +13,12 @@ export type HomeTeamMember = {
 export default function HomeTeam({ members }: { members: HomeTeamMember[] }) {
     return (
         <section className="home-team" aria-labelledby="home-team-heading">
+            <PrefetchImages
+                images={members.map(member => ({
+                    src: member.image,
+                    sizes: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw",
+                }))}
+            />
             <div className="home-team-inner">
                 <div className="home-team-head">
                     <p className="eyebrow !text-left">Team / 02</p>
@@ -41,7 +49,7 @@ export default function HomeTeam({ members }: { members: HomeTeamMember[] }) {
                                         />
                                     ) : (
                                         <div className="home-team-photo-fallback" aria-hidden="true">
-                                            <span>{member.name.slice(0, 1).toUpperCase()}</span>
+                                            <RobotAvatar seed={member.name} />
                                         </div>
                                     )}
                                     <span className="home-team-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>

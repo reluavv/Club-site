@@ -39,6 +39,16 @@ service cloud.firestore {
       return request.auth != null && active(admin()) && admin().role == 'CTO';
     }
 
+    function approvedHackopolyAdmin() {
+      let account = admin();
+      return active(account) && (account.role == 'CTO' || managesHackopoly(account.role));
+    }
+
+    function managesHackopoly(role) {
+      let grants = get(/databases/$(database)/documents/club_roles/$(role)).data.get('hackopolyPermissions', ['hackopoly.manage']);
+      return grants is list && grants.hasAny(['hackopoly.manage']);
+    }
+
     function explicitGrants(role, required) {
       let permissions = get(/databases/$(database)/documents/club_roles/$(role)).data.permissions;
       return permissions is list && permissions.hasAny(required);
@@ -271,6 +281,48 @@ service cloud.firestore {
     match /form_submissions/{id} {
       allow read: if readForms();
     }
+
+    // Only these minimal active-edition projections are readable directly.
+    // Historical access and all sensitive documents go through server APIs.
+    match /hackopoly/{editionId}/auctionLive/{domainId} {
+      allow get: if request.auth != null && request.auth.token.get('email_verified', false) == true
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)).data.status == 'published'
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)).data.outcome == null
+        && (approvedHackopolyAdmin()
+          || (!exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+            && get(/databases/$(database)/documents/hackopoly/$(editionId)/roster/$(request.auth.uid)).data.active == true
+            && auctionTeam(editionId).status == 'active' && auctionTeam(editionId).domainId == domainId));
+    }
+    match /hackopoly/{editionId}/liveStandings/{row} {
+      allow read: if request.auth != null && request.auth.token.get('email_verified', false) == true
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)).data.status == 'published'
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)).data.outcome == null
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)/public/live).data.leaderboardVisible == true
+        && !exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)/roster/$(request.auth.uid)).data.active == true
+        && auctionTeam(editionId).status == 'active';
+    }
+    match /hackopoly/{editionId}/public/live {
+      allow get: if request.auth != null && request.auth.token.get('email_verified', false) == true
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)).data.status == 'published'
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)).data.outcome == null
+        && !exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/hackopoly/$(editionId)/roster/$(request.auth.uid)).data.active == true
+        && auctionTeam(editionId).status == 'active';
+    }
+    function auctionTeam(editionId) {
+      let membership = get(/databases/$(database)/documents/hackopoly/$(editionId)/roster/$(request.auth.uid)).data;
+      return get(/databases/$(database)/documents/hackopoly/$(editionId)/teams/$(membership.teamId)).data;
+    }
+    match /hackopoly/{document=**} { allow read, write: if false; }
+    match /hackopoly_config/{document=**} { allow read, write: if false; }
+    match /hackopoly_codes/{document=**} { allow read, write: if false; }
+    match /hackopoly_events/{document=**} { allow read, write: if false; }
+    match /hackopoly_access/{document=**} { allow read, write: if false; }
+    match /hackopoly_memberships/{document=**} { allow read, write: if false; }
+    match /hackopoly_invite_recipients/{document=**} { allow read, write: if false; }
+    match /hackopoly_cleanup/{document=**} { allow read, write: if false; }
+    match /hackopoly_rehearsal_deletions/{document=**} { allow read, write: if false; }
 
     match /settings/{id} {
       allow get: if (id == 'onboarding_config' && request.auth != null) || cto();

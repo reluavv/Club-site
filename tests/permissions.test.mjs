@@ -63,24 +63,24 @@ test('Ex-Core Member always resolves to no permissions (protected invariant)', (
     assert.deepStrictEqual(perms, []);
 });
 
-test('legacy role without a permissions array requires explicit grants', () => {
+test('legacy role defaults to Hackopoly only, without granting other tools', () => {
     const perms = resolveRolePermissions({ id: 'Activator' });
-    assert.deepStrictEqual(perms, []);
+    assert.deepStrictEqual(perms, ['hackopoly.view', 'hackopoly.manage', 'hackopoly.judge']);
 });
 
 test('stored permissions are filtered to known catalog ids', () => {
-    const perms = resolveRolePermissions({ id: 'Custom_Role', permissions: ['events.manage', 'roles.manage', 'bogus.unknown.id', 'gallery.manage'] });
+    const perms = resolveRolePermissions({ id: 'Custom_Role', permissions: ['events.manage', 'roles.manage', 'bogus.unknown.id', 'gallery.manage'], hackopolyPermissions: [] });
     assert.deepStrictEqual(perms.sort(), ['events.manage', 'gallery.manage']);
     assert.ok(!perms.includes('bogus.unknown.id'), 'unknown ids must never be honored');
 });
 
 test('stored permissions are deduplicated', () => {
-    const perms = resolveRolePermissions({ id: 'Custom_Role', permissions: ['events.manage', 'events.manage'] });
+    const perms = resolveRolePermissions({ id: 'Custom_Role', permissions: ['events.manage', 'events.manage'], hackopolyPermissions: [] });
     assert.deepStrictEqual(perms, ['events.manage']);
 });
 
 test('a role can be drained to zero permissions (least privilege)', () => {
-    const perms = resolveRolePermissions({ id: 'Custom_Role', permissions: [] });
+    const perms = resolveRolePermissions({ id: 'Custom_Role', permissions: ['hackopoly.manage'], hackopolyPermissions: [] });
     assert.deepStrictEqual(perms, []);
 });
 

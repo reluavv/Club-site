@@ -6,13 +6,13 @@ import { isPublished } from '@/lib/registrationCapacity';
 async function nextEvent() {
     const snapshot = await getAdminFirestore().collection('events')
         .where('status', 'in', ['ongoing', 'upcoming'])
-        .select('title', 'date', 'venue', 'status', 'startsAt', 'endsAt', 'publication', 'publishAt').get();
+        .select('title', 'date', 'venue', 'status', 'startsAt', 'endsAt', 'publication', 'publishAt', 'hackopolyCode').get();
     const now = Date.now();
     let best: { id: string; status: string; title: string; date: string; venue: string } | null = null;
     let earliest = Infinity;
     for (const item of snapshot.docs) {
         const data = item.data();
-        if (!isPublished(data, now) || (data.endsAt && data.endsAt <= now)) continue;
+        if (data.hackopolyCode || !isPublished(data, now) || (data.endsAt && data.endsAt <= now)) continue;
         if (typeof data.title !== 'string' || typeof data.date !== 'string') continue;
         const start = data.startsAt ?? Date.parse(data.date);
         const time = Number.isFinite(start) ? start : Infinity;

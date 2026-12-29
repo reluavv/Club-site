@@ -79,6 +79,7 @@ export default function Sidebar({ profile, email, onClose }: {
                     <>
                         <NavLink search={term} href="~" icon={<LayoutDashboard size={20} />} label="Dashboard" />
                         <NavLink search={term} href="~/events" icon={<Calendar size={20} />} label="Events" />
+                        <NavLink search={term} href="~/hackopoly" icon={<Activity size={20} />} label="Hackopoly" />
                         <NavLink search={term} href="~/students" icon={<GraduationCap size={20} />} label="Students" />
                         <NavLink search={term} href="~/settings" icon={<BookOpen size={20} />} label="Settings" />
                         <NavLink search={term} href="~/invitations" icon={<Mail size={20} />} label="Invitations" />

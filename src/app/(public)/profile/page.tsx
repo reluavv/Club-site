@@ -1,5 +1,7 @@
 "use client";
 
+import { takeEventRegistration } from "@/lib/eventRegistrationReturn";
+
 import { Suspense, useCallback, useEffect, useState, useRef } from "react";
 import { useAuth, useSignOut } from "@/lib/auth";
 import { getUserProfile, updateUserProfile, getOnboardingConfig, OnboardingConfig } from "@/lib/api";
@@ -168,6 +170,10 @@ function ProfileContent() {
             await loadData();
             setIsEditing(false);
             toast.success("Profile saved successfully.");
+            if (user.emailVerified && user.email?.toLowerCase().endsWith("@av.students.amrita.edu")) {
+                const event = takeEventRegistration();
+                if (event) router.replace(event);
+            }
         } catch (e) {
             console.error(e);
             setError("Failed to save profile.");

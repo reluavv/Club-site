@@ -77,6 +77,59 @@ before(async () => {
 
 after(async () => { if (env) await env.cleanup(); });
 
+test('Hackopoly realtime visibility follows domain, freeze and archive', async () => {
+  const base = 'hackopoly/realtime-edition';
+  const client = env.authenticatedContext('realtime-member', { email_verified: true }).firestore();
+  const approved = env.authenticatedContext('hk-approved', { email_verified: true, auth_time: Math.floor(Date.now() / 1000) }).firestore();
+  const write = values => env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await Promise.all(Object.entries(values).map(([path, value]) => setDoc(doc(db, path), value)));
+  });
+  await write({
+    [base]: { status: 'published', outcome: null },
+    'admins/hk-approved': { role: 'hk-fixture', status: 'active', approvedAt: Timestamp.now() },
+    'club_roles/hk-fixture': { permissions: [] },
+    [`${base}/roster/realtime-member`]: { active: true, teamId: 'realtime-team' },
+    [`${base}/teams/realtime-team`]: { status: 'active', domainId: 'build' },
+    [`${base}/public/live`]: { stage: 'monopoly_night', leaderboardVisible: true },
+    [`${base}/auctionLive/build`]: { revision: 1 },
+    [`${base}/auctionLive/design`]: { revision: 1 },
+    [`${base}/liveStandings/realtime-team`]: { label: 'HKP-01', points: 10 },
+  });
+  await assertSucceeds(getDoc(doc(client, `${base}/public/live`)));
+  await assertSucceeds(getDoc(doc(client, `${base}/auctionLive/build`)));
+  await assertFails(getDoc(doc(client, `${base}/auctionLive/design`)));
+  await assertSucceeds(getDoc(doc(approved, `${base}/auctionLive/design`)));
+  await write({ 'club_roles/hk-fixture': { permissions: ['hackopoly.manage'], hackopolyPermissions: ['hackopoly.judge'] } });
+  await assertFails(getDoc(doc(approved, `${base}/auctionLive/design`)));
+  await write({ 'club_roles/hk-fixture': { permissions: [], hackopolyPermissions: ['hackopoly.manage'] } });
+  await assertSucceeds(getDoc(doc(approved, `${base}/auctionLive/design`)));
+  await write({ 'admins/hk-approved': { role: 'hk-fixture', status: 'inactive', approvedAt: Timestamp.now() } });
+  await assertFails(getDoc(doc(approved, `${base}/auctionLive/design`)));
+  await assertFails(getDoc(doc(client, `${base}/teams/realtime-team`)));
+  await assertSucceeds(getDocs(collection(client, `${base}/liveStandings`)));
+  await write({ [`${base}/public/live`]: { stage: 'frozen', leaderboardVisible: false } });
+  await assertFails(getDocs(collection(client, `${base}/liveStandings`)));
+  await write({ [base]: { status: 'archived', outcome: null } });
+  await assertFails(getDoc(doc(client, `${base}/public/live`)));
+  await assertFails(getDoc(doc(client, `${base}/auctionLive/build`)));
+});
+
+test('Hackopoly private records and unscoped projections are server-mediated', async () => {
+  const paths = ['hackopoly_config/current', 'hackopoly_codes/TEST', 'hackopoly_events/event', 'hackopoly/edition',
+    'hackopoly/edition/public/live', 'hackopoly/edition/teamViews/team', 'hackopoly/edition/domains/domain/live/prices',
+    'hackopoly/edition/leaderboardRows/team', 'hackopoly/edition/roster/member', 'hackopoly/edition/grants/cto',
+    'hackopoly/edition/invites/invite', 'hackopoly/edition/ledger/points', 'hackopoly/edition/snapshots/revision/rows/team',
+    'hackopoly_access/cto/editions/edition', 'hackopoly_memberships/member/editions/edition'];
+  await env.withSecurityRulesDisabled(ctx => Promise.all(paths.map(path => setDoc(doc(ctx.firestore(), path), { fixture: true }))));
+  const participant = env.authenticatedContext('member', { email: 'member@example.org', email_verified: true }).firestore();
+  for (const client of [fs(), fs('cto'), participant]) {
+    await Promise.all(paths.map(path => assertFails(getDoc(doc(client, path)))));
+    await assertFails(getDocs(collection(client, 'hackopoly/edition/leaderboardRows')));
+    await assertFails(setDoc(doc(client, 'hackopoly/edition/teamViews/team'), { wallet: 10000 }));
+  }
+});
+
 test('admin escalation is blocked', async () => {
   await assertFails(updateDoc(doc(fs('act'), 'admins/act'), { role: 'CTO' }));
   await assertFails(updateDoc(doc(fs('act'), 'admins/onb'), { role: 'President' }));

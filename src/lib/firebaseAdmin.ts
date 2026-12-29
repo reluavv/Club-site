@@ -20,12 +20,11 @@ let adminApp: App;
 function getAdminApp(): App {
     if (adminApp) return adminApp;
 
-    const existingApps = getApps();
-    if (existingApps.length > 0) {
-        adminApp = existingApps[0];
+    const existingApp = getApps().find(app => app.name === '[DEFAULT]');
+    if (existingApp) {
+        adminApp = existingApp;
         return adminApp;
     }
-
     const encodedKey = process.env.FIREBASE_ADMIN_KEY;
 
     if (encodedKey) {
@@ -62,6 +61,17 @@ function getDatabaseId(): string {
 
 // Lazy-initialized exports
 export function getAdminAuth() {
+    // Firestore accepts only ADC or a service-account credential. Keep the
+    // inert emulator Auth token on a separate app, never on the Firestore app.
+    if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === 'demo-relu' &&
+        process.env.FIREBASE_AUTH_EMULATOR_HOST === '127.0.0.1:9197' &&
+        process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8197') {
+        const name = 'relu-local-auth';
+        const app = getApps().find(app => app.name === name) ?? initializeApp({ projectId: 'demo-relu', credential: {
+            getAccessToken: async () => ({ access_token: 'owner', expires_in: 3600 }),
+        } }, name);
+        return getAuth(app);
+    }
     return getAuth(getAdminApp());
 }
 

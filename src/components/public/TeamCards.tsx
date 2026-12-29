@@ -1,7 +1,11 @@
 "use client";
 
 import Image from "@/components/ui/DeliveryImage";
+import RobotAvatar from "@/components/ui/RobotAvatar";
+import { prefetchImage } from "@/lib/imagePrefetch";
 import { ArrowUpRight } from "lucide-react";
+
+export const TEAM_CARD_SIZES = "(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px";
 
 export interface TeamCardStats {
     name: string;
@@ -23,12 +27,16 @@ export default function TeamMemberCard({
     icon?: React.ReactNode;
     eagerPhoto?: boolean;
 }) {
-    const initials = member.name.charAt(0).toUpperCase();
+    const warmPhoto = () => {
+        if (member.image) prefetchImage({ src: member.image, sizes: TEAM_CARD_SIZES });
+    };
 
     return (
         <button
             type="button"
             onClick={onOpen}
+            onPointerEnter={warmPhoto}
+            onFocus={warmPhoto}
             aria-haspopup="dialog"
             aria-label={`View contact details for ${member.name}`}
             className="team-card"
@@ -40,13 +48,13 @@ export default function TeamMemberCard({
                         alt=""
                         fill
                         className="object-cover"
-                        sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"
+                        sizes={TEAM_CARD_SIZES}
                         loading={eagerPhoto ? "eager" : "lazy"}
                         fetchPriority={eagerPhoto ? "high" : undefined}
                     />
                 ) : (
                     <div className="team-card-fallback" aria-hidden="true">
-                        <span>{initials}</span>
+                        <RobotAvatar seed={member.name} />
                     </div>
                 )}
                 {icon && <span className="team-card-icon">{icon}</span>}

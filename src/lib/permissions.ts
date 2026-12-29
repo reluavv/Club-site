@@ -1,3 +1,5 @@
+import { HACKOPOLY_PERMISSIONS, isHackopolyPermission } from './hackopoly/access.ts';
+
 // Permission catalog shared by client UI and server authorization.
 // Server code resolves a caller's effective permissions through
 // src/lib/serverAuthz.ts using this catalog; the UI only mirrors it.
@@ -52,6 +54,9 @@ export const PERMISSIONS: PermissionDef[] = [
     { id: "forms.approve", label: "Review form responses", description: "Review form responses. Does not grant other management actions.", group: "Event management" },
     { id: "forms.delete", label: "Delete forms and responses", description: "Delete forms and responses. Does not grant other management actions.", group: "Event management" },
     { id: "forms.view", label: "View forms and responses", description: "View forms and responses. Does not grant other management actions.", group: "Event management" },
+    { id: "hackopoly.view", label: "View Hackopoly editions", description: "Read and export editions without editing. Management or judging also grants read access.", group: "Event management" },
+    { id: "hackopoly.manage", label: "Manage Hackopoly editions", description: "Create and operate editions, registrations, teams, statements and auctions.", group: "Event management" },
+    { id: "hackopoly.judge", label: "Judge Hackopoly editions", description: "Record Monopoly Night battles and project scores.", group: "Event management" },
     { id: "events.view", label: "View event operations", description: "View event operations without changing club roles.", group: "Event management" },
     { id: "events.create", label: "Create events", description: "Create events without changing club roles.", group: "Event management" },
     { id: "events.export", label: "Export event records", description: "Export event records without changing club roles.", group: "Event management" },
@@ -135,20 +140,18 @@ export function isValidPermissionId(id: unknown): boolean {
 /**
  * Effective permission ids for a role.
  * - CTO → everything (protected system invariant, server-enforced).
- * - Legacy roles without an explicit `permissions` array → no authority.
- * - Otherwise → the stored set, filtered to known catalog ids (unknown ids are
- *   ignored rather than honored, so a corrupted write can never escalate).
+ * - Ordinary tools use the explicit stored set.
+ * - Hackopoly defaults to view/manage/judge for active Club Roles unless a
+ *   separate list has been saved; [] explicitly disables Hackopoly.
  */
-export function resolveRolePermissions(role: { id: string; permissions?: unknown }): string[] {
+export function resolveRolePermissions(role: { id: string; permissions?: unknown; hackopolyPermissions?: unknown }): string[] {
     // CTO → everything (protected system invariant, server-enforced).
     if (role.id === "CTO") return [...ALL_PERMISSION_IDS];
     // Ex-Core accounts grant nothing, even if Firestore holds a stale copy.
     if (role.id === "ExCoreMember") return [];
-    if (Array.isArray(role.permissions)) {
-        const known = role.permissions.filter(id => id !== "roles.manage" && isValidPermissionId(id));
-        return [...new Set(known)];
-    }
-    return [];
+    const known = Array.isArray(role.permissions) ? role.permissions.filter(id => id !== 'roles.manage' && !isHackopolyPermission(id) && isValidPermissionId(id)) : [];
+    const hackopoly = role.hackopolyPermissions === undefined ? HACKOPOLY_PERMISSIONS : Array.isArray(role.hackopolyPermissions) ? role.hackopolyPermissions.filter(isHackopolyPermission) : [];
+    return [...new Set([...known, ...hackopoly])];
 }
 
 /** PermissionDefs grouped by group, in catalog order. */

@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { bannerState, capacityState, nextStage, participantKind, price, rank, scoreResult, windowState } from '../src/lib/hackopoly/logic.ts';
+import { decodeEdition, rulesSchema } from '../src/lib/hackopoly/model.ts';
+import { hackopolyReturn } from '../src/lib/hackopoly/returnPath.ts';
+
+import { rules } from './hackopoly.fixture.mjs';
+
+test('bounded configuration, versioned pricing and compatible schema reads', () => {
+    assert.ok(rulesSchema.safeParse(rules).success);
+    for (const change of [{ priceCap: 201 }, { teamMinSize: 5 }, { priceStep: 1.5 }, { weights: { idea: 20, final: 65, board: 14 } }, { allowExternal: false, invitesEnabled: true }])
+        assert.equal(rulesSchema.safeParse({ ...rules, ...change }).success, false);
+    assert.deepEqual([1, 3, 8].map(count => price(100, count, rules)), [100, 140, 200]);
+    assert.equal(decodeEdition({ schemaVersion: 2 }), null);
+    assert.deepEqual(decodeEdition({ schemaVersion: 1 }), { schemaVersion: 1 });
+});
+test('stage order, exact deadline and pause', () => {
+    const state = { stage: 'purchase', stageEndsAt: 500, pausedRemainingMs: null, purchasesClosed: false };
+    assert.equal(nextStage('interest_closed', 'purchase'), true);
+    assert.equal(nextStage('released', 'purchase'), false);
+    assert.equal(windowState(state, 'purchase', 499), 'open');
+    assert.equal(windowState(state, 'purchase', 500), 'WINDOW_CLOSED');
+    assert.equal(windowState({ ...state, pausedRemainingMs: 1 }, 'purchase', 499), 'PAUSED');
+    assert.equal(windowState({ ...state, purchasesClosed: true }, 'purchase', 499), 'WINDOW_CLOSED');
+});
+test('verified eligibility, shared ranks, bounded score and strict returns', () => {
+    assert.equal(participantKind('one@example.com', true, false, rules), 'external');
+    assert.equal(participantKind('one@example.com', true, false, { ...rules, allowExternal: false }), null);
+    assert.equal(participantKind('one@av.students.amrita.edu', true, true, rules), null);
+    assert.equal(participantKind('one@AV.STUDENTS.AMRITA.EDU', true, false, rules), 'student');
+    assert.deepEqual(rank([0, 20, 20, -1].map(points => ({ points }))).map(row => row.rank), [1, 1, 3, 4]);
+    assert.deepEqual(scoreResult(100, 100, 5, 5, 5, rules.weights), { boardComponent: 15, total: 100 });
+    assert.equal(scoreResult(50, 50, 10, 0, 20, rules.weights).total, 50);
+    assert.equal(hackopolyReturn('/hackopoly/editions/2027-A/dashboard'), '/hackopoly/editions/2027-A/dashboard');
+    for (const path of ['//example.com', '/hackopoly/editions/X/dashboard?next=/evil', '/hackopoly/editions/%2e%2e/dashboard', '/hackopoly/editions/X/dashboard/..']) assert.equal(hackopolyReturn(path), null);
+});
+test('homepage announcement follows edition visibility, window, stage, and authoritative capacity', () => {
+    const edition = { code: '2027-A', name: 'Hackopoly', eventId: 'linked-id', venue: 'Rehearsal hall', startsAt: 1500, timezone: 'Asia/Kolkata',
+        rehearsal: false, status: 'published', outcome: null, stage: 'setup', pausedRemainingMs: null };
+    const event = { publication: 'published', registrationStatus: 'open', registrationOpensAt: 1000, registrationClosesAt: 1200, maxTeamSize: 4, minTeamSize: 2, maxTeams: 1 };
+    assert.equal(bannerState(edition, event, 999, []).state, 'upcoming');
+    const open = bannerState(edition, event, 1000, []);
+    assert.equal(open.state, 'open');
+    assert.equal(open.action, '/events?event=linked-id');
+    assert.equal(bannerState(edition, event, 1200, []).state, 'closed');
+    assert.equal(bannerState(edition, event, 1100).state, 'check');
+    assert.equal(bannerState(edition, event, 1100, [{ status: 'forming', teamName: 'Synthetic' }]).state, 'full');
+    assert.equal(capacityState({ ...event, maxTeams: null, maxParticipants: 3 }, [{ status: 'registered', participantIds: ['a', 'b'] }]), 'full');
+    assert.equal(bannerState(edition, event, 1100, [{ status: 'waitlisted', teamName: 'Synthetic' }]).state, 'open');
+    assert.equal(bannerState({ ...edition, stage: 'interest' }, event, 1100, []).state, 'live');
+    assert.equal(bannerState({ ...edition, stage: 'purchase', pausedRemainingMs: 50 }, event, 1100, []).state, 'paused');
+    for (const change of [{ rehearsal: true }, { status: 'draft' }, { status: 'archived' }, { stage: 'completed' }, { outcome: 'cancelled' }, { eventId: null }])
+        assert.equal(bannerState({ ...edition, ...change }, event, 1100, []), null);
+    assert.equal(bannerState(edition, null, 1100), null);
+    assert.equal(bannerState(edition, { ...event, publication: 'draft' }, 1100), null);
+});

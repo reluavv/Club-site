@@ -63,6 +63,8 @@ export async function POST(request: NextRequest) {
         const db = getAdminFirestore();
         const eventRef = db.collection("events").doc(eventId);
         const eventDoc = await eventRef.get();
+        if (eventDoc.get('deleting')) return NextResponse.json({ error: 'Permanent deletion is in progress.' }, { status: 409 });
+        if (eventDoc.get('hackopolyCode')) return NextResponse.json({ error: 'Manage this event through Hackopoly.' }, { status: 409 });
 
         if (!eventDoc.exists) {
             return NextResponse.json({ error: "Event not found." }, { status: 404 });

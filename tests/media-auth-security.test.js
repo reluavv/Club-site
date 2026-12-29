@@ -28,10 +28,10 @@ describe('Media Authorization Security Review', () => {
             assert.ok(ALL_PERMISSION_IDS.includes('resources.manage'), 'resources.manage should be in permission catalog');
         });
 
-        test('resolveRolePermissions denies grants for legacy roles', () => {
+        test('default Hackopoly grants do not grant media permissions to legacy roles', () => {
             const legacyRole = { id: 'EventLead', permissions: undefined };
             const perms = resolveRolePermissions(legacyRole);
-            assert.deepStrictEqual(perms, []);
+            assert.deepStrictEqual(perms, ['hackopoly.view', 'hackopoly.manage', 'hackopoly.judge']);
         });
 
         test('CTO role gets all permissions including gallery.manage', () => {
