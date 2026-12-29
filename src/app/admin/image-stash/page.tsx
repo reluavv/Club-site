@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import Modal from "@/components/ui/Modal";
+import Select from "@/components/ui/Select";
 
 import { useToast } from "@/components/ui/Toast";
 import { StoredImage } from "@/types";
@@ -353,33 +354,35 @@ export default function ImageStashPage() {
                 </div>
                 <div>
                     <label htmlFor="image-stash-date" className="sr-only">Filter by upload date</label>
-                    <select
+                    <Select
                         id="image-stash-date"
+                        className="w-full sm:w-auto sm:min-w-44"
                         value={dateFilter}
-                        onChange={(event) => setDateFilter(event.target.value as ImageDateFilter)}
-                        className="w-full sm:w-auto bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
-                    >
-                        <option value="all">All uploads</option>
-                        <option value="7d">Last 7 days</option>
-                        <option value="30d">Last 30 days</option>
-                    </select>
+                        onChange={value => setDateFilter(value as ImageDateFilter)}
+                        options={[
+                            { value: "all", label: "All uploads" },
+                            { value: "7d", label: "Last 7 days" },
+                            { value: "30d", label: "Last 30 days" },
+                        ]}
+                    />
                 </div>
                 <div>
                     <label htmlFor="image-stash-type" className="sr-only">Filter by file type</label>
-                    <select
+                    <Select
                         id="image-stash-type"
+                        className="w-full sm:w-auto sm:min-w-44"
                         value={typeFilter}
-                        onChange={(event) => setTypeFilter(event.target.value as ImageTypeFilter)}
-                        className="w-full sm:w-auto bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
-                    >
-                        <option value="all">All types</option>
-                        <option value="jpeg">JPEG</option>
-                        <option value="png">PNG</option>
-                        <option value="webp">WebP</option>
-                        <option value="gif">GIF</option>
-                        <option value="avif">AVIF</option>
-                        <option value="other">Other / indexed</option>
-                    </select>
+                        onChange={value => setTypeFilter(value as ImageTypeFilter)}
+                        options={[
+                            { value: "all", label: "All types" },
+                            { value: "jpeg", label: "JPEG" },
+                            { value: "png", label: "PNG" },
+                            { value: "webp", label: "WebP" },
+                            { value: "gif", label: "GIF" },
+                            { value: "avif", label: "AVIF" },
+                            { value: "other", label: "Other / indexed" },
+                        ]}
+                    />
                 </div>
                 <button
                     onClick={handleImport}

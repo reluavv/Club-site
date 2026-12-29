@@ -15,6 +15,7 @@ import { formAccess, type MyResponse, subscribeToForm, submitFormAnswers, ApiErr
 import { computeAvailability, AVAILABILITY_MESSAGE, validateSubmission } from "@/lib/forms";
 import { useAuth } from "@/lib/auth";
 import FormRenderer, { type RendererValues } from "@/components/forms/FormRenderer";
+import Select from "@/components/ui/Select";
 import type { Form } from "@/types/forms";
 import {
     Loader2, CalendarClock, CheckCircle2, ClipboardList, ArrowLeft, Lock,
@@ -196,11 +197,19 @@ function FormSession({formId, user}: {formId:string; user:ReturnType<typeof useA
 
                         <div className="response-rule my-6" aria-hidden="true" />
 
-                        {mine.length>0 && <label className="block text-gray-300 mb-5">Your responses
-                            <select className="block w-full rounded-xl p-3 bg-gray-900" value={editing?.id ?? ""} onChange={e=>{
-                                const row=mine.find(s=>s.id===e.target.value) ?? null;
-                                setEditing(row);setValues(row?.answers ?? {});setErrors({});setGlobalError("");requestId.current="";
-                            }}><option value="">New response</option>{mine.map(s=><option key={s.id} value={s.id}>Edit · {new Date(s.submittedAt).toLocaleString()}</option>)}</select></label>}
+                        {mine.length>0 && <div className="mb-5 text-gray-300">
+                            <label htmlFor="response-choice" className="mb-2 block text-sm font-medium">Your responses</label>
+                            <Select
+                                id="response-choice"
+                                className="w-full"
+                                value={editing?.id ?? ""}
+                                options={[{ value: "", label: "New response" }, ...mine.map(s => ({ value: s.id, label: `Edit · ${new Date(s.submittedAt).toLocaleString()}` }))]}
+                                onChange={value => {
+                                    const row=mine.find(s=>s.id===value) ?? null;
+                                    setEditing(row);setValues(row?.answers ?? {});setErrors({});setGlobalError("");requestId.current="";
+                                }}
+                            />
+                        </div>}
                         {!editing && form.submissionLimit && form.submissionCount>=form.submissionLimit && <p role="status" className="text-amber-300">Submission limit reached.</p>}
                         <FormRenderer
                             form={{fields:questions,id:formId}}

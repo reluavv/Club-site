@@ -13,6 +13,7 @@ import {
 import { subscribeToExCoreMembers } from "@/services/excore";
 import { getAuthHeaders } from "@/lib/authHeaders";
 import PageHeader from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import RoleHistoryEditor, {
     RoleHistoryRow, defaultRoleHistoryRow, roleHistoryToRows, rowsToRoleHistory,
@@ -347,22 +348,24 @@ export default function AdminExCorePage() {
                     {showAdd && (
                         <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mb-8 space-y-4 max-w-2xl">
                             <div className="grid sm:grid-cols-2 gap-4">
-                                <label className="block">
-                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Move a team account (recommended)</span>
-                                    <select
+                                <div className="block">
+                                    <label htmlFor="excore-add-source">
+                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Move a team account (recommended)</span>
+                                    </label>
+                                    <Select
+                                        id="excore-add-source"
+                                        className="mt-1.5 w-full"
                                         value={addForm.sourceAdminUid}
-                                        onChange={e => setAddForm(f => ({ ...f, sourceAdminUid: e.target.value }))}
-                                        className="mt-1.5 w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                    >
-                                        <option value="">— No, standalone member —</option>
-                                        {movableAccounts.map(a => (
-                                            <option key={a.uid} value={a.uid}>{a.displayName || a.email}</option>
-                                        ))}
-                                    </select>
+                                        options={[
+                                            { value: "", label: "— No, standalone member —" },
+                                            ...movableAccounts.map(a => ({ value: a.uid, label: a.displayName || a.email })),
+                                        ]}
+                                        onChange={value => setAddForm(f => ({ ...f, sourceAdminUid: value }))}
+                                    />
                                     <span className="text-[11px] text-gray-500 mt-1 block">
                                         Keeps their sign-in; the profile appears on /ex-core and leaves the team listings. The member can self-edit it afterwards.
                                     </span>
-                                </label>
+                                </div>
 
                                 <label className="block">
                                     <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Or standalone name</span>
@@ -377,17 +380,21 @@ export default function AdminExCorePage() {
                                 </label>
                             </div>
 
-                            <label className="block">
-                                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Member category</span>
-                                <select
+                            <div className="block">
+                                <label htmlFor="excore-add-member-type">
+                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Member category</span>
+                                </label>
+                                <Select
+                                    id="excore-add-member-type"
+                                    className="mt-1.5 w-full"
                                     value={addForm.memberType}
-                                    onChange={e => setAddForm(f => ({ ...f, memberType: e.target.value as "core" | "activator" }))}
-                                    className="mt-1.5 w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                >
-                                    <option value="core">Core member</option>
-                                    <option value="activator">Activator</option>
-                                </select>
-                            </label>
+                                    options={[
+                                        { value: "core", label: "Core member" },
+                                        { value: "activator", label: "Activator" },
+                                    ]}
+                                    onChange={value => setAddForm(f => ({ ...f, memberType: value as "core" | "activator" }))}
+                                />
+                            </div>
 
                             <RoleHistoryEditor
                                 rows={addForm.history}
@@ -574,17 +581,21 @@ export default function AdminExCorePage() {
                                 />
                             </label>
 
-                            <label className="block">
-                                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Member category</span>
-                                <select
+                            <div className="block">
+                                <label htmlFor="excore-edit-member-type">
+                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Member category</span>
+                                </label>
+                                <Select
+                                    id="excore-edit-member-type"
+                                    className="mt-1.5 w-full"
                                     value={editForm.memberType}
-                                    onChange={e => setEditForm(f => f && { ...f, memberType: e.target.value as "core" | "activator" })}
-                                    className="mt-1.5 w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                >
-                                    <option value="core">Core member</option>
-                                    <option value="activator">Activator</option>
-                                </select>
-                            </label>
+                                    options={[
+                                        { value: "core", label: "Core member" },
+                                        { value: "activator", label: "Activator" },
+                                    ]}
+                                    onChange={value => setEditForm(f => f && { ...f, memberType: value as "core" | "activator" })}
+                                />
+                            </div>
 
                             <label className="block">
                                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Bio (public)</span>

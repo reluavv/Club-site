@@ -9,6 +9,7 @@ import {deleteForm, formAccess, saveForm, subscribeToForms} from "@/services/for
 import {useToast} from "@/components/ui/Toast";
 import type {Form} from "@/types/forms";
 import {computeAvailability, FORM_STATUS_LABEL} from "@/lib/forms";
+import Select from "@/components/ui/Select";
 
 const button = "inline-flex items-center rounded-xl border border-white/15 px-3 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-50";
 
@@ -57,7 +58,7 @@ export default function FormsAdmin() {
             <nav className="flex flex-wrap gap-2"><Link className={button} href="~/events">Event workflows</Link><Link className={button} href="~/forms/registrations">Responses</Link><Link className={`${button} bg-blue-600`} href="~/forms/new">New form</Link></nav>
         </header>
         <div className="flex flex-wrap gap-3"><input className={`${button} min-w-0 flex-1 bg-white/5`} aria-label="Search forms" type="search" placeholder="Search title, description or event ID" value={search} onChange={e=>setSearch(e.target.value)}/>
-            <select className={`${button} bg-gray-900`} aria-label="Form status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{Object.entries(FORM_STATUS_LABEL).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
+            <Select className="w-full sm:w-48" aria-label="Form status" value={status} onChange={value => setStatus(value)} options={[{ value: "", label: "All statuses" }, ...Object.entries(FORM_STATUS_LABEL).map(([id, label]) => ({ value: id, label }))]} /></div>
         {error ? <p role="alert">Could not load forms. Check your permissions and reload.</p> : !forms ? <p role="status">Loading forms…</p> : !matches.length ? <p>No matching forms.</p> : matches.slice(0,limit).map(f=><article key={f.id} className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-3">
             <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-bold break-words">{f.title}</h2><span className="text-sm text-blue-300">{FORM_STATUS_LABEL[f.status]} · v{f.version}</span></div>
             <p className="text-sm text-gray-400 break-all">{f.kind==="attendance"?"Attendance · ":""}{f.eventId?`Event ${f.eventId}`:"Standalone"}{f.restricted?" · Restricted":""} · {f.submissionCount}{f.submissionLimit?` / ${f.submissionLimit}`:""} responses {f.status==="published"?` · ${computeAvailability(f).replaceAll("-"," ")}`:""}</p>

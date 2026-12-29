@@ -1,0 +1,766 @@
+/*
+ * Custom Select / DatePicker / TimePicker / DateTimePicker / Combobox styles.
+ * Visual language inspired by minima.namishh.com: square corners, hairline
+ * borders, monospace labels, muted metadata, and inverted light-on-dark
+ * selected states — mapped onto ReLU's design tokens.
+ */
+
+:where(.relu-picker) {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    font-family: var(--font-geist-mono), var(--font-favorit-mono), ui-monospace, SFMono-Regular, monospace;
+    color: var(--color-text, #f1f2ee);
+    text-align: left;
+}
+
+.relu-picker *,
+.relu-picker-popover * {
+    box-sizing: border-box;
+}
+
+.relu-picker button:active,
+.relu-picker-popover button:active {
+    scale: none;
+}
+
+/* ── Trigger shell ─────────────────────────────────────────────── */
+.relu-picker .relu-trigger {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0.625rem 0 0.625rem 0.85rem;
+    border: 1px solid var(--color-border, #283845);
+    border-radius: 0;
+    background: var(--color-surface, #141a23);
+    color: var(--color-text, #f1f2ee);
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.relu-picker.is-sm .relu-trigger {
+    min-height: 2.375rem;
+    padding: 0.4375rem 0 0.4375rem 0.7rem;
+    font-size: 0.78rem;
+}
+
+.relu-trigger-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    align-self: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-right: 0.25rem;
+}
+
+.relu-mono-value {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.relu-trigger-value.is-muted {
+    color: var(--color-text-muted, #7e899c);
+}
+
+.relu-trigger:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-accent, #6384ce) 62%, var(--color-border));
+}
+
+.relu-trigger:focus {
+    outline: none;
+}
+
+.relu-trigger:focus-visible {
+    outline: 2px solid var(--color-accent, #6384ce) !important;
+    outline-offset: 2px;
+}
+
+.relu-trigger[aria-invalid="true"],
+.relu-picker.is-open .relu-trigger {
+    border-color: var(--color-accent, #6384ce);
+}
+
+.relu-trigger[data-invalid="true"] {
+    border-color: var(--color-danger, #f18484);
+}
+
+.relu-trigger:disabled,
+.relu-picker.is-disabled .relu-trigger {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.relu-trigger-affix,
+.relu-select-affix {
+    flex: 0 0 2.3rem;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: -0.625rem 0 -0.625rem 0.5rem;
+    border-left: 1px solid var(--color-border, #283845);
+    color: var(--color-text-muted, #7e899c);
+}
+
+.relu-picker.is-sm .relu-trigger-affix,
+.relu-picker.is-sm .relu-select-affix {
+    flex-basis: 2rem;
+    margin-top: -0.4375rem;
+    margin-bottom: -0.4375rem;
+    margin-left: 0.4rem;
+}
+
+.relu-select-arrow {
+    width: 0;
+    height: 0;
+    border-left: 0.26rem solid transparent;
+    border-right: 0.26rem solid transparent;
+    border-top: 0.32rem solid currentColor;
+    transition: transform 150ms ease;
+}
+
+.relu-trigger[aria-expanded="true"] .relu-select-arrow {
+    transform: rotate(180deg);
+}
+
+.relu-trigger[aria-expanded="true"] .relu-select-affix,
+.relu-trigger[aria-expanded="true"] .relu-trigger-affix {
+    color: var(--color-accent-hover, #81a2d9);
+}
+
+/* ── Top-layer popover surface ─────────────────────────────────── */
+.relu-picker-popover {
+    position: fixed;
+    inset: auto;
+    top: 0;
+    left: 0;
+    margin: 0;
+    padding: 0;
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border: 1px solid var(--color-border, #283845);
+    border-radius: 0;
+    background: var(--color-bg, #0b0c11);
+    background-color: var(--color-bg, #0b0c11);
+    color: var(--color-text, #f1f2ee);
+    box-shadow: 0 18px 44px rgb(0 0 0 / 52%);
+    font-family: var(--font-geist-mono), var(--font-favorit-mono), ui-monospace, monospace;
+    color-scheme: dark;
+    z-index: 60;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) var(--color-bg);
+}
+
+/*
+ * Author display rules (such as display: flex on select panels) would otherwise
+ * beat the browser's UA `[popover]:not(:popover-open) { display: none }` rule
+ * because author origin outranks UA origin regardless of specificity.
+ */
+.relu-picker-popover:not(:popover-open) {
+    display: none !important;
+}
+
+.relu-picker-popover:not([data-positioned="true"]):popover-open {
+    opacity: 0;
+}
+
+/* ── Select menu ───────────────────────────────────────────────── */
+.relu-select-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.relu-select-search {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid var(--color-border, #283845);
+    background: var(--color-surface, #141a23);
+    color: var(--color-text-muted, #7e899c);
+}
+
+.relu-select-search input,
+.relu-select-search input:focus {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    background-color: transparent;
+    color: var(--color-text, #f1f2ee);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    outline: none !important;
+    box-shadow: none;
+}
+
+.relu-select-options {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: min(16rem, 48dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) var(--color-bg);
+}
+
+.relu-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.35rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text, #f1f2ee);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.35;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: background-color 100ms ease, color 100ms ease;
+}
+
+.relu-select-option-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.relu-select-option:hover:not(:disabled),
+.relu-select-option.is-active:not(.is-selected) {
+    background: var(--color-surface, #141a23);
+    color: var(--color-text, #f1f2ee);
+}
+
+.relu-select-option.is-active {
+    box-shadow: inset 2px 0 0 var(--color-accent, #6384ce);
+}
+
+.relu-select-option.is-empty-option:not(.is-selected) {
+    color: var(--color-text-secondary, #b0b5ae);
+}
+
+.relu-select-option.is-selected {
+    background: var(--color-text, #f1f2ee);
+    color: var(--color-bg, #0b0c11);
+    font-weight: 500;
+    box-shadow: none;
+}
+
+.relu-select-option.is-selected::after {
+    content: "✓";
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.relu-select-option:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.relu-select-empty {
+    margin: 0;
+    padding: 0.85rem 0.75rem;
+    color: var(--color-text-muted, #7e899c);
+    font-family: var(--font-favorit-mono), monospace;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+/* ── Calendar ──────────────────────────────────────────────────── */
+.relu-date-panel {
+    width: 17.5rem;
+    padding: 0.65rem;
+}
+
+.relu-calendar {
+    width: 100%;
+}
+
+.relu-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem;
+    margin-bottom: 0.45rem;
+}
+
+.relu-cal-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0.35rem 0.25rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary, #b0b5ae);
+    font-family: var(--font-favorit-mono), ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+}
+
+.relu-cal-title:hover {
+    color: var(--color-text, #f1f2ee);
+    background: var(--color-surface, #141a23);
+    border-color: var(--color-border, #283845);
+}
+
+.relu-cal-title.is-static {
+    cursor: default;
+}
+
+.relu-cal-title.is-static:hover {
+    background: transparent;
+    border-color: transparent;
+}
+
+.relu-cal-nav {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-muted, #7e899c);
+    cursor: pointer;
+}
+
+.relu-cal-nav:hover:not(:disabled) {
+    color: var(--color-text, #f1f2ee);
+    background: var(--color-surface, #141a23);
+    border-color: var(--color-border, #283845);
+}
+
+.relu-cal-nav:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.relu-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.relu-cal-weekdays span {
+    padding-bottom: 0.3rem;
+    text-align: center;
+    font-family: var(--font-favorit-mono), monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #7e899c);
+}
+
+.relu-cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.relu-cal-day {
+    aspect-ratio: 1;
+    min-height: 1.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text, #f1f2ee);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.relu-cal-day:hover:not(:disabled):not(.is-selected) {
+    background: var(--color-surface-hover, #1e252d);
+    border-color: var(--color-border, #283845);
+}
+
+.relu-cal-day.is-outside:not(.is-selected) {
+    color: var(--color-text-muted, #7e899c);
+    opacity: 0.46;
+}
+
+.relu-cal-day.is-today:not(.is-selected) {
+    border-color: color-mix(in srgb, var(--color-accent, #6384ce) 65%, transparent);
+    color: var(--color-accent-hover, #81a2d9);
+}
+
+.relu-cal-day.is-selected {
+    background: var(--color-text, #f1f2ee);
+    color: var(--color-bg, #0b0c11);
+    border-color: var(--color-text, #f1f2ee);
+    font-weight: 600;
+}
+
+.relu-cal-day:disabled {
+    color: var(--color-text-muted, #7e899c);
+    opacity: 0.24;
+    cursor: not-allowed;
+}
+
+.relu-cal-day:focus-visible,
+.relu-time-item:focus-visible {
+    outline: 2px solid var(--color-accent, #6384ce) !important;
+    outline-offset: -2px;
+}
+
+.relu-cal-months {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+}
+
+.relu-cal-cell-btn {
+    min-height: 2.55rem;
+    margin: 0;
+    padding: 0.35rem;
+    border: 1px solid var(--color-border, #283845);
+    background: var(--color-surface, #141a23);
+    color: var(--color-text, #f1f2ee);
+    font-family: var(--font-favorit-mono), monospace;
+    font-size: 0.73rem;
+    cursor: pointer;
+}
+
+.relu-cal-cell-btn:hover:not(:disabled):not(.is-selected) {
+    background: var(--color-surface-hover, #1e252d);
+    border-color: var(--color-accent, #6384ce);
+}
+
+.relu-cal-cell-btn.is-current:not(.is-selected) {
+    border-color: var(--color-accent, #6384ce);
+}
+
+.relu-cal-cell-btn.is-selected {
+    background: var(--color-text, #f1f2ee);
+    color: var(--color-bg, #0b0c11);
+    border-color: var(--color-text, #f1f2ee);
+}
+
+.relu-cal-cell-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* ── Time columns ──────────────────────────────────────────────── */
+.relu-timepicker .relu-trigger {
+    padding-left: 0.7rem;
+}
+
+.relu-timepicker .relu-trigger-affix {
+    flex-basis: 2rem;
+    margin-left: 0.35rem;
+}
+
+.relu-time-panel {
+    width: max-content;
+    min-width: 11.2rem;
+    padding: 0.5rem;
+}
+
+.relu-timepanel {
+    width: 100%;
+}
+
+.relu-time-head,
+.relu-time-cols {
+    display: grid;
+    grid-template-columns: 2.8rem 2.8rem 3.25rem;
+}
+
+.relu-timepanel.is-24h .relu-time-head,
+.relu-timepanel.is-24h .relu-time-cols {
+    grid-template-columns: 3rem 3rem;
+}
+
+.relu-time-head {
+    border-bottom: 1px solid var(--color-border, #283845);
+    background: var(--color-surface, #141a23);
+}
+
+.relu-time-head span {
+    padding: 0.32rem 0;
+    text-align: center;
+    font-family: var(--font-favorit-mono), monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #7e899c);
+}
+
+.relu-time-head span + span {
+    box-shadow: inset 1px 0 0 var(--color-border, #283845);
+}
+
+.relu-time-col {
+    display: flex;
+    flex-direction: column;
+    max-height: 11.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) var(--color-bg);
+}
+
+.relu-time-col + .relu-time-col {
+    box-shadow: inset 1px 0 0 var(--color-border, #283845);
+}
+
+.relu-time-item {
+    min-height: 1.9rem;
+    margin: 0;
+    padding: 0.38rem 0.4rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-text, #f1f2ee);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+}
+
+.relu-time-item:hover:not([data-selected="true"]) {
+    background: var(--color-surface, #141a23);
+}
+
+.relu-time-item[data-selected="true"] {
+    background: var(--color-text, #f1f2ee);
+    color: var(--color-bg, #0b0c11);
+    font-weight: 600;
+}
+
+/* ── Date + time combined panel ────────────────────────────────── */
+.relu-datetime-panel {
+    width: max-content;
+    padding: 0.65rem;
+}
+
+.relu-datetime-body {
+    display: flex;
+    align-items: flex-start;
+}
+
+.relu-datetime-body > .relu-calendar {
+    width: 16.4rem;
+    flex: 0 0 auto;
+}
+
+.relu-datetime-time {
+    margin-left: 0.65rem;
+    padding-left: 0.65rem;
+    border-left: 1px solid var(--color-border, #283845);
+}
+
+.relu-datetime-time .relu-time-col {
+    max-height: 12.5rem;
+}
+
+@media (max-width: 540px) {
+    .relu-datetime-panel {
+        width: min(21rem, calc(100vw - 1rem));
+        padding: 0.55rem;
+    }
+
+    .relu-datetime-body {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .relu-datetime-body > .relu-calendar {
+        width: min(100%, 17.2rem);
+    }
+
+    .relu-datetime-time {
+        width: 100%;
+        margin: 0.5rem 0 0;
+        padding: 0.5rem 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--color-border, #283845);
+        display: flex;
+        justify-content: center;
+    }
+
+    .relu-datetime-time .relu-time-col {
+        max-height: 8rem;
+    }
+}
+
+/* ── Shared footer & validation text ───────────────────────────── */
+.relu-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--color-border, #283845);
+}
+
+.relu-picker-text-btn {
+    min-height: 1.85rem;
+    margin: 0;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary, #b0b5ae);
+    font-family: var(--font-favorit-mono), ui-monospace, monospace;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.relu-picker-text-btn:hover:not(:disabled) {
+    color: var(--color-text, #f1f2ee);
+    background: var(--color-surface, #141a23);
+    border-color: var(--color-border, #283845);
+}
+
+.relu-picker-text-btn.is-primary {
+    background: var(--color-text, #f1f2ee);
+    color: var(--color-bg, #0b0c11);
+    border-color: var(--color-text, #f1f2ee);
+}
+
+.relu-picker-text-btn.is-primary:hover:not(:disabled) {
+    background: var(--color-surface-strong, #202a33);
+    color: var(--color-text, #f1f2ee);
+    border-color: var(--color-text-muted, #7e899c);
+}
+
+.relu-picker-text-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.relu-picker-error {
+    margin: 0.35rem 0 0;
+    color: var(--color-danger, #f18484);
+    font-family: var(--font-favorit-mono), monospace;
+    font-size: 0.72rem;
+    line-height: 1.4;
+}
+
+/* ── Free-text combobox ────────────────────────────────────────── */
+.relu-combobox-field {
+    display: flex;
+    align-items: stretch;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-border, #283845);
+    background: var(--color-surface, #141a23);
+}
+
+.relu-combobox.is-sm .relu-combobox-field {
+    min-height: 2.375rem;
+}
+
+.relu-combobox-field:focus-within,
+.relu-combobox.is-open .relu-combobox-field {
+    border-color: var(--color-accent, #6384ce);
+}
+
+.relu-picker .relu-combobox-field input,
+main .relu-combobox-field input,
+.relu-picker .relu-combobox-field input:focus,
+main .relu-combobox-field input:focus {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    background-color: transparent;
+    color: var(--color-text, #f1f2ee);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 0.84rem;
+    line-height: 1.35;
+    outline: none !important;
+    box-shadow: none;
+}
+
+.relu-combobox-field input::placeholder {
+    color: var(--color-text-muted, #7e899c);
+}
+
+.relu-combobox-field input:disabled {
+    cursor: not-allowed;
+}
+
+.relu-combobox-toggle {
+    flex: 0 0 2.2rem;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--color-border, #283845);
+    background: transparent;
+    color: var(--color-text-muted, #7e899c);
+    cursor: pointer;
+}
+
+.relu-combobox-toggle:hover:not(:disabled) {
+    background: var(--color-surface-hover, #1e252d);
+    color: var(--color-text, #f1f2ee);
+}
+
+.relu-combobox-toggle:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Keep FormRenderer's invalid field highlight on the visible trigger. */
+.question-list .answer-field[data-invalid="true"] > .relu-picker > .relu-trigger {
+    border-color: #fb8aa6;
+    background-color: #40182952;
+}
+
+@media (max-width: 639px) {
+    .relu-select-search input,
+    .relu-combobox-field input {
+        font-size: 1rem !important;
+    }
+}

@@ -1,30 +1,26 @@
 import React from "react";
 
 /**
- * Shared admin page header. Keeps every tab's title block, subtitle and
- * primary action aligned on one baseline with identical spacing.
+ * Shared admin page header. Editorial statement block: title, concise context,
+ * and aligned actions on a shared baseline separated by a single hairline.
  */
 export default function PageHeader({
     title,
     subtitle,
-    icon,
     actions,
 }: {
     title: string;
     subtitle?: string;
-    icon?: React.ReactNode;
+    icon?: React.ReactNode; // kept optional for backwards compatibility; icons intentionally not rendered
     actions?: React.ReactNode;
 }) {
     return (
-        <div className="workspace-heading flex flex-wrap items-end justify-between gap-4 mb-6 border-b border-white/10 pb-5 sm:mb-8">
+        <div className="workspace-heading admin-page-header">
             <div className="min-w-0">
-                <h1 className="text-2xl md:text-3xl tracking-tight font-bold flex items-center gap-3">
-                    {icon && <span aria-hidden="true" className="text-blue-400 shrink-0">{icon}</span>}
-                    <span className="min-w-0">{title}</span>
-                </h1>
-                {subtitle && <p className="text-gray-400 mt-1.5 text-sm md:text-base">{subtitle}</p>}
+                <h1>{title}</h1>
+                {subtitle && <p className="workspace-subtitle">{subtitle}</p>}
             </div>
-            {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+            {actions && <div className="admin-page-actions">{actions}</div>}
         </div>
     );
 }

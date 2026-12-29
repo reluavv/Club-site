@@ -15,6 +15,7 @@ import { Check, X, Shield, Trash2, User, Users, Tag, Pencil, Search, ChevronDown
 import { useToast } from "@/components/ui/Toast";
 import PageHeader from "@/components/ui/PageHeader";
 import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
+import Select from "@/components/ui/Select";
 
 export default function AdminUsersPage() {
     const ask = useActionDialog();
@@ -372,16 +373,13 @@ export default function AdminUsersPage() {
                             </div>
                             <div>
                                 <label htmlFor="create-role" className="block text-sm font-bold text-gray-400 mb-1">Role</label>
-                                <select
+                                <Select
                                     id="create-role"
-                                    className="w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 outline-none appearance-none cursor-pointer"
+                                    className="w-full"
                                     value={createForm.role}
-                                    onChange={e => setCreateForm({ ...createForm, role: e.target.value })}
-                                >
-                                    {assignableRoles.map(r => (
-                                        <option key={r.id} value={r.id}>{r.label}</option>
-                                    ))}
-                                </select>
+                                    options={assignableRoles.map(r => ({ value: r.id, label: r.label }))}
+                                    onChange={value => setCreateForm({ ...createForm, role: value })}
+                                />
                             </div>
 
                             <div className="flex gap-3 justify-end mt-6">
@@ -542,18 +540,16 @@ export default function AdminUsersPage() {
 
                                 {/* CTO Role Editor */}
                                 {profile?.role === 'CTO' && profile.uid !== admin.uid && (
-                                    <div className="relative group">
-                                        <select
-                                            className="bg-black/50 border border-white/20 rounded-lg px-2 py-1 text-sm focus:border-blue-500 outline-none appearance-none cursor-pointer pr-8"
-                                            value={admin.role}
-                                            onChange={(e) => handleRoleChange(admin, e.target.value)}
-                                        >
-                                            {assignableRoles.map(r => (
-                                                <option key={r.id} value={r.id}>{r.label}</option>
-                                            ))}
-                                        </select>
-                                        <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-xs">▼</div>
-                                    </div>
+                                    <Select
+                                        size="sm"
+                                        aria-label={`Role for ${admin.displayName || admin.email}`}
+                                        className="w-40 sm:w-48"
+                                        value={admin.role}
+                                        options={assignableRoles.map(r => ({ value: r.id, label: r.label }))}
+                                        onChange={value => {
+                                            if (value !== admin.role) handleRoleChange(admin, value);
+                                        }}
+                                    />
                                 )}
 
                                 {/* Nickname manage + only CTO can delete other admins */}
@@ -734,16 +730,18 @@ export default function AdminUsersPage() {
                         <div className="bg-[#111] border border-white/10 rounded-xl p-6 w-full max-w-md shadow-2xl">
                             <h2 id="replace-title" className="text-xl font-bold mb-4">Replace {replacing.role.label}?</h2>
                             {replacing.holders.length > 1 && (
-                                <label className="block mb-4 text-sm text-gray-400">
-                                    All {replacing.role.limit} {replacing.role.label} seats are taken. Who should step down?
-                                    <select
-                                        className="mt-2 w-full bg-black/40 border border-white/10 rounded-lg p-3 text-white focus:border-blue-500 outline-none"
+                                <div className="mb-4 text-sm text-gray-400">
+                                    <label htmlFor="replace-holder-id">
+                                        All {replacing.role.limit} {replacing.role.label} seats are taken. Who should step down?
+                                    </label>
+                                    <Select
+                                        id="replace-holder-id"
+                                        className="mt-2 w-full"
                                         value={replacing.replacedUid}
-                                        onChange={e => setReplacing({ ...replacing, replacedUid: e.target.value })}
-                                    >
-                                        {replacing.holders.map(h => <option key={h.uid} value={h.uid}>{nameOf(h)}</option>)}
-                                    </select>
-                                </label>
+                                        options={replacing.holders.map(h => ({ value: h.uid, label: nameOf(h) }))}
+                                        onChange={value => setReplacing({ ...replacing, replacedUid: value })}
+                                    />
+                                </div>
                             )}
                             <p className="text-gray-300">
                                 Do you want to replace the current {replacing.role.label}, <strong>{nameOf(current)}</strong>, with <strong>{nameOf(replacing.target)}</strong>?

@@ -23,6 +23,42 @@ function uploadThing() {
     return new UTApi({ token, logLevel: 'None' });
 }
 
+/*
+ * Upstream false positive in uploadthing 7.7.4 (latest 7.x):
+ * `server/index.js` `uploadWithoutProgress()` defines warning getters `url` and
+ * `appUrl`, and `uploadFile()` itself immediately reads `response.url` and
+ * `response.appUrl` when assembling its plain return object. Every uploadFiles()
+ * call therefore logs both v9 deprecation warnings even though callers only use
+ * `ufsUrl`. Filter ONLY those two exact strings while uploadFiles is in flight,
+ * reference-counted for concurrent uploads; every other warning passes through.
+ * Safe to remove once uploadthing ships a 7.x fix.
+ */
+const UT_SELF_DEPRECATION_MESSAGES = new Set([
+    '⚠️ [uploadthing][deprecated] `file.url` is deprecated and will be removed in uploadthing v9. Use `file.ufsUrl` instead.',
+    '⚠️ [uploadthing][deprecated] `file.appUrl` is deprecated and will be removed in uploadthing v9. Use `file.ufsUrl` instead.',
+]);
+let activeUtUploads = 0;
+let originalConsoleWarn: typeof console.warn | null = null;
+
+async function uploadWithoutSelfWarnings<T>(run: () => Promise<T>): Promise<T> {
+    if (activeUtUploads++ === 0) {
+        originalConsoleWarn = console.warn;
+        console.warn = (...args: unknown[]) => {
+            if (typeof args[0] === 'string' && UT_SELF_DEPRECATION_MESSAGES.has(args[0])) return;
+            originalConsoleWarn!(...args as Parameters<typeof console.warn>);
+        };
+    }
+    try {
+        return await run();
+    } finally {
+        activeUtUploads--;
+        if (activeUtUploads === 0 && originalConsoleWarn) {
+            console.warn = originalConsoleWarn;
+            originalConsoleWarn = null;
+        }
+    }
+}
+
 /** Visibility is decided by the calling server workflow, not by the upload request.
  * In particular, uploading or attaching to an editable document is not publication. */
 export async function storeImage(input: { visibility: 'restricted' | 'public'; key: string; bytes: Buffer; contentType: string; timing?: Record<string, number> }): Promise<StoredImage> {
@@ -35,7 +71,7 @@ export async function storeImage(input: { visibility: 'restricted' | 'public'; k
         if (!managedImageKey(key) || restrictedImageKey(key)) throw new Error('Invalid public image key');
         const file = new UTFile([new Uint8Array(bytes)], key.split('/').at(-1)!, { type: contentType });
         const storageStarted = performance.now();
-        const result = await uploadThing().uploadFiles(file, { acl: 'public-read' });
+        const result = await uploadWithoutSelfWarnings(() => uploadThing().uploadFiles(file, { acl: 'public-read' }));
         recordDuration('storage', storageStarted);
         if (result.error || !result.data?.key) throw new Error('Public image upload failed');
         const fileKey = result.data.key;

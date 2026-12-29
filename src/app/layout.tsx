@@ -7,6 +7,7 @@ import "./experience.css";
 import "./showcase.css";
 import "./feedback.css";
 import "./sky.css";
+import "./pickers.css";
 import Motion from "@/components/ui/Motion";
 import { APP_METADATA } from "@/lib/constants";
 import Providers from "./providers";

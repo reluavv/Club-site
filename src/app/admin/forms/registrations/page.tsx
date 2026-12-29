@@ -12,6 +12,7 @@ import { useActionDialog } from "@/components/ui/ActionDialog";
 import { useEffect, useMemo, useState } from "react";
 import Link, {useAccess} from "@/components/admin/Workspace";
 import PageHeader from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import {
     subscribeToForms,
@@ -24,7 +25,7 @@ import { parseAttachment, formatAnswerValue, resolveFieldLabel } from "@/lib/for
 import { EXPORT_FORMATS } from "@/lib/formFormats";
 import type { Form, FormSubmission } from "@/types/forms";
 import {
-    ClipboardList, ChevronDown, Download, ExternalLink, FileText,
+    ClipboardList, ChevronDown, Download, ExternalLink,
     RefreshCw, Search, Users,
 } from "lucide-react";
 
@@ -168,22 +169,17 @@ export default function FormRegistrationsPage() {
             <div className="flex min-w-0 flex-col lg:flex-row gap-3">
                 <div className="relative min-w-0 sm:w-80 shrink-0">
                     <label htmlFor="form-picker" className="sr-only">Choose a form</label>
-                    <div className="flex items-center rounded-xl border border-white/10 bg-white/5 focus-within:border-blue-500/60">
-                        <FileText size={16} className="ml-3 text-gray-400 shrink-0" aria-hidden="true" />
-                        <select
+                    <div className="w-full">
+                        <Select
                             id="form-picker"
+                            className="w-full"
                             value={formId ?? ""}
-                            onChange={e => {setFormId(e.target.value || null);setPageSize(PAGE_SIZE);}}
-                            className="min-w-0 w-full truncate bg-transparent px-3 py-2.5 text-sm text-white focus:outline-none appearance-none pr-8"
-                        >
-                            <option value="" disabled className="bg-gray-900">{formsLoading ? "Loading forms…" : "Select a form"}</option>
-                            {forms.map(f => (
-                                <option key={f.id} value={f.id} className="bg-gray-900">
-                                    {f.title || "Untitled form"} ({f.submissionCount})
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDown size={15} className="mr-3 text-gray-400 shrink-0 pointer-events-none" aria-hidden="true" />
+                            options={[
+                                { value: "", label: formsLoading ? "Loading forms…" : "Select a form", disabled: true },
+                                ...forms.map(f => ({ value: f.id, label: `${f.title || "Untitled form"} (${f.submissionCount})` })),
+                            ]}
+                            onChange={value => { setFormId(value || null); setPageSize(PAGE_SIZE); }}
+                        />
                     </div>
                 </div>
 
@@ -244,9 +240,7 @@ export default function FormRegistrationsPage() {
             </div>
 
             <div className="flex flex-wrap gap-3 items-center text-sm text-white">
-                <select aria-label="Review status" className="rounded-lg bg-gray-900 p-3" value={review} onChange={e=>setReview(e.target.value)}>
-                    {["all","pending","approved","rejected"].map(v=><option key={v} value={v}>{v}</option>)}
-                </select>
+                <Select aria-label="Review status" className="w-full sm:w-44" value={review} onChange={value => setReview(value)} options={["all","pending","approved","rejected"].map(v => ({ value: v, label: v === "all" ? "All reviews" : v[0].toUpperCase() + v.slice(1) }))} />
                 <span>{form?.submissionCount ?? 0} total · {submissions.length} loaded · {submissions.filter(s=>s.reviewStatus==="approved").length} approved · {submissions.filter(s=>s.reviewStatus==="rejected").length} rejected in view</span>
                 {submissions.length>=pageSize && <button className="underline" onClick={()=>setPageSize(n=>n+PAGE_SIZE)}>Load more</button>}
                 {selection.length>0 && <><span>{selection.length} selected</span>{["approved","rejected","pending"].map(v=><button key={v} disabled={busy||selection.length>100} className="rounded-lg bg-blue-700 p-2" onClick={()=>decide(v)}>Mark {v}</button>)}</>}

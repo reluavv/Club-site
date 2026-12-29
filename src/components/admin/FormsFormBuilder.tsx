@@ -16,6 +16,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type {FormSettings} from "@/types/forms";
 import { useRouter } from "next/navigation";
 import FormRenderer, { type RendererValues } from "@/components/forms/FormRenderer";
+import Select from "@/components/ui/Select";
+import DatePicker from "@/components/ui/DatePicker";
+import DateTimePicker from "@/components/ui/DateTimePicker";
+import TimePicker from "@/components/ui/TimePicker";
 import { emptyField, normalizeFormPayload, validateSubmission, FORM_FIELD_META } from "@/lib/forms";
 import type { Form, FormField as FormFormField, FormFieldType, FormStatus } from "@/types/forms";
 import { saveForm, ApiError } from "@/services/forms";
@@ -257,18 +261,16 @@ export default function FormBuilder({ initial }: { initial: { id: string | null;
                         <div className="space-y-4">
                             <div>
                                 <label htmlFor="fb-event" className="block text-sm font-semibold text-gray-200 mb-1.5">Event</label>
-                                <select
+                                <Select
                                     id="fb-event"
                                     value={draft.eventId}
-                                    onChange={e => update({ eventId: e.target.value })}
+                                    onChange={value => update({ eventId: value })}
                                     disabled={!eventsLoaded || events.length === 0}
-                                    className={`w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/60 ${!eventsLoaded || events.length === 0 ? "opacity-60 cursor-not-allowed" : ""}`}
-                                >
-                                    <option value="" className="bg-gray-900">Standalone — no event</option>
-                                    {events.map(e => (
-                                        <option key={e.id} value={e.id} className="bg-gray-900">{e.title}</option>
-                                    ))}
-                                </select>
+                                    options={[
+                                        { value: "", label: "Standalone — no event" },
+                                        ...events.map(e => ({ value: e.id, label: e.title })),
+                                    ]}
+                                />
                                 {!eventsLoaded && (
                                     <p className="text-xs text-gray-500 mt-1">Loading events…</p>
                                 )}
@@ -304,38 +306,35 @@ export default function FormBuilder({ initial }: { initial: { id: string | null;
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label htmlFor="fb-opens" className="block text-sm font-semibold text-gray-200 mb-1.5">Opens at <span className="text-gray-500 font-normal">(optional)</span></label>
-                                    <input
+                                    <DateTimePicker
                                         id="fb-opens"
-                                        type="datetime-local"
                                         value={isoToLocalInput(draft.opensAt)}
-                                        onChange={e => update({ opensAt: localInputToIso(e.target.value) })}
-                                        className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/60"
+                                        onChange={value => update({ opensAt: localInputToIso(value) })}
                                     />
                                 </div>
                                 <div>
                                     <label htmlFor="fb-closes" className="block text-sm font-semibold text-gray-200 mb-1.5">Deadline <span className="text-gray-500 font-normal">(optional)</span></label>
-                                    <input
+                                    <DateTimePicker
                                         id="fb-closes"
-                                        type="datetime-local"
                                         value={isoToLocalInput(draft.closesAt)}
-                                        onChange={e => update({ closesAt: localInputToIso(e.target.value) })}
-                                        className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/60"
+                                        min={draft.opensAt ? isoToLocalInput(draft.opensAt) : undefined}
+                                        onChange={value => update({ closesAt: localInputToIso(value) })}
                                     />
                                 </div>
                             </div>
                             {id && (
                                 <div className="max-w-56">
                                     <label htmlFor="fb-status" className="block text-sm font-semibold text-gray-200 mb-1.5">Status</label>
-                                    <select
+                                    <Select
                                         id="fb-status"
                                         value={draft.status}
-                                        onChange={e => update({ status: e.target.value as FormStatus })}
-                                        className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500/60"
-                                    >
-                                        <option value="draft" className="bg-gray-900">Draft — hidden from members</option>
-                                        <option value="published" className="bg-gray-900">Published — open to members</option>
-                                        <option value="closed" className="bg-gray-900">Closed — visible, no submissions</option>
-                                    </select>
+                                        onChange={value => update({ status: value as FormStatus })}
+                                        options={[
+                                            { value: "draft", label: "Draft — hidden from members" },
+                                            { value: "published", label: "Published — open to members" },
+                                            { value: "closed", label: "Closed — visible, no submissions" },
+                                        ]}
+                                    />
                                 </div>
                             )}
                             <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-gray-400">
@@ -349,11 +348,18 @@ export default function FormBuilder({ initial }: { initial: { id: string | null;
 
                                             <section className="space-y-4 rounded-2xl border border-white/10 bg-black/30 p-5 text-sm text-gray-200">
                             <h2 className="font-bold uppercase tracking-wide">Response settings</h2>
-                            <label className="block">Form purpose
-                                <select className={control} value={draft.kind} onChange={e=>update({kind:e.target.value as FormSettings["kind"],allowMultiple:false})}>
-                                    <option value="standard">General</option><option value="attendance">Attendance · one timestamped response per account</option>
-                                </select>
-                            </label>
+                            <div className="block">
+                                <label htmlFor="fb-kind" className="mb-1 block">Form purpose</label>
+                                <Select
+                                    id="fb-kind"
+                                    value={draft.kind}
+                                    options={[
+                                        { value: "standard", label: "General" },
+                                        { value: "attendance", label: "Attendance · one timestamped response per account" },
+                                    ]}
+                                    onChange={value => update({ kind: value as FormSettings["kind"], allowMultiple: false })}
+                                />
+                            </div>
                             <label className="block">Submission limit (blank for unlimited)<input className={control} type="number" min={1} value={draft.submissionLimit ?? ""} onChange={e=>update({submissionLimit:e.target.value ? Number(e.target.value) : null})}/></label>
                             <label className="block"><input type="checkbox" checked={draft.allowMultiple} disabled={draft.kind==="attendance"} onChange={e=>update({allowMultiple:e.target.checked})}/> Allow multiple submissions (also permits guests unless restricted)</label>
                             <label className="block"><input type="checkbox" checked={draft.allowEditing} onChange={e=>update({allowEditing:e.target.checked})}/> Let signed-in respondents edit while open</label>
@@ -470,6 +476,14 @@ function FieldCard({
     const Icon = TYPE_ICON[field.type];
     const meta = FORM_FIELD_META[field.type];
     const shell = "w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-blue-500/60";
+    const conditionFieldId = field.condition?.fieldId ?? "";
+    const conditionSource = conditionFieldId ? previous.find(f => f.id === conditionFieldId) : undefined;
+    const conditionOptions = conditionSource?.options?.filter(Boolean) ?? [];
+    const isConditionBoolean = Boolean(conditionSource && (conditionSource.type === "checkbox" || conditionSource.type === "terms"));
+    const setConditionEquals = (equals: string) => {
+        if (!field.condition) return;
+        onPatch({ condition: { fieldId: field.condition.fieldId, equals } });
+    };
 
     return (
         <li
@@ -584,15 +598,75 @@ function FieldCard({
                         </div>
                     )}
 
-                    <label className="block text-sm text-gray-300">Show only when
-                        <select className={`${shell} bg-gray-900`} value={field.condition?.fieldId ?? ""} onChange={e=>onPatch({condition:e.target.value ? {fieldId:e.target.value,equals:""} : undefined})}>
-                            <option value="">Always visible</option>
-                            {previous.filter(f=>!["section","file"].includes(f.type)).map(f=><option className="bg-gray-900" key={f.id} value={f.id}>{f.label}</option>)}
-                        </select>
-                    </label>
-                    {field.condition && <label className="block text-sm text-gray-300">Answer equals (or contains option; use true/false for checkboxes)
-                        <input className={shell} value={field.condition.equals} onChange={e=>onPatch({condition:{fieldId:field.condition!.fieldId,equals:e.target.value}})}/>
-                    </label>}
+                    <div className="block text-sm text-gray-300">
+                        <label htmlFor={`fc-${field.id}`} className="mb-1 block">Show only when</label>
+                        <Select
+                            id={`fc-${field.id}`}
+                            value={field.condition?.fieldId ?? ""}
+                            onChange={value => onPatch({ condition: value ? { fieldId: value, equals: "" } : undefined })}
+                            options={[
+                                { value: "", label: "Always visible" },
+                                ...previous
+                                    .filter(f => !["section", "file"].includes(f.type))
+                                    .map(f => ({ value: f.id, label: f.label || "Untitled field" })),
+                            ]}
+                        />
+                    </div>
+                    {field.condition && (
+                        <div className="block text-sm text-gray-300">
+                            <label htmlFor={`fce-${field.id}`} className="mb-1 block">Answer equals</label>
+                            {conditionOptions.length > 0 ? (
+                                <Select
+                                    id={`fce-${field.id}`}
+                                    value={field.condition.equals}
+                                    onChange={setConditionEquals}
+                                    options={[
+                                        { value: "", label: "Select a value…" },
+                                        ...conditionOptions.map(o => ({ value: o, label: o })),
+                                    ]}
+                                />
+                            ) : isConditionBoolean ? (
+                                <Select
+                                    id={`fce-${field.id}`}
+                                    value={field.condition.equals}
+                                    onChange={setConditionEquals}
+                                    options={[
+                                        { value: "", label: "Select state…" },
+                                        { value: "true", label: "True (checked)" },
+                                        { value: "false", label: "False (unchecked)" },
+                                    ]}
+                                />
+                            ) : conditionSource?.type === "date" ? (
+                                <DatePicker
+                                    id={`fce-${field.id}`}
+                                    value={field.condition.equals}
+                                    onChange={setConditionEquals}
+                                    placeholder="Select date"
+                                />
+                            ) : conditionSource?.type === "time" ? (
+                                <TimePicker
+                                    id={`fce-${field.id}`}
+                                    value={field.condition.equals}
+                                    onChange={setConditionEquals}
+                                    placeholder="Select time"
+                                />
+                            ) : (
+                                <input
+                                    id={`fce-${field.id}`}
+                                    className={shell}
+                                    value={field.condition.equals}
+                                    onChange={e => setConditionEquals(e.target.value)}
+                                />
+                            )}
+                            {conditionFieldId && !conditionSource ? (
+                                <span className="mt-1 block text-[11px] text-amber-300">Choose a question that appears before this field.</span>
+                            ) : conditionOptions.length > 0 ? (
+                                <span className="mt-1 block text-[11px] text-gray-500">Pick one of that question&apos;s options.</span>
+                            ) : isConditionBoolean ? (
+                                <span className="mt-1 block text-[11px] text-gray-500">Matches whether the checkbox is ticked.</span>
+                            ) : null}
+                        </div>
+                    )}
                     {meta.hasDefault && (
                         <DefaultValueEditor field={field} onPatch={onPatch} />
                     )}
@@ -677,15 +751,15 @@ function DefaultValueEditor({ field, onPatch }: { field: FormFormField; onPatch:
         return (
             <div>
                 <label htmlFor={`fd-${field.id}`} className="block text-xs font-semibold text-gray-300 mb-1">Default option (optional)</label>
-                <select
+                <Select
                     id={`fd-${field.id}`}
                     value={typeof dv === "string" ? dv : ""}
-                    onChange={e => setDefault(e.target.value || null)}
-                    className="w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500/60"
-                >
-                    <option value="" className="bg-gray-900">None</option>
-                    {field.options?.map(o => <option key={o} value={o} className="bg-gray-900">{o}</option>)}
-                </select>
+                    onChange={value => setDefault(value || null)}
+                    options={[
+                        { value: "", label: "None" },
+                        ...(field.options?.filter(Boolean).map(o => ({ value: o, label: o })) ?? []),
+                    ]}
+                />
             </div>
         );
     }
@@ -729,28 +803,14 @@ function DefaultValueEditor({ field, onPatch }: { field: FormFormField; onPatch:
     }
     if (field.type === "date") {
         return (
-            <div className="max-w-56 relative cursor-pointer" onClick={e => {
-                e.currentTarget.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-            }}>
+            <div className="max-w-56">
                 <label htmlFor={`fd-${field.id}`} className="block text-xs font-semibold text-gray-300 mb-1">Default value (optional)</label>
-                <input
+                <DatePicker
                     id={`fd-${field.id}`}
-                    type="date"
                     value={typeof dv === "string" && dv ? dv : ""}
-                    onChange={e => setDefault(e.target.value || null)}
-                    className={`${shell} pl-9`}
+                    onChange={value => setDefault(value || null)}
+                    placeholder="Select date"
                 />
-                <button
-                    type="button"
-                    onClick={e => {
-                        e.stopPropagation();
-                        e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type="date"]')?.showPicker();
-                    }}
-                    aria-label="Open date picker"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white transition-colors"
-                >
-                    <CalendarDays size={16} aria-hidden="true" />
-                </button>
             </div>
         );
     }

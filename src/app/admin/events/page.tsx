@@ -9,6 +9,7 @@ import { getEventRegistrationCounts, Event, createEvent, deleteEvent, manageEven
 import { EVENT_LABELS, eventTypeOf } from '@/lib/eventTypes';
 import { Plus, Edit2, Trash2, Copy, RefreshCw, Users, Calendar, Search, AlertCircle } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
 import { useRouter } from "next/navigation";
 
 import { useToast } from "@/components/ui/Toast";
@@ -180,25 +181,25 @@ export default function EventsAdmin() {
                             onChange={e => setSearchInput(e.target.value)}
                         />
                     </div>
-                    <select
+                    <Select
                         aria-label="Filter by event status"
-                        className="bg-black/40 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white sm:w-44"
+                        className="w-full sm:w-44"
                         value={statusFilter}
-                        onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-                    >
-                        {STATUS_FILTERS.map(s => <option key={s} value={s}>{s === "all" ? "All statuses" : s[0].toUpperCase() + s.slice(1)}</option>)}
-                    </select>
-                    <select
+                        onChange={value => setStatusFilter(value as typeof statusFilter)}
+                        options={STATUS_FILTERS.map(s => ({ value: s, label: s === "all" ? "All statuses" : s[0].toUpperCase() + s.slice(1) }))}
+                    />
+                    <Select
                         aria-label="Filter by registration status"
-                        className="bg-black/40 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white sm:w-56"
+                        className="w-full sm:w-56"
                         value={regFilter}
-                        onChange={e => setRegFilter(e.target.value as typeof regFilter)}
-                    >
-                        <option value="all">Any registration state</option>
-                        <option value="open">Registration open</option>
-                        <option value="closed">Registration closed</option>
-                        <option value="upcoming">Registration not started</option>
-                    </select>
+                        onChange={value => setRegFilter(value as typeof regFilter)}
+                        options={[
+                            { value: "all", label: "Any registration state" },
+                            { value: "open", label: "Registration open" },
+                            { value: "closed", label: "Registration closed" },
+                            { value: "upcoming", label: "Registration not started" },
+                        ]}
+                    />
                 </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-xl overflow-x-auto backdrop-blur-sm">

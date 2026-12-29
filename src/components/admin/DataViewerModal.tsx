@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X, Loader2, Star, ChevronDown, Search } from "lucide-react";
+import { X, Loader2, Star, Search } from "lucide-react";
 import { getEvents, getEventRegistrations, getEventFeedbacks } from "@/lib/api";
+import Select from "@/components/ui/Select";
 import { Event, EventRegistration, Feedback } from "@/types";
 
 type ModalType = "registrations" | "attendance" | "feedbacks";
@@ -169,23 +170,18 @@ export default function DataViewerModal({ type, onClose }: DataViewerModalProps)
                         <p className="text-gray-500">No events found.</p>
                     ) : (
                         <div className="flex gap-3 items-center">
-                            <div className="relative flex-grow max-w-md">
-                                <select
+                            <div className="flex-grow max-w-md">
+                                <Select
+                                    aria-label="Select an event"
+                                    className="w-full"
+                                    placeholder="Select an event..."
                                     value={selectedEvent?.id || ""}
-                                    onChange={(e) => {
-                                        const ev = events.find(ev => ev.id === e.target.value);
+                                    options={events.map(ev => ({ value: ev.id, label: `${ev.title} (${ev.date}) — ${ev.status.toUpperCase()}` }))}
+                                    onChange={value => {
+                                        const ev = events.find(ev => ev.id === value);
                                         if (ev) handleSelectEvent(ev);
                                     }}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg p-3 pr-10 text-white appearance-none focus:border-blue-500 outline-none cursor-pointer"
-                                >
-                                    <option value="" disabled>Select an event...</option>
-                                    {events.map(ev => (
-                                        <option key={ev.id} value={ev.id} className="bg-[#1a1a1a] text-white">
-                                            {ev.title} ({ev.date}) — {ev.status.toUpperCase()}
-                                        </option>
-                                    ))}
-                                </select>
-                                <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+                                />
                             </div>
 
                             {selectedEvent && (

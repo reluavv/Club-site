@@ -12,6 +12,7 @@ import RoleHistoryEditor, {
     RoleHistoryRow, defaultRoleHistoryRow, roleHistoryToRows, rowsToRoleHistory,
 } from "@/components/admin/RoleHistoryEditor";
 import PageHeader from "@/components/ui/PageHeader";
+import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import {
     History, Loader2, Save, UserRound, Linkedin, Github, Instagram, ArrowLeft,
@@ -211,20 +212,24 @@ export default function ExCoreSettingsPage() {
                             />
                         </label>
 
-                        <label className="block">
-                            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Member category</span>
-                            <select
+                        <div className="block">
+                            <label htmlFor="excore-self-member-type">
+                                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Member category</span>
+                            </label>
+                            <Select
+                                id="excore-self-member-type"
+                                className="mt-1.5 w-full"
                                 value={memberType}
-                                onChange={e => setMemberType(e.target.value as "core" | "activator")}
-                                className="mt-1.5 w-full bg-black/60 border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-                            >
-                                <option value="core">Core member</option>
-                                <option value="activator">Activator</option>
-                            </select>
+                                options={[
+                                    { value: "core", label: "Core member" },
+                                    { value: "activator", label: "Activator" },
+                                ]}
+                                onChange={value => setMemberType(value as "core" | "activator")}
+                            />
                             <span className="text-[11px] text-gray-500 mt-1 block">
                                 Core members appear as full profile cards; Activators as the compact list.
                             </span>
-                        </label>
+                        </div>
                     </div>
 
                     <RoleHistoryEditor
