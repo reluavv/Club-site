@@ -74,7 +74,7 @@ export default async function Home() {
     }
     const coreTeam: HomeTeamMember[] = sortMembersByRole(team, roles)
         .filter((u) => u.role !== DEFAULT_ROLE_ID && u.role !== 'pending')
-        .slice(0, 5)
+        .slice(0, 10)
         .map((u) => ({
             name: u.displayName || 'Member',
             role: roleLabel(roles, u.role),
