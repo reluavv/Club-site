@@ -15,7 +15,7 @@ function projection(tx: Transaction, ref: DocumentReference, domain: string, sta
     tx.set(auctionRef(ref, domain), state);
     const round = state.round;
     tx.set(ref.collection('auctionLive').doc(domain), {
-        ...state, round: round ? { ...round, bids: round.bids.map(({ alias, amount, seq }) => ({ alias, amount, seq })) } : null,
+        ...state, round: round ? { ...round, bids: round.bids.map(({ alias, hackopolyTeamId, amount, seq }) => ({ alias, hackopolyTeamId: hackopolyTeamId ?? null, amount, seq })) } : null,
     });
 }
 const base = { editionId: id, domainId: id, requestId };
@@ -133,7 +133,7 @@ export async function auctionGet(request: Request) {
             const prefs = (await tx.get(ref.collection('auctionPreferences').doc(teamId))).get('rankings') ?? null;
             const statements = (await tx.get(ref.collection('statements').where('domainId', '==', team.domainId).limit(5))).docs;
             return { editionId: selected, domainId: team.domainId, teamId, serverReceivedAt, serverNow: Date.now(), leader, wallet: edition.stage === 'setup' ? 100 : team.wallet,
-                label: team.label, assignment: team.auction ?? null, preferences: prefs,
+                label: team.label, hackopolyTeamId: team.hackopolyTeamId ?? null, assignment: team.auction ?? null, preferences: prefs,
                 statements: edition.stage === 'setup' ? [] : statements.filter(row => row.get('published') && !row.get('archived')).map(row => ({ id: row.id, code: row.get('code'), title: row.get('title'), summary: row.get('summary'), body: row.get('body') })) };
         }, { readOnly: true });
     });
@@ -203,7 +203,7 @@ export async function auctionPost(request: Request) {
             need(data.expectedHighest === highest, 'STALE_BID', 'The highest bid changed. Choose an increment at the updated price.');
             need(data.opening ? data.amount === BASE_BID && canClaimOpeningSlot(round, round.bids.some(row => row.teamId === teamId)) : validBidIncrement(highest, data.amount), 'INVALID_INCREMENT', 'Take an available 10-point opening slot or bid 1–5 points above the highest bid.');
             need(data.amount <= team.wallet, 'INSUFFICIENT_POINTS', 'Your team does not have enough points for that bid.');
-            const bid = { teamId, alias: team.label, amount: data.amount, seq: state.sequence + 1 };
+            const bid = { teamId, alias: team.label, ...(team.hackopolyTeamId ? { hackopolyTeamId: team.hackopolyTeamId } : {}), amount: data.amount, seq: state.sequence + 1 };
             const next = acceptBid(round, bid, team.wallet, now, data.opening);
             need(next, 'WINDOW_CLOSED', 'This round is not accepting bids.');
             projection(tx, ref, data.domainId, { ...state, sequence: bid.seq, revision: state.revision + 1, round: next });

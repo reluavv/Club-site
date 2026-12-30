@@ -1,3 +1,4 @@
+import { registrationRoster, registrationStatus, rosterIssues, registrationConflicts } from '../src/lib/hackopoly/adminPresentation.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bannerState, capacityState, nextStage, participantKind, price, rank, scoreResult, windowState } from '../src/lib/hackopoly/logic.ts';
@@ -58,4 +59,38 @@ test('homepage announcement follows edition visibility, window, stage, and autho
         assert.equal(bannerState({ ...edition, ...change }, event, 1100, []), null);
     assert.equal(bannerState(edition, null, 1100), null);
     assert.equal(bannerState(edition, { ...event, publication: 'draft' }, 1100), null);
+});
+
+test('admin roster combines all registered members with batched profile contacts and preserves snapshots', () => {
+    const data = { userId: 'captain', participantIds: ['captain', 'member', 'extra'], userDetails: { name: 'Original captain', rollNo: 'C01' },
+        teamMembers: [{ userId: 'member', name: 'Original member', rollNo: 'M02' }] };
+    const profiles = new Map([['captain', { displayName: 'Changed name', email: 'captain@example.test', rollNo: 'changed' }],
+        ['member', { email: 'member@example.test', class: 'CSE' }], ['extra', { displayName: 'Extra member' }]]);
+    const { members, memberCount, inconsistent } = registrationRoster(data, profiles);
+    assert.equal(memberCount, 3);
+    assert.equal(inconsistent, false);
+    assert.deepEqual(members.map(m => [m.name, m.email, m.rollNo, m.captain]), [
+        ['Original captain', 'captain@example.test', 'C01', true], ['Original member', 'member@example.test', 'M02', false], ['Extra member', null, null, false],
+    ]);
+});
+
+test('admin roster tolerates historical snapshots and flags incomplete or conflicting records', () => {
+    const legacy = registrationRoster({ userDetails: { name: 'Historical captain' }, teamMembers: [{ name: 'Historical member' }] });
+    assert.equal(legacy.memberCount, 2);
+    assert.equal(legacy.members[0].captain, true);
+    assert.deepEqual(rosterIssues(legacy.memberCount, 3, 4, false, legacy.inconsistent), ['Incomplete roster: needs 1 more member', 'Captain not linked to an account']);
+    const mismatch = registrationRoster({ userId: 'captain', participantIds: ['captain', 'captain'], teamMembers: [{ userId: 'former' }] });
+    assert.ok(mismatch.inconsistent);
+    assert.ok(rosterIssues(5, 1, 4, true, false).includes('Roster exceeds the 4-member limit'));
+    const conflicts = registrationConflicts([
+        { id: 'first', name: 'Example', status: 'registered', members: mismatch.members },
+        { id: 'second', name: ' example ', status: 'waitlisted', members: mismatch.members },
+        { id: 'third', name: 'Example', status: 'cancelled', members: mismatch.members },
+    ]);
+    assert.equal(conflicts.get('first').size, 2);
+    assert.equal(conflicts.has('third'), false);
+    assert.equal(registrationStatus('registered', 'pending'), 'Pending review');
+    assert.equal(registrationStatus('registered', null), 'Registered');
+    assert.equal(registrationStatus('registered', 'approved'), 'Approved');
+    assert.equal(registrationStatus('waitlisted', 'pending'), 'Waitlisted');
 });

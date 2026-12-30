@@ -12,13 +12,14 @@ import { useActionDialog } from '@/components/ui/ActionDialog';
 import { useToast } from '@/components/ui/Toast';
 import Markdown from '@/components/ui/Markdown';
 import { auctionProgress, BASE_BID, BID_INCREMENTS, IDLE_MS, OPENING_BID_BASE, bidBase, canClaimOpeningSlot, multiplier, type Auction } from '@/lib/hackopoly/auctionLogic';
+import { teamLabel, type TeamOption } from '@/lib/hackopoly/adminPresentation';
 import { ParticipantSkeleton, HackLink } from './Editorial';
 
-type Setup = { editionId: string; domainId: string; teamId: string; serverNow: number; label: string; leader: boolean; wallet: number; preferences: string[] | null;
+type Setup = { editionId: string; domainId: string; teamId: string; serverNow: number; label: string; hackopolyTeamId: string | null; leader: boolean; wallet: number; preferences: string[] | null;
     assignment: { statementId: string; title: string; paid: number; multiplier: number; method: string } | null;
     statements: { id: string; code: string; title: string; summary: string; body: string }[] };
-type Live = Omit<Auction, 'round'> & { round: (Omit<NonNullable<Auction['round']>, 'bids'> & { bids: { alias: string; amount: number; seq: number }[] }) | null };
-type Props = { code: string; admin?: { editionId: string; domainId: string }; presentation?: boolean };
+type Live = Omit<Auction, 'round'> & { round: (Omit<NonNullable<Auction['round']>, 'bids'> & { bids: { alias: string; hackopolyTeamId: string | null; amount: number; seq: number }[] }) | null };
+type Props = { code: string; admin?: { editionId: string; domainId: string }; presentation?: boolean; teams?: TeamOption[]; onProgress?: (domain: string, status: string) => void };
 function RoundClock({ deadline, offset, paused }: { deadline: number | null; offset: number; paused: boolean }) {
     const read = () => deadline ? Math.max(0, deadline - Date.now() - offset) : 0;
     const [remaining, setRemaining] = useState(read);
@@ -32,7 +33,7 @@ function RoundClock({ deadline, offset, paused }: { deadline: number | null; off
     return <div><div className="hk-auction-clock" aria-label={deadline ? 'Time remaining' : paused ? 'Paused' : 'No active countdown'}>{deadline ? (remaining / 1000).toFixed(1) : paused ? 'Ⅱ' : '—'}</div>{deadline && <span className="hk-muted">seconds left</span>}</div>;
 }
 
-export default function AuctionRoom({ code, admin, presentation = false }: Props) {
+export default function AuctionRoom({ code, admin, presentation = false, teams = [], onProgress }: Props) {
     const [setup, setSetup] = useState<Setup | null>(null);
     const [live, setLive] = useState<Live | null>(null);
     const [connected, setConnected] = useState(false);
@@ -42,6 +43,7 @@ export default function AuctionRoom({ code, admin, presentation = false }: Props
     const [lastAccepted, setLastAccepted] = useState<{ roundId: string; amount: number } | null>(null);
     const [expiredDeadline, setExpiredDeadline] = useState<number | null>(null);
     const [offset, setOffset] = useState(0);
+    const [withdrawn, setWithdrawn] = useState<string[]>([]);
     const [retry, setRetry] = useState<Record<string, unknown> | null>(null);
     const pending = useRef(false);
 
@@ -124,6 +126,7 @@ export default function AuctionRoom({ code, admin, presentation = false }: Props
     const currentMultiplier = setup?.assignment?.multiplier ?? (own ? multiplier(own.amount) : null);
     const controlsLocked = busy || !connected || Boolean(retry);
     const status = live?.complete ? 'Complete' : round?.settled ? 'Settled' : round?.pausedMs != null ? 'Paused' : deadline ? remaining ? 'Bidding live' : 'Finalising' : round ? 'Preparation' : 'Awaiting opening';
+    useEffect(() => { if (admin && domainId && connected) onProgress?.(domainId, live ? status : 'Not started'); }, [admin, connected, domainId, live, onProgress, status]);
     async function action(action: string, extra: Record<string, unknown> = {}) {
         if (!connected || retry) return;
         let reason: string | undefined;
@@ -132,7 +135,12 @@ export default function AuctionRoom({ code, admin, presentation = false }: Props
             if (!answer) return;
             reason = answer;
         }
-        await send({ action, revision: live?.revision ?? 0, requestId: crypto.randomUUID(), ...(reason ? { reason } : {}), ...extra });
+        const saved = await send({ action, revision: live?.revision ?? 0, requestId: crypto.randomUUID(), ...(reason ? { reason } : {}), ...extra });
+        if (saved && action === 'withdraw' && typeof extra.teamId === 'string') {
+            const teamId = extra.teamId;
+            setWithdrawn(current => [...current, teamId]);
+            toast.success('Team withdrawn from this domain.');
+        }
     }
     const preparePrefs = setup?.leader && live && !live.complete && live.pass === 1 && (!round || !round.settled && round.deadline === null && round.pausedMs === null && live.sequence === 0) && !presentation;
     const place = (amount: number, opening = false) => {
@@ -143,8 +151,10 @@ export default function AuctionRoom({ code, admin, presentation = false }: Props
         <header className={admin ? 'hk-masthead' : 'hk-page-heading'}><div>{!admin && <Link className="hk-back" href={`/hackopoly/editions/${code}/dashboard`}>← Team dashboard</Link>}<h1 className="hk-title">Live auction</h1></div>{admin && <span className="hk-emblem" aria-hidden><Gavel /></span>}</header>
         {signedIn === false && !admin && <HackLink primary href={`/auth/login?redirect=${encodeURIComponent(`/hackopoly/editions/${code}/auction`)}`}>Sign in to your team</HackLink>}
         <p className="hk-notice" role="status">{notice}</p>
+        {admin && !presentation && live && <p className="hk-muted">Pass {live.pass} of 2 · {live.order.reduce((sum, item) => sum + item.capacity - item.remaining, 0)} of {live.order.reduce((sum, item) => sum + item.capacity, 0)} statement slots filled</p>}
         {!admin && signedIn && !setup && notice && <button className="hk-button" onClick={() => { setNotice(''); void refresh(); }}>Retry loading auction</button>}
         {retry && <button className="hk-button" disabled={busy} onClick={() => void send(retry)}>Retry same request</button>}
+        {setup?.hackopolyTeamId && <p className="hk-kicker">Hackopoly Team ID: {setup.hackopolyTeamId}</p>}
         {!admin && signedIn !== false && !setup && !notice && <ParticipantSkeleton label="Loading auction room" />}
         {(!presentation || live?.presentation) && (admin || setup) && <>
             <div className={admin ? 'hk-market' : 'hk-auction-round'}><div><p className="hk-kicker"><Radio size={14} className="mr-2 inline" />{admin ? connected ? 'Live connection' : 'Connecting or offline' : connected ? status : 'Connecting or offline'}</p><h2>{slot?.title ?? 'Waiting for the next problem'}</h2>{admin && <p className="hk-muted">{status}</p>}{statement && <p className="hk-muted">{statement.summary}</p>}</div>
@@ -170,7 +180,10 @@ export default function AuctionRoom({ code, admin, presentation = false }: Props
 
         </div>}
             {round && <section className="hk-live-panel"><header><h2>{round.settled ? 'Round results' : 'Provisional winners'}</h2>{!round.settled && <span className="hk-meta">{round.slots - round.bids.length} of {round.slots} slots open</span>}</header>
-                    {round?.bids.length ? <ol>{round.bids.map((item, i) => <li className="hk-score" key={item.alias}><b>#{i + 1}</b><span>{item.alias}</span><b>{item.amount} pts</b></li>)}</ol> : <p className="hk-muted">No accepted bids yet.</p>}
+                    {round?.bids.length ? <ol>{round.bids.map((item, i) => {
+                        const team = admin && !presentation ? teams.find(team => team.label === item.alias) : undefined;
+                        return <li className="hk-score" key={item.alias}><b>#{i + 1}</b><span>{(item.hackopolyTeamId ?? team?.hackopolyTeamId) && <span className="hk-tag mr-2">{item.hackopolyTeamId ?? team?.hackopolyTeamId}</span>}{team?.name ?? (item.hackopolyTeamId ? null : item.alias)}{team?.captain && <small className="block hk-muted">Captain: {team.captain}</small>}</span><b>{item.amount} pts</b></li>;
+                    })}</ol> : <p className="hk-muted">No accepted bids yet.</p>}
             </section>}
             {live && <details className="hk-disclosure" open={Boolean(admin || presentation) || undefined}><summary>{round?.settled ? 'Round results and auction details' : 'Live bids and auction details'}</summary>
                 <div className="space-y-3"><h2 className="text-2xl font-semibold">Statement order and capacity</h2><ol>{live.order.map((s, i) => <li className="hk-score" key={s.id}><b>{i + 1}</b><span>{s.title}</span><span>{s.remaining}/{s.capacity}</span></li>)}</ol>
@@ -200,7 +213,7 @@ export default function AuctionRoom({ code, admin, presentation = false }: Props
                 {round?.pausedMs != null && <button className="hk-button" disabled={controlsLocked} onClick={() => void action('resume')}>Resume round</button>}
                 {progress?.canAllocate && <button className="hk-button" disabled={controlsLocked} onClick={() => void action('allocate')}>Finalise remaining allocations</button>}
                 {(!deadline || round?.settled) && <form className="hk-actions" onSubmit={event => { event.preventDefault(); void action('withdraw', { teamId: new FormData(event.currentTarget).get('teamId') }); }}>
-                    <label className="grid gap-1">Team record ID<input className="hk-input" name="teamId" required /></label><button className="hk-button" disabled={controlsLocked}>Withdraw team</button>
+                    <label className="grid gap-1">Team to withdraw<select name="teamId" className="hk-input" required defaultValue=""><option value="">Choose a team in this domain</option>{teams.filter(team => !withdrawn.includes(team.id)).map(team => <option key={team.id} value={team.id}>{teamLabel(team)}</option>)}</select></label><button className="hk-button" disabled={controlsLocked || !teams.some(team => !withdrawn.includes(team.id))}>Withdraw team</button>
                 </form>}
                 <button className="hk-button" disabled={controlsLocked} onClick={() => void action('presentation', { enabled: !live.presentation })}>{live.presentation ? 'Disable' : 'Enable'} presentation</button>
             </>}

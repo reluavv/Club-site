@@ -126,17 +126,73 @@ try {
         assert.equal(await banner(), null);
         await eventDoc.update({ publication: 'published' });
         const register = (account, body) => api('/api/registrations', account.token, { eventId, ...body });
+        const registrationIds = [];
         for (const [index, captain, member] of [[1, users[0], users[1]], [2, users[2], users[3]]]) {
             const teamName = `Synthetic team ${index}`;
             const created = ok(await register(captain, { action: 'register', teamName }));
             assert.equal(created.waitlisted, false);
+            assert.equal(created.hackopolyTeamId, null);
+            registrationIds.push(created.registrationId);
             assert.notEqual((await register(captain, { action: 'register', teamName })).status, 200, 'Duplicate registration must be rejected');
             ok(await register(captain, { action: 'invite', targetUserId: member.uid }));
             ok(await register(member, { action: 'respond', invitationId: `${eventId}_${member.uid}`, response: 'accepted' }));
             const registration = await db.doc(`registrations/${created.registrationId}`).get();
             assert.deepEqual(registration.get('participantIds'), [captain.uid, member.uid]);
+            const records = await post('teams', { action: 'registrations', editionId });
+            const pending = records.rows.find(row => row.id === created.registrationId);
+            assert.equal(pending.approvalStatus, 'pending');
+            assert.equal(pending.hackopolyTeamId, null);
+            assert.equal(registration.get('hackopolyTeamNumber'), undefined);
+            assert.equal(pending.memberCount, 2);
+            assert.deepEqual(pending.members.map(person => [person.uid, person.captain, person.email]), [[captain.uid, true, captain.email], [member.uid, false, member.email]]);
+            assert.ok(pending.members.every(person => person.name && person.rollNo));
             assert.notEqual((await register(captain, { action: 'reviewRegistration', registrationId: created.registrationId, decision: 'approve' })).status, 200);
-            ok(await register(organiser, { action: 'reviewRegistration', registrationId: created.registrationId, decision: 'approve' }));
+        }
+        const decide = (registrationId, decision) => register(organiser, { action: 'reviewRegistration', registrationId, decision });
+        const [firstRegistration] = registrationIds;
+        const regDoc = db.doc(`registrations/${firstRegistration}`);
+        ok(await decide(firstRegistration, 'reject'));
+        assert.equal((await regDoc.get()).get('approvalStatus'), 'rejected');
+        assert.equal((await regDoc.get()).get('hackopolyTeamId'), undefined);
+        assert.equal((await editionDoc.get()).get('nextHackopolyTeamNo'), 1);
+        assert.equal((await api(`${endpoint(false, 'me')}?editionId=${editionId}`, users[0].token)).status, 403);
+        let approvedIds;
+        if (suffix === 'A') {
+            approvedIds = (await Promise.all(registrationIds.map(id => decide(id, 'approve')))).map(response => ok(response).hackopolyTeamId);
+        } else {
+            const bulk = { action: 'bulkApproveRegistrations', registrationIds };
+            assert.equal((await register(users[0], bulk)).status, 401);
+            assert.equal((await register(organiser, { ...bulk, registrationIds: [...registrationIds, 'missing'] })).status, 400);
+            assert.equal((await editionDoc.get()).get('nextHackopolyTeamNo'), 1);
+            approvedIds = ok(await register(organiser, bulk)).approvals.map(row => row.hackopolyTeamId);
+        }
+        assert.deepEqual([...approvedIds].sort(), ['HP001', 'HP002']);
+        assert.equal((await editionDoc.get()).get('nextHackopolyTeamNo'), 3);
+        for (const member of users.slice(0, 2)) {
+            const dashboard = ok(await api(`${endpoint(false, 'me')}?editionId=${editionId}`, member.token));
+            assert.equal(dashboard.approvedRegistration.hackopolyTeamId, approvedIds[0]);
+        }
+        const exact = await post('teams', { action: 'registrations', editionId, shortId: approvedIds[0] });
+        assert.deepEqual(exact.rows.map(row => row.id), [firstRegistration]);
+        ok(await decide(firstRegistration, 'reject'));
+        assert.equal((await regDoc.get()).get('hackopolyTeamId'), null);
+        assert.equal((await post('teams', { action: 'registrations', editionId, shortId: approvedIds[0] })).rows.length, 0);
+        assert.equal(ok(await decide(firstRegistration, 'approve')).hackopolyTeamId, approvedIds[0]);
+        assert.equal(ok(await decide(firstRegistration, 'approve')).hackopolyTeamId, approvedIds[0]);
+        assert.equal((await editionDoc.get()).get('nextHackopolyTeamNo'), 3);
+        if (suffix === 'A') {
+            const captain = await login(`deleted-${nonce}@av.students.amrita.edu`);
+            const disposableReg = db.doc(`registrations/${eventId}_${captain.uid}`);
+            // Legacy registration fixture for deletion: use synthetic roster keys, no import.
+            const fixture = { eventId, userId: captain.uid, status: 'registered', approvalStatus: 'pending', teamName: 'Disposable approved registration', participantIds: [captain.uid, 'legacy-member'], teamMembers: [] };
+            await disposableReg.set(fixture);
+            assert.equal(ok(await decide(disposableReg.id, 'approve')).hackopolyTeamId, 'HP003');
+            ok(await register(captain, { action: 'deleteTeam' }));
+            assert.equal((await disposableReg.get()).exists, false);
+            await disposableReg.set(fixture);
+            assert.equal(ok(await decide(disposableReg.id, 'approve')).hackopolyTeamId, 'HP004');
+            ok(await register(captain, { action: 'deleteTeam' }));
+            assert.equal((await editionDoc.get()).get('nextHackopolyTeamNo'), 5);
         }
         assert.notEqual((await register(outsider, { action: 'register', teamName: 'Ineligible outsider' })).status, 200);
         if (suffix === 'A') {
@@ -151,8 +207,30 @@ try {
         assert.equal(preview.rows.filter(row => row.status === 'new').length, 2);
         const add = await Promise.all(preview.rows.map(row => edit('teams', 'sync', { registrationId: row.id, domainId: 'build' })));
         assert.equal(new Set(add.map(row => row.teamId)).size, 2);
+        assert.deepEqual(add.map(row => row.hackopolyTeamId), preview.rows.map(row => row.hackopolyTeamId));
+        assert.ok(add.every((row, i) => row.hackopolyTeamId !== row.teamId && row.hackopolyTeamId !== preview.rows[i].id));
+        const captain = preview.rows[0].members.find(person => person.captain).uid;
+        const account = users.find(user => user.uid === captain);
+        for (const domainId of ['design', 'build']) {
+            const teamRevision = (await editionDoc.collection('teams').doc(add[0].teamId).get()).get('revision');
+            ok(await api(endpoint(false, 'domain'), account.token, stamp({ editionId, domainId, teamRevision })));
+            assert.equal((await editionDoc.collection('liveStandings').doc(add[0].teamId).get()).get('hackopolyTeamId'), add[0].hackopolyTeamId);
+        }
         const duplicate = await edit('teams', 'sync', { registrationId: preview.rows[0].id, domainId: 'build' });
         assert.equal(duplicate.alreadyImported, true);
+        const registered = await post('teams', { action: 'registrations', editionId, limit: 1 });
+        assert.ok(registered.next);
+        assert.equal(registered.rows[0].approvalStatus, 'approved');
+        assert.equal(registered.rows[0].domainId, 'build');
+        assert.equal(registered.rows[0].importStatus, 'imported');
+        const nextRegistration = await post('teams', { action: 'registrations', editionId, limit: 1, cursor: registered.next });
+        assert.notEqual(nextRegistration.rows[0].id, registered.rows[0].id);
+        const directory = await post('teams', { action: 'directory', editionId, statements: true });
+        assert.equal(directory.teams.length, 2);
+        assert.ok(directory.teams.every(team => team.name && team.captain));
+        assert.ok(directory.statements.every(statement => statement.code && statement.title));
+        const dashboard = await post('editions', { action: 'get', editionId, registrationStats: true });
+        assert.deepEqual(dashboard.counts, { total: 2, pending: 0 });
         assert.equal((await api(`${endpoint(false, 'me')}?editionId=${editionId}`, outsider.token)).status, 403);
         const targetEmail = `outside-${nonce}@example.test`;
         if (process.env.HACKOPOLY_TEST_MAIL_DIR) {
@@ -306,6 +384,10 @@ try {
         const pending = await api(endpoint(true, 'stage'), cto.token, stamp({ editionId, action: 'freeze', revision }));
         assert.equal(pending.data.code, 'CONFLICT');
         await edit('battles', 'result', { battleId: battle.battleId, winnerId: attacker.teamId });
+        const battles = await post('battles', { action: 'list', editionId });
+        assert.equal(battles.rows[0].teamNames.winner.name, 'Synthetic team 1');
+        const allocations = await post('purchases', { action: 'list', editionId });
+        assert.ok(allocations.rows.length && allocations.rows.every(row => row.teamNames.team.name && row.statementName));
         const board = ok(await api(`${endpoint(false, 'me')}?editionId=${editionId}&view=leaderboard`, users[0].token));
         assert.deepEqual(board.leaderboard.map(row => row.points), [15, -5]);
         const rematch = await api(endpoint(true, 'battles'), cto.token, stamp({ editionId, action: 'draw', revision, attackerId: defender.teamId, defenderId: attacker.teamId }));
@@ -319,6 +401,12 @@ try {
         await edit('stage', 'continue');
         const unpublished = ok(await api(`${endpoint(false, 'me')}?editionId=${editionId}`, users[0].token));
         assert.equal(unpublished.result, null);
+        const standings = await post('scores', { action: 'standings', editionId, limit: 1 });
+        assert.equal(standings.rows[0].rank, 1);
+        assert.ok(standings.rows[0].name && standings.rows[0].teamNames.team.captain);
+        assert.match(standings.rows[0].hackopolyTeamId, /^HP00[12]$/);
+        const moreStandings = await post('scores', { action: 'standings', editionId, cursor: standings.next });
+        assert.equal(moreStandings.rows[0].rank, 2);
         if (suffix === 'A') assert.equal((await api(endpoint(true, 'editions'), organiser.token, stamp({ action: 'archive', editionId, revision: (await get(editionId)).revision, confirmed: true }))).data.code, 'WRONG_STAGE');
         await edit('stage', 'publishResults');
         const results = await fetch(`${origin}${endpoint(true, 'export')}`, { method: 'POST', headers: { Origin: origin, Authorization: `Bearer ${cto.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ editionId, report: 'scores', format: 'csv' }) });
@@ -339,7 +427,39 @@ try {
         assert.equal((await eventDoc.get()).get('registrationStatus'), 'closed');
         const historical = ok(await api(`${endpoint(false, 'me')}?editionId=${editionId}`, users[0].token));
         assert.equal(historical.edition.status, 'archived');
+        const archivedRegistrations = await post('teams', { action: 'registrations', editionId });
+        assert.equal(archivedRegistrations.rows.length, 2);
+        assert.ok(archivedRegistrations.rows.every(row => row.members.length === 2));
         assert.equal(historical.result.total, suffix === 'A' ? 90.5 : 90.25);
+        if (suffix === 'B') {
+            // Simulate one approved team and its already-published immutable result from before the ID feature.
+            const missing = preview.rows[0];
+            const oldData = { hackopolyTeamId: null, hackopolyTeamNumber: null };
+            const teamId = add[0].teamId;
+            const resultRevision = (await get(editionId)).resultRevision;
+            const snapshot = editionDoc.collection('snapshots').doc(resultRevision).collection('rows').doc(teamId);
+            await Promise.all([
+                db.doc(`registrations/${missing.id}`).update(oldData),
+                editionDoc.collection('teams').doc(teamId).update({ hackopolyTeamId: null }),
+                editionDoc.collection('liveStandings').doc(teamId).update({ hackopolyTeamId: null }),
+                snapshot.update({ hackopolyTeamId: null }),
+                db.doc(`registrations/${eventId}_legacyPending`).set({ eventId, status: 'registered', approvalStatus: 'pending' }),
+                db.doc(`registrations/${eventId}_legacyRejected`).set({ eventId, status: 'cancelled', approvalStatus: 'rejected' }),
+            ]);
+            assert.deepEqual(await post('teams', { action: 'backfillIds', editionId }), { assigned: 1, next: null });
+            assert.deepEqual(await post('teams', { action: 'backfillIds', editionId }), { assigned: 0, next: null });
+            for (const path of [`registrations/${missing.id}`, `hackopoly/${editionId}/teams/${teamId}`, `hackopoly/${editionId}/liveStandings/${teamId}`]) {
+                assert.equal((await db.doc(path).get()).get('hackopolyTeamId'), 'HP003');
+            }
+            assert.equal((await snapshot.get()).get('hackopolyTeamId'), null);
+            for (const key of ['legacyPending', 'legacyRejected']) assert.equal((await db.doc(`registrations/${eventId}_${key}`).get()).get('hackopolyTeamId'), undefined);
+            const rankings = ok(await api(`${endpoint(false, 'me')}?editionId=${editionId}&view=leaderboard`, account.token));
+            assert.ok(rankings.finalRanks.some(row => row.hackopolyTeamId === 'HP003'));
+            const csv = await fetch(`${origin}${endpoint(true, 'export')}`, { method: 'POST', headers: { Authorization: `Bearer ${cto.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ editionId, report: 'scores', format: 'csv' }) });
+            assert.equal(csv.status, 200);
+            assert.match(await csv.text(), /"HP003"/);
+        }
+
         const direct = await fetch(`http://127.0.0.1:8197/v1/projects/demo-relu/databases/demo-db/documents/hackopoly/${editionId}/teams/${add[0].teamId}`, { headers: { Authorization: `Bearer ${users[0].token}` } });
         assert.equal(direct.status, 403);
         if (suffix === 'A') {

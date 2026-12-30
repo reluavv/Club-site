@@ -1,3 +1,4 @@
+import { recordNames } from './adminRecords.ts';
 import { type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { editInput } from './editions.ts';
@@ -145,7 +146,7 @@ export async function purchasesPost(request: Request) {
             await getEdition(ref);
             const page = await list(ref, 'purchases', data);
             const rows = page.rows.length ? await db().getAll(...page.rows.map(row => ref.collection('reversals').doc(row.id))) : [];
-            return { ...page, rows: page.rows.map((row, i) => ({ ...row, status: rows[i].exists ? 'reversed' : 'active' })) };
+            return { ...page, rows: await recordNames(ref, page.rows.map((row, i) => ({ ...row, status: rows[i].exists ? 'reversed' : 'active' })), { team: 'teamId' }, 'statementId') };
         }
         return db().runTransaction(async tx => {
             await scoped(context, ref, 'manage', tx);

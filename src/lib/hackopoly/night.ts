@@ -1,3 +1,4 @@
+import { recordNames } from './adminRecords.ts';
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { editInput } from './editions.ts';
@@ -21,7 +22,8 @@ export async function battlesPost(request: Request) {
         const ref = editions().doc(data.editionId);
         if (data.action === 'list') {
             await scoped(context, ref, 'view'); await getEdition(ref);
-            return list(ref, 'battles', data);
+            const page = await list(ref, 'battles', data);
+            return { ...page, rows: await recordNames(ref, page.rows, { attacker: 'attackerId', defender: 'defenderId', winner: 'winnerId' }) };
         }
         return db().runTransaction(async tx => {
             await scoped(context, ref, 'judge', tx);
@@ -101,6 +103,7 @@ export async function battlesPost(request: Request) {
 }
 const mark = z.number().min(0).max(100).refine(value => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, 'At most two decimals');
 const scores = z.discriminatedUnion('action', [
+    z.strictObject({ action: z.literal('standings'), editionId: id, ...pageInput }),
     z.strictObject({ action: z.literal('list'), editionId: id, ...pageInput }),
     z.strictObject({ action: z.literal('save'), ...editInput, teamId: id, field: z.enum(['idea', 'final']), value: mark, reason: reason.optional() }),
     z.strictObject({ action: z.literal('disqualify'), ...editInput, teamId: id, reason }),
@@ -110,7 +113,23 @@ export async function scoresPost(request: Request) {
         const context = await organiser(request, 'scores');
         const data = scores.parse(await request.json());
         const ref = editions().doc(data.editionId);
-        if (data.action === 'list') { await scoped(context, ref, 'view'); await getEdition(ref); return list(ref, 'scores', data); }
+        if (data.action === 'list' || data.action === 'standings') {
+            await scoped(context, ref, 'view');
+            const edition = await getEdition(ref);
+            if (data.action === 'list') {
+                const page = await list(ref, 'scores', data);
+                return { ...page, rows: await recordNames(ref, page.rows, { team: 'id' }) };
+            }
+            const revision = edition.resultRevision ?? edition.frozenRevision;
+            if (!revision) return { rows: [], next: null };
+            const snapshot = ref.collection('snapshots').doc(revision);
+            const query = snapshot.collection('rows').orderBy('rank').orderBy('__name__');
+            const after = data.cursor ? await snapshot.collection('rows').doc(data.cursor).get() : null;
+            need(!after || after.exists, 'CONFLICT', 'The results changed. Refresh standings to start again.');
+            const docs = (await (after ? query.startAfter(after) : query).limit(data.limit + 1).get()).docs;
+            const page = docs.slice(0, data.limit).map(doc => ({ ...doc.data(), id: doc.id }));
+            return { rows: await recordNames(ref, page, { team: 'teamId' }), next: docs.length > data.limit ? page.at(-1)?.id ?? null : null };
+        }
         return db().runTransaction(async tx => {
             await scoped(context, ref, 'judge', tx);
             const edition = await getEdition(ref, tx);

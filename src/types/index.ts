@@ -111,6 +111,7 @@ export interface UserProfile {
 }
 
 export interface EventRegistration {
+    hackopolyTeamId?: string | null;
     id: string;
     eventId: string;
     userId: string;

@@ -49,13 +49,13 @@ export type Edition = Details & {
     approval: { revision: number; by: string; at: number; digest: string } | null;
     registrationApproval: { by: string; at: number; digest: string } | null;
     recapPublishedAt?: number;
-    nextTeamNo: number; teamCount: number;
+    nextTeamNo: number; nextHackopolyTeamNo?: number; historicalTeamIdsBackfilled?: boolean; teamCount: number;
 };
 export const statementSchema = z.strictObject({ code, domainId: id, title: text(160), summary: text(1000), body: text(20000), basePrice: integer(0, 1000000), auctionSlots: integer(1, 64).nullable().optional(), published: z.boolean(), archived: z.boolean() });
 export type Statement = z.infer<typeof statementSchema> & { finalPrice: number | null; priceVersion: number | null; sold: number; createdAt: number; updatedAt: number };
 export type Member = { uid: string; name: string; kind: 'student' | 'external'; institution: string | null; rollNo: string | null };
 export type Team = {
-    label: string; name: string; domainId: string | null; leaderUid: string | null; members: Member[]; status: 'active' | 'withdrawn';
+    label: string; hackopolyTeamId?: string | null; name: string; domainId: string | null; leaderUid: string | null; members: Member[]; status: 'active' | 'withdrawn';
     registrationId: string | null; wallet: number; board: number; initialWallet: number | null; initialBoard: number | null;
     interestIds: string[]; purchaseCount: number; attacksUsed: number; timesChallenged: number; surrendered: boolean;
     auction?: { statementId: string; title: string; paid: number; multiplier: number; method: 'bid' | 'matching'; auditRef: string };
@@ -69,7 +69,7 @@ export type Ledger = { teamId: string; account: 'wallet' | 'board'; type: 'openi
 export type Battle = { attackerId: string; defenderId: string; category: string; status: 'pending' | 'decided' | 'void'; winnerId: string | null; deltas: [number, number] | null; judgeUid: string | null; createdAt: number; decidedAt: number | null };
 export type Score = { idea: number | null; final: number | null; disqualified: boolean; reason: string | null; updatedAt: number };
 export type Operation = { id: string; kind: 'release' | 'finalise' | 'freeze' | 'complete'; cursor: string | null; processed: number; expected: number; ruleRevision: number; startedAt: number; startedBy: string; checksum?: string; exceptional?: boolean; predecessor?: string | null; status: 'running' | 'done' };
-export type SnapshotRow = { teamId: string; label: string; name: string; domainId: string | null; points: number; rank: number; rawBoard?: number; adjustedBoard?: number | null; auction?: { statement: string; starting: number; expenditure: number; remaining: number; multiplier: number; method: 'bid' | 'matching' }; idea?: number; final?: number; boardComponent?: number; total?: number };
+export type SnapshotRow = { teamId: string; hackopolyTeamId?: string | null; label: string; name: string; domainId: string | null; points: number; rank: number; rawBoard?: number; adjustedBoard?: number | null; auction?: { statement: string; starting: number; expenditure: number; remaining: number; multiplier: number; method: 'bid' | 'matching' }; idea?: number; final?: number; boardComponent?: number; total?: number };
 export type SnapshotManifest = { kind: 'frozen' | 'results'; count: number; ruleRevision: number; createdAt: number; checksum: string; predecessor: string | null };
 export type Invite = { email: string; editionId: string; teamId: string; role: 'participant'; hash: string; expiresAt: number; status: 'pending' | 'claimed' | 'revoked'; delivery: 'pending' | 'sent' | 'failed'; provisionedUid: string | null; claimedUid: string | null; createdAt: number; updatedAt: number };
 export type RegistrationMapping = { registrationId: string; teamId: string; memberIds: string[]; createdAt: number };

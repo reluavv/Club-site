@@ -17,14 +17,14 @@ type Statement = { domainId: string; id: string; code: string; title: string; su
 type View = 'dashboard' | 'statements' | 'leaderboard';
 type Dashboard = {
     editionId: string; now: number; edition: { name: string; stage: Stage; status: string; liveAuction: boolean; openingPoints?: number | null; cancelled: boolean; stageEndsAt: number | null; paused: boolean; domains: { id: string; name: string }[] };
-    team: { members: { name: string; captain: boolean }[]; label: string; name: string; domainId: string | null; revision: number; wallet: number | null; board: number | null; initialWallet: number | null; rank: number | null; spent: number; boardNet: number | null; auction?: { title: string; paid: number; multiplier: number } | null };
+    team: { members: { name: string; captain: boolean }[]; label: string; hackopolyTeamId: string | null; name: string; domainId: string | null; revision: number; wallet: number | null; board: number | null; initialWallet: number | null; rank: number | null; spent: number; boardNet: number | null; auction?: { title: string; paid: number; multiplier: number } | null };
     actions: { domain: boolean; purchase: boolean; interest: boolean; withdrawal: boolean; interestRequired: boolean };
     statements: Statement[];
     history: { id: string; type: string; account: string; amount: number; balanceAfter: number; createdAt: number }[];
     nextHistory: string | null;
     purchases: { id: string; title: string; price: number; reversed: boolean }[];
-    leaderboard: { label: string; rank: number; name: string; points: number }[] | null;
-    finalRanks?: { label: string; name: string; domainId: string | null; rank: number; total: number }[] | null;
+    leaderboard: { label: string; hackopolyTeamId: string | null; rank: number; name: string; points: number }[] | null;
+    finalRanks?: { label: string; hackopolyTeamId: string | null; name: string; domainId: string | null; rank: number; total: number }[] | null;
     leaderboardVisible: boolean; result: { rank?: number; rawBoard?: number; adjustedBoard?: number | null; auction?: { multiplier: number }; total?: number; idea?: number; final?: number; boardComponent?: number } | null;
 };
 function Countdown({ endsAt, now }: { endsAt: number; now: number }) {
@@ -38,6 +38,7 @@ function Countdown({ endsAt, now }: { endsAt: number; now: number }) {
 }
 export default function TeamHub({ code, view }: { code: string; view: View }) {
     const [data, setData] = useState<Dashboard | null>(null);
+    const [registration, setRegistration] = useState<{ hackopolyTeamId: string; name: string } | null>(null);
     const [message, setMessage] = useState('');
     const [loadError, setLoadError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -64,9 +65,10 @@ export default function TeamHub({ code, view }: { code: string; view: View }) {
             const res = await fetch(`/api/hackopoly/me?code=${encodeURIComponent(code)}&view=${view}`, { cache: 'no-store', headers, signal: next.signal });
             const result = await res.json();
             if (next.signal.aborted) return;
-            if (!res.ok) { setData(null); setLoadError(result.error ?? 'Unable to load this team.'); return; }
+            if (!res.ok) { setData(null); setRegistration(null); setLoadError(result.error ?? 'Unable to load this team.'); return; }
             setLoadError('');
-            setData(result);
+            setRegistration(result.approvedRegistration ?? null);
+            setData(result.approvedRegistration ? null : result);
         } catch { if (!next.signal.aborted) setLoadError('Could not connect. Check your connection and try again.'); }
         finally { if (!next.signal.aborted) { controller.current = null; setLoading(false); } }
     }, [code, view]);
@@ -82,7 +84,7 @@ export default function TeamHub({ code, view }: { code: string; view: View }) {
                     const response = await fetch('/api/hackopoly/editions', { headers, cache: 'no-store' });
                     if (response.ok && auth.currentUser?.uid === user.uid) setHistory((await response.json()).rows);
                 }).catch(() => {});
-            } else { historyUid.current = null; setLoading(false); controller.current?.abort(); controller.current = null; setData(null); setRetry(null); setOlder(null); setHistory([]); setLoadError('Sign in with your verified team account.'); setMessage(''); }
+            } else { historyUid.current = null; setLoading(false); controller.current?.abort(); controller.current = null; setData(null); setRegistration(null); setRetry(null); setOlder(null); setHistory([]); setLoadError('Sign in with your verified team account.'); setMessage(''); }
         });
         const visible = () => { if (!document.hidden && auth.currentUser) void refresh(true); };
         document.addEventListener('visibilitychange', visible);
@@ -106,7 +108,7 @@ export default function TeamHub({ code, view }: { code: string; view: View }) {
         } catch { setMessage('Older point activity could not be loaded. Try again.'); }
         finally { setHistoryBusy(false); }
     }
-    const live = data?.edition.status === 'published' && !data.edition.cancelled && data.edition.stage !== 'completed';
+    const live = Boolean(registration) || data?.edition.status === 'published' && !data.edition.cancelled && data.edition.stage !== 'completed';
     useEffect(() => {
         if (!live || (view === 'leaderboard' && data?.edition.liveAuction)) return;
         const interval = setInterval(() => { if (!document.hidden) void refresh(true); }, 12000);
@@ -176,6 +178,7 @@ Balance after: ${data.team.wallet - statement.price}.`, action: 'Buy statement' 
         </header>
         <p className="hk-notice hk-muted" role="status">{loadError || message}</p>
         {!data && loading && <ParticipantSkeleton />}
+        {registration && <section className="hk-card space-y-2"><p className="hk-kicker">Approved registration</p><h2 className="text-xl font-semibold">{registration.name}</h2><p className="hk-tag" data-active>Hackopoly Team ID: {registration.hackopolyTeamId}</p><p className="hk-muted">Gameplay controls will appear after organisers import your team.</p></section>}
         {signedIn && !loading && !data && loadError && <Link className="hk-button" href={path}>View edition and registration</Link>}
         {signedIn && !loading && loadError && <button className="hk-button" type="button" onClick={() => void refresh()}>Retry loading team</button>}
         {signedIn === false && <Link href={`/auth/login?redirect=${encodeURIComponent(`${path}/${view}`)}`} className="hk-button" data-primary>Sign in</Link>}
@@ -192,7 +195,7 @@ Balance after: ${data.team.wallet - statement.price}.`, action: 'Buy statement' 
                 {(data.leaderboardVisible || data.result) && <Link aria-current={view === 'leaderboard' ? 'page' : undefined} className="hk-button" href={`${path}/leaderboard`}>{data.result ? 'Results' : 'Leaderboard'}</Link>}
             </nav>
             {view === 'dashboard' && <div className="hk-dashboard-grid"><section className="hk-entry-panel hk-team-summary">
-                <p className="hk-kicker">{data.team.label} · {data.edition.cancelled ? 'Cancelled' : stageLabels[data.edition.stage]}</p>
+                <p className="hk-kicker">{data.team.hackopolyTeamId ? `Hackopoly Team ID: ${data.team.hackopolyTeamId}` : data.team.label} · {data.edition.cancelled ? 'Cancelled' : stageLabels[data.edition.stage]}</p>
                 <h2 className="my-2 text-2xl font-semibold">{data.team.name}</h2>
                 <p><span className="hk-muted">Domain:</span> {data.edition.domains.find(d => d.id === data.team.domainId)?.name ?? 'Not selected'}</p>
                 {!!data.team.members?.length && <details className="hk-disclosure"><summary>Team roster · {data.team.members.length} members</summary><ul>{data.team.members.map((member, index) => <li key={index}>{member.name || 'Team member'}{member.captain && <small className="hk-muted"> · Captain</small>}</li>)}</ul></details>}
@@ -247,8 +250,8 @@ Balance after: ${data.team.wallet - statement.price}.`, action: 'Buy statement' 
             {view === 'leaderboard' && score && <section className="hk-entry-panel"><p className="hk-kicker">Your team · {data.team.name}</p><h2>Final score</h2><p className="hk-point-total"><strong>{score.total?.toFixed(2) ?? '—'}</strong>{score.rank ? ` Rank #${score.rank}` : ''}</p><dl className="hk-result-breakdown"><div><dt>Idea</dt><dd>{score.idea ?? '—'}</dd></div><div><dt>Project</dt><dd>{score.final ?? '—'}</dd></div><div><dt>Monopoly Night</dt><dd>{score.boardComponent?.toFixed(2) ?? '—'}</dd></div></dl>
                 {typeof score.rawBoard === 'number' && <details className="hk-disclosure"><summary>How Monopoly Night was scored</summary><p>Raw points: {score.rawBoard}{score.auction ? ` · Multiplier: ${score.auction.multiplier.toFixed(3)}×` : ''}{score.adjustedBoard != null ? ` · Adjusted points: ${score.adjustedBoard.toFixed(2)}` : ''}.</p></details>}
             </section>}
-            {view === 'leaderboard' && !!data.finalRanks?.length && <section className="hk-guide"><h2>Final rankings</h2><ol className="hk-rank-list">{data.finalRanks.map(row => <li className="hk-score" key={row.label}><b>#{row.rank}</b><span><strong>{row.name}</strong><small className="hk-muted block">{data.edition.domains.find(domain => domain.id === row.domainId)?.name ?? row.label}</small></span><b>{row.total.toFixed(2)}</b></li>)}</ol></section>}
-            {view === 'leaderboard' && !data.finalRanks?.length && (!score || data.leaderboardVisible) && (data.edition.liveAuction ? <LiveStandings editionId={data.editionId} domains={data.edition.domains} /> : data.leaderboard ? <ol className="space-y-2">{data.leaderboard.map(row => <li className="hk-score" key={row.label}><b>#{row.rank}</b><span>{row.name}<small className="hk-muted block">{row.label}</small></span><b>{row.points} pts</b></li>)}</ol> : <div className="hk-card"><h2 className="text-xl font-semibold">Standings are not available right now</h2><p className="hk-muted mt-2">Live rankings appear only while organisers have the board open.</p></div>)}
+            {view === 'leaderboard' && !!data.finalRanks?.length && <section className="hk-guide"><h2>Final rankings</h2><ol className="hk-rank-list">{data.finalRanks.map(row => <li className="hk-score" key={row.label}><b>#{row.rank}</b><span><strong>{row.hackopolyTeamId && <span className="hk-tag mr-2">{row.hackopolyTeamId}</span>}{row.name}</strong><small className="hk-muted block">{data.edition.domains.find(domain => domain.id === row.domainId)?.name ?? row.label}</small></span><b>{row.total.toFixed(2)}</b></li>)}</ol></section>}
+            {view === 'leaderboard' && !data.finalRanks?.length && (!score || data.leaderboardVisible) && (data.edition.liveAuction ? <LiveStandings editionId={data.editionId} domains={data.edition.domains} /> : data.leaderboard ? <ol className="space-y-2">{data.leaderboard.map(row => <li className="hk-score" key={row.label}><b>#{row.rank}</b><span>{row.hackopolyTeamId && <span className="hk-tag mr-2">{row.hackopolyTeamId}</span>}{row.name}<small className="hk-muted block">{row.hackopolyTeamId ? null : row.label}</small></span><b>{row.points} pts</b></li>)}</ol> : <div className="hk-card"><h2 className="text-xl font-semibold">Standings are not available right now</h2><p className="hk-muted mt-2">Live rankings appear only while organisers have the board open.</p></div>)}
         </>}
     </section></div>;
 }

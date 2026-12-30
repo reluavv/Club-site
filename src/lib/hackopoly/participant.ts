@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { code, id, type Ledger, type Purchase, type Statement, type Team } from './model.ts';
-import { editionPath, price, rank, windowState } from './logic.ts';
-import { actor, codes, current, db, editions, getEdition, MAX_STATEMENTS, MAX_TEAMS, need, response } from './server.ts';
+import { editionPath, participantKind, price, rank, windowState } from './logic.ts';
+import { actor, codes, current, db, editions, getEdition, HackopolyError, MAX_STATEMENTS, MAX_TEAMS, need, response } from './server.ts';
+import { historicalIds, visibleTeamId } from './teamIds.ts';
 import { requireParticipant } from './teams.ts';
 
 const querySchema = z.strictObject({ editionId: id.optional(), code: code.optional(), ledgerCursor: z.string().regex(/^[a-f0-9]{64}$/).optional(), view: z.enum(['dashboard', 'statements', 'leaderboard']).default('dashboard') })
@@ -15,11 +16,27 @@ export async function meGet(request: Request) {
             need(typeof editionId === 'string', 'NO_EDITION', 'Edition not found.', 404);
             const ref = editions().doc(editionId);
             const edition = await getEdition(ref, tx);
-            const { team, teamId, leader } = await requireParticipant(tx, ref, edition, identity);
+            const participant = await requireParticipant(tx, ref, edition, identity).catch(error => {
+                if (!(error instanceof HackopolyError) || error.code !== 'NOT_ON_TEAM' || query.view !== 'dashboard' || edition.stage !== 'setup' || !edition.eventId) throw error;
+                return null;
+            });
             const rules = edition.rules!;
             const now = Date.now();
             const active = edition.status === 'published' && !edition.outcome && (edition.rehearsal || (await tx.get(current())).get('editionId') === ref.id);
             need(active || edition.status === 'archived' || edition.outcome === 'cancelled', 'WRONG_STAGE', 'This edition is not available to participants.');
+            if (!participant) {
+                const eventId = edition.eventId!;
+                const staff = await tx.get(db().collection('admins').doc(identity.uid));
+                need(participantKind(identity.email, identity.verified, staff.exists, rules) === 'student', 'NOT_ON_TEAM', 'You do not have an active team in this edition.', 403);
+                const registrations = db().collection('registrations');
+                const own = await tx.get(registrations.doc(`${eventId}_${identity.uid}`));
+                const data = own.exists && own.get('eventId') === eventId && own.get('userId') === identity.uid ? own.data() :
+                    (await tx.get(registrations.where('eventId', '==', eventId).where('participantIds', 'array-contains', identity.uid).limit(1))).docs[0]?.data();
+                const hackopolyTeamId = data && visibleTeamId(data);
+                need(hackopolyTeamId, 'NOT_ON_TEAM', 'You do not have an approved team in this edition.', 403);
+                return { approvedRegistration: { hackopolyTeamId, name: typeof data?.teamName === 'string' ? data.teamName : 'Your team' } };
+            }
+            const { team, teamId, leader } = participant;
             const released = edition.stage !== 'setup';
             const visible = active && edition.stage === 'monopoly_night' && rules.leaderboardVisible && !edition.operationId;
             const statements = released && team.domainId && query.view !== 'leaderboard'
@@ -46,16 +63,18 @@ export async function meGet(request: Request) {
             need(board.length <= MAX_TEAMS, 'LIMIT_REACHED', 'Leaderboard exceeds the configured safety limit.');
             const ranked = rank(board.map(row => {
                 const entry = row.data() as Team;
-                return { teamId: row.id, label: entry.label, name: entry.name, domainId: entry.domainId, points: rules.liveAuction && rules.auctionBoardFormula === 'nonnegative-times-multiplier' ? Math.max(0, entry.board) * (entry.auction?.multiplier ?? 1) : rules.sharedWallet ? entry.wallet : entry.board };
+                return { teamId: row.id, label: entry.label, hackopolyTeamId: entry.hackopolyTeamId ?? null, name: entry.name, domainId: entry.domainId, points: rules.liveAuction && rules.auctionBoardFormula === 'nonnegative-times-multiplier' ? Math.max(0, entry.board) * (entry.auction?.multiplier ?? 1) : rules.sharedWallet ? entry.wallet : entry.board };
             }));
             const result = edition.publishedResultRevision ? await tx.get(ref.collection('snapshots').doc(edition.publishedResultRevision).collection('rows').doc(teamId)) : null;
-            const finalRanks = edition.publishedResultRevision && rules.leaderboardVisible && query.view === 'leaderboard' ?
-                (await tx.get(ref.collection('snapshots').doc(edition.publishedResultRevision).collection('rows').orderBy('rank').limit(MAX_TEAMS))).docs.map(row => {
-                    const { label, name, domainId, rank, total } = row.data();
-                    return { label, name, domainId, rank, total };
-                }) : null;
+            const finalRows = edition.publishedResultRevision && rules.leaderboardVisible && query.view === 'leaderboard' ?
+                (await tx.get(ref.collection('snapshots').doc(edition.publishedResultRevision).collection('rows').orderBy('rank').limit(MAX_TEAMS))).docs : null;
+            const priorIds = edition.historicalTeamIdsBackfilled && finalRows ? await historicalIds(tx, ref, finalRows.filter(row => !row.get('hackopolyTeamId')).map(row => row.id)) : null;
+            const finalRanks = finalRows?.map(row => {
+                const { label, hackopolyTeamId, name, domainId, rank, total } = row.data();
+                return { label, hackopolyTeamId: hackopolyTeamId ?? priorIds?.get(row.id) ?? null, name, domainId, rank, total };
+            }) ?? null;
             const actorAllowed = leader || rules.actors === 'member';
-            return { editionId, team: { label: team.label, name: team.name, domainId: team.domainId, revision: team.revision, leader,
+            return { editionId, team: { label: team.label, hackopolyTeamId: team.hackopolyTeamId ?? null, name: team.name, domainId: team.domainId, revision: team.revision, leader,
                 members: query.view === 'dashboard' ? team.members.map(member => ({ name: member.name, captain: member.uid === team.leaderUid })) : [],
                 wallet: released ? team.wallet : null, board: released ? team.board : null, initialWallet: released ? team.initialWallet : null,
                 initialBoard: released ? team.initialBoard : null, auction: released && team.auction ? { title: team.auction.title, paid: team.auction.paid, multiplier: team.auction.multiplier } : null, purchaseCount: released ? team.purchaseCount : 0, rank: ownRank ?? ranked.find(row => row.teamId === teamId)?.rank ?? null, spent, boardNet: released ? team.board - (team.initialBoard ?? 0) : null },

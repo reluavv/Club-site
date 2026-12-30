@@ -1,3 +1,5 @@
+import { approvedRegistration, hackopolyIdPattern, linkedIdentityDocs, teamIdAllocator, visibleTeamId } from './teamIds.ts';
+import { asText, registrationRoster, rosterIssues, type Directory } from './adminPresentation.ts';
 import { z } from 'zod';
 import { type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 import { getAdminAuth } from '@/lib/firebaseAdmin';
@@ -7,12 +9,14 @@ import { participantKind } from './logic.ts';
 import { reserveSeats } from './seats.ts';
 import { indexMember, memberships } from './membershipIndex.ts';
 import { id, text, type Edition, type Member, type Rules, type Team } from './model.ts';
-import { actor, audit, currentEdition, db, digest, editions, getEdition, list, MAX_TEAMS, need, organiser, pageInput, receipt, response, scoped, writable, type Actor } from './server.ts';
+import { actor, audit, currentEdition, db, digest, editions, getEdition, list, MAX_STATEMENTS, MAX_TEAMS, need, organiser, pageInput, receipt, response, scoped, writable, type Actor } from './server.ts';
 
 const teamInput = z.discriminatedUnion('action', [
-    z.strictObject({ action: z.literal('list'), editionId: id, ...pageInput }),
+    z.strictObject({ action: z.literal('list'), editionId: id, contacts: z.boolean().optional(), ...pageInput }),
+    z.strictObject({ action: z.literal('directory'), editionId: id, statements: z.boolean().optional() }),
     z.strictObject({ action: z.literal('preview'), editionId: id, ...pageInput }),
-    z.strictObject({ action: z.literal('registrations'), editionId: id, ...pageInput }),
+    z.strictObject({ action: z.literal('registrations'), editionId: id, shortId: z.string().regex(hackopolyIdPattern).optional(), ...pageInput }),
+    z.strictObject({ action: z.literal('backfillIds'), editionId: id, cursor: id.optional() }),
     z.strictObject({ action: z.literal('lookup'), editionId: id, email: z.email().max(254) }),
     z.strictObject({ action: z.literal('sync'), ...editInput, registrationId: id, domainId: id.nullable() }),
     z.strictObject({ action: z.literal('reconcile'), ...editInput, registrationId: id, domainId: id.nullable(), reason: text(500) }),
@@ -21,7 +25,7 @@ const teamInput = z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('create'), ...editInput, name: text(100), memberIds: z.array(id).min(1).max(20), leaderUid: id, domainId: id.nullable() }),
 ]);
 const validRegistration = (data: FirebaseFirestore.DocumentData | undefined, eventId: string, rules: Rules) => {
-    if (!data || data.eventId !== eventId || !['registered', 'attended'].includes(data.status) || data.approvalStatus === 'pending' || typeof data.teamName !== 'string') return null;
+    if (!data || data.eventId !== eventId || !['registered', 'attended'].includes(data.status) || ['pending', 'rejected'].includes(data.approvalStatus) || typeof data.teamName !== 'string') return null;
     const ids = data.participantIds;
     if (!Array.isArray(ids) || ids.length < rules.teamMinSize || ids.length > rules.teamMaxSize || new Set(ids).size !== ids.length || !ids.includes(data.userId) || !ids.every(uid => id.safeParse(uid).success)) return null;
     return { name: data.teamName, leaderUid: data.userId as string, memberIds: ids as string[] };
@@ -50,46 +54,123 @@ export async function requireParticipant(tx: Transaction, ref: DocumentReference
 export function writeTeam(tx: Transaction, ref: DocumentReference, target: DocumentReference, team: Team) {
     tx.set(target, team);
     tx.set(ref.collection('liveStandings').doc(target.id), {
-        label: team.label, name: team.name, domainId: team.domainId, status: team.status,
+        label: team.label, hackopolyTeamId: team.hackopolyTeamId ?? null, name: team.name, domainId: team.domainId, status: team.status,
         starting: team.initialWallet, remaining: team.wallet, rawBoard: team.board,
         statement: team.auction?.title ?? null, expenditure: team.auction?.paid ?? null, method: team.auction?.method ?? null, auditRef: team.auction?.auditRef ?? null,
         multiplier: team.auction?.multiplier ?? null,
     }, { merge: true });
     tx.set(ref.collection('teamViews').doc(target.id), { version: team.revision, wallet: team.wallet, board: team.board, domainId: team.domainId, status: team.status });
 }
+async function rosterProfiles(uids: readonly (string | null)[]) {
+    const refs = [...new Set(uids)].flatMap(uid => uid && id.safeParse(uid).success ? [db().collection('users').doc(uid)] : []);
+    const profiles = new Map<string, FirebaseFirestore.DocumentData>();
+    // Bound each batch even for unusually large or historical registration pages.
+    for (let i = 0; i < refs.length; i += 250) {
+        const docs = await db().getAll(...refs.slice(i, i + 250), { fieldMask: ['displayName', 'email', 'rollNo', 'class', 'section'] });
+        for (const doc of docs) if (doc.exists) profiles.set(doc.id, doc.data()!);
+    }
+    return profiles;
+}
+
 export async function teamsPost(request: Request) {
     return response(async () => {
         const context = await organiser(request, 'teams');
         const data = teamInput.parse(await request.json());
         const ref = editions().doc(data.editionId);
-        await scoped(context, ref, data.action === 'list' ? 'view' : 'manage');
+        const canRead = data.action === 'directory' || (data.action === 'list' && !data.contacts);
+        await scoped(context, ref, canRead ? 'view' : 'manage');
         const edition = await getEdition(ref);
-        if (data.action === 'list') return list(ref, 'teams', data);
+        if (data.action === 'directory') {
+            const [teams, statements] = await Promise.all([
+                ref.collection('teams').where('status', '==', 'active').select('name', 'label', 'leaderUid', 'members', 'domainId', 'hackopolyTeamId').limit(MAX_TEAMS).get(),
+                data.statements ? ref.collection('statements').select('code', 'title', 'domainId', 'published', 'archived', 'finalPrice').limit(MAX_STATEMENTS).get() : null,
+            ]);
+            return { teams: teams.docs.map(row => ({ id: row.id, name: asText(row.get('name')) ?? 'Unnamed team', label: asText(row.get('label')) ?? '',
+                captain: asText((row.get('members') as Member[] | undefined)?.find(member => member.uid === row.get('leaderUid'))?.name),
+                domainId: asText(row.get('domainId')), hackopolyTeamId: asText(row.get('hackopolyTeamId')) })),
+            statements: statements?.docs.map(row => ({ id: row.id, title: asText(row.get('title')) ?? 'Untitled statement', code: asText(row.get('code')) ?? '',
+                domainId: asText(row.get('domainId')), published: row.get('published') === true, archived: row.get('archived') === true, priced: row.get('finalPrice') != null })) ?? [] } satisfies Directory;
+        }
+        if (data.action === 'list') {
+            const page = await list(ref, 'teams', data);
+            if (!data.contacts) return page;
+            const rows = page.rows as unknown as (Team & { id: string })[];
+            const uids = [...new Set(rows.flatMap(row => (row.members ?? []).map(member => member.uid)))];
+            const profiles = await rosterProfiles(uids);
+            // Invited external accounts can exist without a student profile.
+            const missing = uids.filter(uid => id.safeParse(uid).success && !asText(profiles.get(uid)?.email));
+            const emails = new Map<string, string>();
+            for (let i = 0; i < missing.length; i += 100) {
+                const result = await getAdminAuth().getUsers(missing.slice(i, i + 100).map(uid => ({ uid }))).catch(() => null);
+                for (const account of result?.users ?? []) if (account.email) emails.set(account.uid, account.email);
+            }
+            return { ...page, rows: rows.map(row => ({ ...row, members: (row.members ?? []).map(member => ({ ...member, email: asText(profiles.get(member.uid)?.email) ?? emails.get(member.uid) ?? null })) })) };
+        }
+        if (data.action === 'backfillIds') return db().runTransaction(async tx => {
+            const snapshot = await tx.get(ref);
+            need(edition.eventId && snapshot.get('eventId') === edition.eventId, 'WRONG_STAGE', 'This edition has no linked registration event.');
+            need(!snapshot.get('operationId'), 'BUSY', 'Wait for the edition operation to finish before assigning team IDs.', 503);
+            const query = db().collection('registrations').where('eventId', '==', edition.eventId).orderBy('__name__');
+            const docs = (await tx.get((data.cursor ? query.startAfter(data.cursor) : query).limit(101))).docs;
+            const page = docs.slice(0, 100);
+            const eligible = page.filter(row => approvedRegistration(row.data()) && !visibleTeamId(row.data()));
+            const linked = await linkedIdentityDocs(tx, ref, eligible.map(row => row.id));
+            const ids = teamIdAllocator(tx, ref, snapshot.data()!);
+            for (const row of eligible) {
+                const result = ids.update(row.data(), {});
+                tx.update(row.ref, result);
+                for (const target of linked.get(row.id) ?? []) tx.update(target, { hackopolyTeamId: result.hackopolyTeamId });
+            }
+            ids.commit();
+            if ([...linked.values()].some(targets => targets.length)) tx.update(ref, { historicalTeamIdsBackfilled: true });
+            if (eligible.length) audit(tx, ref, context.uid, 'team.ids.backfill', ref.id, page.at(-1)!.id, null, { assigned: eligible.length });
+            return { assigned: eligible.length, next: docs.length > 100 ? page.at(-1)?.id ?? null : null };
+        });
+        if (data.action === 'registrations' || data.action === 'preview') {
+            need(edition.eventId, 'WRONG_STAGE', 'This edition has no linked registration event.');
+            const event = (await db().collection('events').doc(edition.eventId).get()).data();
+            if (data.action === 'preview') need(edition.stage === 'setup' && event && isPublished(event) && registrationPhase(event) === 'closed' && edition.rules,
+                'WRONG_STAGE', 'Close linked registration during setup before importing teams.');
+            let query = db().collection('registrations').where('eventId', '==', edition.eventId).orderBy('__name__');
+            if (data.action === 'registrations' && data.shortId) query = query.where('hackopolyTeamId', '==', data.shortId);
+            const rows = (await (data.cursor ? query.startAfter(data.cursor) : query).limit(data.limit + 1).get()).docs;
+            const page = rows.slice(0, data.limit);
+            const [profiles, mappings] = await Promise.all([
+                rosterProfiles(page.flatMap(row => registrationRoster(row.data()).members.map(member => member.uid))),
+                page.length ? db().getAll(...page.map(row => ref.collection('registrations').doc(row.id))) : [],
+            ]);
+            const linkedRefs = [...new Set(mappings.map(row => row.get('teamId')).filter((uid): uid is string => id.safeParse(uid).success))];
+            const linked = new Map(linkedRefs.length ? (await db().getAll(...linkedRefs.map(uid => ref.collection('teams').doc(uid)), { fieldMask: ['domainId', 'status'] })).map(doc => [doc.id, doc.data()] as const) : []);
+            return { rows: page.map((row, index) => {
+                const registration = row.data();
+                const roster = registrationRoster(registration, profiles);
+                const candidate = edition.rules && validRegistration(registration, edition.eventId!, edition.rules);
+                const mapped = mappings[index];
+                const team = linked.get(mapped.get('teamId'));
+                const min = event?.minTeamSize ?? edition.rules?.teamMinSize ?? null;
+                const max = event?.maxTeamSize ?? edition.rules?.teamMaxSize ?? null;
+                const importStatus = !candidate ? 'ineligible' : !mapped.exists ? 'new' : team?.status !== 'active' ? 'unavailable' : mapped.get('fingerprint') === digest(candidate) ? 'imported' : 'changed';
+                const issues = rosterIssues(roster.memberCount, min, max, roster.members.some(member => member.captain && Boolean(member.uid)), roster.inconsistent);
+                if (!asText(registration.teamName)) issues.push('Team name not recorded');
+                if (mapped.exists && team?.status !== 'active') issues.push('Linked team is withdrawn or missing');
+                if (mapped.exists && (!candidate || importStatus === 'changed')) issues.push('Registration no longer matches the imported roster');
+                const registeredAt = registration.registeredAt;
+                return { id: row.id, hackopolyTeamId: visibleTeamId(registration), teamName: asText(registration.teamName), members: roster.members, memberCount: roster.memberCount, min, max, issues,
+                    registeredAt: typeof registeredAt?.toMillis === 'function' ? registeredAt.toMillis() : typeof registeredAt === 'number' ? registeredAt : null,
+                    domainId: asText(team?.domainId) ?? asText(registration.domainId), registrationStatus: registration.status ?? null, approvalStatus: registration.approvalStatus ?? null,
+                    status: data.action === 'preview' ? importStatus : registration.status ?? null, importStatus, teamId: mapped.get('teamId') ?? null };
+            }), next: rows.length > data.limit ? page.at(-1)?.id ?? null : null };
+        }
         need(edition.rules, 'INVALID', 'Configure edition rules first.', 400);
         const rules = edition.rules;
         if (data.action === 'lookup') {
             need(edition.status !== 'archived' && edition.stage === 'setup' && !edition.outcome, 'WRONG_STAGE', 'Account lookup is available only during setup.');
             const account = await getAdminAuth().getUserByEmail(data.email.trim().toLowerCase()).catch(() => null);
             if (!account) return { member: null };
-            const staff = await db().collection('admins').doc(account.uid).get();
+            const [staff, profile] = await Promise.all([db().collection('admins').doc(account.uid).get(),
+                account.displayName ? null : db().collection('users').doc(account.uid).get()]);
             const kind = participantKind(account.email, account.emailVerified, account.disabled || staff.exists, rules);
-            return { member: kind ? { uid: account.uid, name: account.displayName || 'Participant', kind } : null };
-        }
-        if (data.action === 'preview' || data.action === 'registrations') {
-            need(edition.eventId && edition.stage === 'setup', 'WRONG_STAGE', 'Link an event and use setup before importing.');
-            const event = (await db().collection('events').doc(edition.eventId).get()).data();
-            need(event && isPublished(event) && (data.action === 'registrations' || registrationPhase(event) === 'closed'), 'WRONG_STAGE', 'Close linked registration before importing.');
-            const query = db().collection('registrations').where('eventId', '==', edition.eventId).orderBy('__name__');
-            const rows = (await (data.cursor ? query.startAfter(data.cursor) : query).limit(data.limit + 1).get()).docs;
-            const page = rows.slice(0, data.limit);
-            if (data.action === 'registrations') return { rows: page.map(row => ({ id: row.id, teamName: row.get('teamName') ?? null, memberCount: row.get('participantIds')?.length ?? 0, status: row.get('status'), approvalStatus: row.get('approvalStatus') ?? null })), next: rows.length > data.limit ? page.at(-1)?.id ?? null : null };
-            const mappings = page.length ? await db().getAll(...page.map(row => ref.collection('registrations').doc(row.id))) : [];
-            return { rows: page.map((row, index) => {
-                const candidate = validRegistration(row.data(), edition.eventId!, rules);
-                const mapped = mappings[index];
-                return { id: row.id, teamName: candidate?.name ?? null, memberCount: candidate?.memberIds.length ?? 0,
-                    status: !candidate ? 'ineligible' : !mapped.exists ? 'new' : mapped.get('fingerprint') === digest(candidate) ? 'imported' : 'changed' };
-            }), next: rows.length > data.limit ? page.at(-1)?.id ?? null : null };
+            return { member: kind ? { uid: account.uid, name: asText(account.displayName) ?? asText(profile?.get('displayName')) ?? 'Participant', kind, email: account.email ?? null } : null };
         }
         if (data.action === 'withdraw') return db().runTransaction(async tx => {
             await scoped(context, ref, 'manage', tx);
@@ -131,17 +212,20 @@ export async function teamsPost(request: Request) {
 
             need(!data.domainId || fresh.rules.domains.some(domain => domain.id === data.domainId), 'WRONG_DOMAIN', 'Choose a configured domain.');
             const mapping = registrationRef ? ref.collection('registrations').doc(registrationRef.id) : null;
+            let hackopolyTeamId: string | null = null;
             let existingTeamId = data.action === 'edit' ? data.teamId : null;
             if (registrationRef && mapping) {
                 const [event, registration, previous] = await Promise.all([readLinked(tx, fresh), tx.get(registrationRef), tx.get(mapping)]);
                 need(event && isPublished(event) && registrationPhase(event) === 'closed', 'WRONG_STAGE', 'Close linked registration before importing.');
                 need(digest(validRegistration(registration.data(), fresh.eventId ?? '', fresh.rules)) === digest(candidate), 'CONFLICT', 'Registration changed. Preview again.');
+                const registrationData = registration.data()!;
+                hackopolyTeamId = visibleTeamId(registrationData);
                 if (previous.exists && data.action === 'reconcile') existingTeamId = previous.get('teamId');
                 else if (previous.exists) {
                     need(previous.get('fingerprint') === digest(candidate), 'CONFLICT', 'Imported registration changed. Resolve the roster conflict explicitly.');
                     const mappedTeam = (await tx.get(ref.collection('teams').doc(previous.get('teamId')))).data();
                     need(mappedTeam?.status === 'active', 'CONFLICT', 'This imported team was withdrawn. Resolve the linked event registration before continuing.');
-                    return op.save({ teamId: previous.get('teamId'), alreadyImported: true });
+                    return op.save({ teamId: previous.get('teamId'), alreadyImported: true, hackopolyTeamId });
                 }
             }
             need(data.action !== 'reconcile' || existingTeamId, 'CONFLICT', 'Import this registration first.');
@@ -168,7 +252,7 @@ export async function teamsPost(request: Request) {
                 members.length - (previous?.members.length ?? 0), candidate.memberIds.filter(uid => !oldMemberIds.has(uid))) : () => {};
             const now = Date.now();
             const team: Team = { label: previous?.label ?? `HKP${fresh.code.replaceAll('-', '')}-${String(fresh.nextTeamNo).padStart(3, '0')}`,
-                name, domainId: data.domainId, leaderUid: candidate.leaderUid, members, status: 'active', registrationId: registrationRef?.id ?? null,
+                name, hackopolyTeamId: registrationRef ? hackopolyTeamId : previous?.hackopolyTeamId ?? null, domainId: data.domainId, leaderUid: candidate.leaderUid, members, status: 'active', registrationId: registrationRef?.id ?? null,
                 wallet: 0, board: 0, initialWallet: null, initialBoard: null, interestIds: [], purchaseCount: 0, attacksUsed: 0, timesChallenged: 0,
                 surrendered: false, pendingBattle: null, revision: previous ? previous.revision + 1 : 0, createdAt: previous?.createdAt ?? now };
             reserve();
@@ -190,7 +274,7 @@ export async function teamsPost(request: Request) {
             if (registrationRef && mapping) tx.set(mapping, { teamId: target.id, registrationId: registrationRef.id, memberIds: candidate.memberIds, fingerprint: digest(candidate), createdAt: now });
             if (!existingTeamId) tx.update(ref, { nextTeamNo: fresh.nextTeamNo + 1, teamCount: fresh.teamCount + 1 });
             audit(tx, ref, context.uid, `team.${data.action}`, target.id, data.requestId, 'reason' in data ? data.reason : null);
-            return op.save({ teamId: target.id, label: team.label });
+            return op.save({ teamId: target.id, label: team.label, hackopolyTeamId: team.hackopolyTeamId });
         });
     });
 }

@@ -89,6 +89,23 @@
 .hk-score b:first-child { display:grid; place-items:center; min-width:2.5rem; aspect-ratio:1; background:var(--hk-raised); }
 .hk-score:first-child b:first-child { background:var(--hk-accent); color:var(--hk-ink); }
 @media(max-width: 500px) { .hk-masthead { align-items:start; } .hk-market { flex-direction:column; } }
+.hk-admin-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.75rem; }
+.hk-admin-filters label { display:grid; align-content:start; gap:.25rem; font-size:.875rem; min-width:0; }
+.hk-admin-filters .hk-input { width:100%; }
+.hk-admin button[aria-pressed="true"] { border-color:var(--hk-accent); color:var(--hk-accent); }
+.hk-admin-roster-list, .hk-admin-members { margin:0; padding:0; list-style:none; }
+.hk-admin-team-summary > span { vertical-align:middle; }
+.hk-admin-team-summary .hk-actions { display:inline-flex; margin-inline-start:1rem; vertical-align:middle; }
+.hk-admin-team-summary, .hk-admin-team-detail { overflow-wrap:anywhere; }
+.hk-admin-team-detail { padding:.5rem 0; }
+.hk-admin-members { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.75rem; }
+.hk-admin-members li { border:1px solid var(--hk-line); background:var(--hk-bg); padding:.75rem; display:grid; gap:.5rem; align-content:start; min-width:0; }
+.hk-admin-members dt { color:var(--hk-muted); }
+.hk-admin-members dd { margin-bottom:.25rem; }
+.hk-admin-warning { color:var(--color-warning, #f2c879); }
+.hk-admin-table { width:100%; text-align:left; font-size:.875rem; }
+.hk-admin-table th, .hk-admin-table td { padding:.65rem; vertical-align:top; border-bottom:1px solid var(--hk-line); }
+@media (max-width: 640px) { .hk-admin-team-summary .hk-actions { display:flex; margin:.5rem 0 0; } }
 .hk-ops-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:1px; border:1px solid var(--hk-line); background:var(--hk-line); }
 .hk-ops-metrics > div { background:var(--hk-bg); padding:.75rem; }
 .hk-ops-metrics dt { color:var(--hk-muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; }

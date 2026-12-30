@@ -20,7 +20,7 @@ export async function snapshotInputs(tx: Transaction, ref: DocumentReference, ed
         need(teams.every(row => !row.team.pendingBattle), 'CONFLICT', 'Resolve all pending battles before freezing.');
         const pending = await tx.get(ref.collection('battles').where('status', '==', 'pending').limit(1));
         need(pending.empty, 'CONFLICT', 'Resolve all pending battles before freezing.');
-        const rows = rank(teams.map(({ id, team }) => ({ teamId: id, label: team.label, name: team.name, domainId: team.domainId, points: rules.liveAuction && rules.auctionBoardFormula === 'nonnegative-times-multiplier'
+        const rows = rank(teams.map(({ id, team }) => ({ teamId: id, hackopolyTeamId: team.hackopolyTeamId ?? null, label: team.label, name: team.name, domainId: team.domainId, points: rules.liveAuction && rules.auctionBoardFormula === 'nonnegative-times-multiplier'
                 ? Math.max(0, team.board) * (team.auction?.multiplier ?? 1) : rules.sharedWallet ? team.wallet : team.board,
             ...(rules.liveAuction ? { rawBoard: team.board, adjustedBoard: rules.auctionBoardFormula === 'nonnegative-times-multiplier' ? Math.max(0, team.board) * (team.auction?.multiplier ?? 1) : null } : {}),
             ...(team.auction ? { auction: { statement: team.auction.title, starting: team.initialWallet ?? 100, expenditure: team.auction.paid, remaining: team.wallet, multiplier: team.auction.multiplier, method: team.auction.method } } : {}) })));

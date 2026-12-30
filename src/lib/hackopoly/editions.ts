@@ -24,7 +24,7 @@ function eventFields(edition: Details & { code: string }, timing?: z.infer<typeo
 }
 const input = z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('list'), ...pageInput }),
-    z.strictObject({ action: z.literal('get'), editionId: id }),
+    z.strictObject({ action: z.literal('get'), editionId: id, registrationStats: z.boolean().optional(), auctionProgress: z.boolean().optional() }),
     z.strictObject({ action: z.literal('create'), code, name: text(120), rehearsal: z.boolean(), sourceId: id.optional(), requestId, details: detailsSchema.optional(), schedule: schedule.optional() }),
     z.strictObject({ action: z.literal('update'), ...base, details: detailsSchema, eventId: id.nullable().optional(), schedule: schedule.optional() }),
     z.strictObject({ action: z.enum(['approveRegistration', 'approveRules', 'publish', 'unpublish', 'archive', 'closeRegistration', 'reopenRegistration']), ...base, confirmed: z.literal(true) }),
@@ -97,7 +97,7 @@ export async function editionsPost(request: Request) {
                     archiveSummary: '', name: data.name, schemaVersion: 1, code: data.code, rehearsal: data.rehearsal, status: 'draft', eventId,
                     revision: 0, ruleRevision: 0, stage: 'setup', createdAt: now, updatedAt: now, outcome: null, cancelledAt: null,
                     cancellationReason: null, stageEndsAt: null, pausedRemainingMs: null, priceVersion: 0, pricesFinalisedAt: null,
-                    purchasesClosed: false, operationId: null, frozenRevision: null, publishedResultRevision: null, nextTeamNo: 1, teamCount: 0,
+                    purchasesClosed: false, operationId: null, frozenRevision: null, publishedResultRevision: null, nextTeamNo: 1, nextHackopolyTeamNo: 1, teamCount: 0,
                     registrationApproval: null, approval: null };
                 tx.create(ref, edition);
                 if (eventId) {
@@ -213,7 +213,17 @@ export async function editionsPost(request: Request) {
             }, { readOnly: true });
             const ownedSetup = edition.stage === 'setup' && !edition.outcome && event?.hackopolyCode === edition.code && Boolean(edition.eventId);
             const unused = ownedSetup && (await db().collection('registrations').where('eventId', '==', edition.eventId).limit(1).get()).empty;
-            return { edition, canDeleteDraft: !edition.rehearsal && edition.status === 'draft' && (edition.operationId === 'rehearsal-delete' || unused),
+            const registrations = db().collection('registrations').where('eventId', '==', edition.eventId);
+            const domains = data.auctionProgress && edition.rules?.liveAuction && edition.stage !== 'setup' ? edition.rules.domains : [];
+            const [counts, rooms] = await Promise.all([
+                data.registrationStats && edition.eventId && event ? Promise.all([
+                    registrations.count().get(), registrations.where('status', 'in', ['registered', 'waitlisted']).where('approvalStatus', '==', 'pending').count().get(),
+                ]).then(([total, pending]) => ({ total: total.data().count, pending: pending.data().count })).catch(() => null) : null,
+                domains.length ? db().getAll(...domains.map(domain => ref.collection('auctionLive').doc(domain.id)), { fieldMask: ['complete', 'pass', 'cursor', 'round.pausedMs', 'round.deadline', 'round.settled'] }) : [],
+            ]);
+            const auction = rooms.map((room, index) => ({ id: domains[index].id, name: domains[index].name, pass: room.get('pass') ?? null,
+                status: !room.exists ? 'Not started' : room.get('complete') ? 'Complete' : room.get('round.settled') ? 'Round settled' : room.get('round.pausedMs') != null ? 'Paused' : room.get('round.deadline') ? 'Bidding round' : 'Preparing' }));
+            return { edition, counts, auction, canDeleteDraft: !edition.rehearsal && edition.status === 'draft' && (edition.operationId === 'rehearsal-delete' || unused),
                 canUnpublish: edition.status === 'published' && edition.stage === 'setup' && (edition.rehearsal || !ownedSetup || unused),
                 registration: event ? { manuallyClosed: event.registrationStatus === 'closed' && event.hackopolyNeedsApproval !== true, opensAt: event.registrationOpensAt ?? null, closesAt: event.registrationClosesAt ?? null, status: registrationPhase(event), requireApproval: event.requireApproval === true } : null, registrationBlockers: registrationBlockers(edition, event), registrationApproved: edition.registrationApproval?.digest === registrationDigest(edition, event) };
         }

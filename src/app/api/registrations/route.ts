@@ -5,6 +5,7 @@ import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import { teamRegistrationSchema } from '@/lib/schemas';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { getAdminContext, hasPermission, logServerActivity } from '@/lib/serverAuthz';
+import { linkedIdentityDocs, teamIdAllocator } from '@/lib/hackopoly/teamIds';
 import { canHackopoly } from '@/lib/hackopoly/access';
 import { countActiveParticipants, isPublished, registrationPhase } from '@/lib/registrationCapacity';
 
@@ -101,27 +102,33 @@ function placement(event: DocumentData, memberCount: number) {
     return {status: memberCount < (event.minTeamSize || 1) ? 'forming' : 'registered',
         approvalStatus: event.requireApproval ? 'pending' : 'approved'};
 }
-function promote(tx: Transaction, event: DocumentData, rows: Row[]) {
+type TeamIds = ReturnType<typeof teamIdAllocator>;
+function promote(tx: Transaction, event: DocumentData, rows: Row[], ids?: TeamIds) {
     if (!event.enableWaitlist || event.status === 'past') return 0;
     let promoted = 0;
     for (const row of rows.filter(r => r.data.status === 'waitlisted' && !r.data.manualWaitlist)
         .sort((a,b) => (a.data.registeredAt?.seconds || 0) - (b.data.registeredAt?.seconds || 0))) {
         if (!fits(event, rows, row.data)) continue;
-        const update = placement(event, row.data.participantIds?.length || 1);
+        const placementUpdate = placement(event, row.data.participantIds?.length || 1);
+        const update = ids?.update(row.data, placementUpdate) ?? placementUpdate;
         tx.update(row.ref, update);
         Object.assign(row.data, update);
         promoted++;
     }
     return promoted;
 }
-async function roster<T>(eventId: string, change: (tx: Transaction, event: DocumentData, rows: Row[]) => Promise<T>, admin = false) {
+async function roster<T>(eventId: string, change: (tx: Transaction, event: DocumentData, rows: Row[], hackopoly?: { ref: DocumentReference; edition: DocumentData; ids: TeamIds }) => Promise<T>, admin = false) {
     const ref = db().collection('events').doc(eventId);
     return db().runTransaction(async tx => {
         const event = (await tx.get(ref)).data();
         if (!event || !isPublished(event)) throw new ApiError('Event not found.', 404);
         const snap = await tx.get(db().collection('registrations').where('eventId', '==', eventId));
         const rows = snap.docs.map(d => ({ref:d.ref as DocumentReference, data:d.data()}));
-        const result = await change(tx, event, rows);
+        const editionRef = event.hackopolyCode && eventId.startsWith('hackopoly-') ? db().collection('hackopoly').doc(eventId.slice('hackopoly-'.length)) : null;
+        const edition = editionRef ? (await tx.get(editionRef)).data() : null;
+        const hackopoly = editionRef && edition?.eventId === eventId ? { ref: editionRef, edition, ids: teamIdAllocator(tx, editionRef, edition) } : undefined;
+        const result = await change(tx, event, rows, hackopoly);
+        hackopoly?.ids.commit();
         if (!admin && registrationPhase(event) !== 'open') throw new ApiError('Registrations are closed.');
         tx.update(ref, {rosterRevision: FieldValue.increment(1)});
         return result;
@@ -129,7 +136,7 @@ async function roster<T>(eventId: string, change: (tx: Transaction, event: Docum
 }
 async function register(uid: string, body: Body) {
     const eventId = text(body,'eventId');
-    return roster(eventId, async (tx,event,rows) => {
+    return roster(eventId, async (tx,event,rows,hackopoly) => {
         const [userSnap, adminSnap] = await Promise.all([
             tx.get(db().collection('users').doc(uid)),
             tx.get(db().collection('admins').doc(uid)),
@@ -153,8 +160,9 @@ async function register(uid: string, body: Body) {
             if (!event.enableWaitlist) throw new ApiError('Not enough places available.');
             entry.status = 'waitlisted';
         }
-        tx.create(ref,entry);
-        return {registrationId:ref.id, waitlisted:entry.status === 'waitlisted'};
+        const approved = hackopoly?.ids.update({}, entry) ?? entry;
+        tx.create(ref, approved);
+        return {registrationId:ref.id, hackopolyTeamId: approved.hackopolyTeamId ?? null, waitlisted:entry.status === 'waitlisted'};
     });
 }
 
@@ -218,7 +226,7 @@ async function respond(uid: string, body: Body) {
     const ref = db().collection('invitations').doc(text(body,'invitationId'));
     const initial = await ref.get();
     if (initial.data()?.targetUserId !== uid) throw new ApiError('Invitation unavailable.',403);
-    return roster(initial.data()!.eventId, async (tx,event,rows) => {
+    return roster(initial.data()!.eventId, async (tx,event,rows,hackopoly) => {
         const snapshot = await tx.get(ref);
         const inv = snapshot.data();
         if (!inv || inv.targetUserId !== uid || inv.status !== 'pending' || !snapshot.updateTime?.isEqual(initial.updateTime!)) throw new ApiError('Invitation changed. Refresh and try again.');
@@ -245,7 +253,11 @@ async function respond(uid: string, body: Body) {
             pendingRequests:FieldValue.arrayRemove(memberId)};
         if (team.data.status === 'waitlisted') update.status = 'waitlisted';
         else if (!fits(event,rows.filter(r => r !== team),{...team.data,...update})) throw new ApiError('Event is full.');
-        tx.update(team.ref,update);
+        const identity: DocumentData = hackopoly?.ids.update(team.data, update) ?? update;
+        const linked = hackopoly && 'hackopolyTeamId' in identity && identity.hackopolyTeamId !== team.data.hackopolyTeamId
+            ? await linkedIdentityDocs(tx, hackopoly.ref, [team.ref.id]) : null;
+        tx.update(team.ref,identity);
+        for (const ref of linked?.get(team.ref.id) ?? []) tx.update(ref, { hackopolyTeamId: identity.hackopolyTeamId });
         tx.update(ref,{status:'accepted',respondedAt:Timestamp.now()});
     });
 }
@@ -271,7 +283,7 @@ async function availableTeams(uid: string, body: Body) {
 
 async function leave(uid: string, body: Body, admin = false, leaderOnly = false) {
     const eventId = text(body,'eventId');
-    return roster(eventId, async (tx,event,rows) => {
+    return roster(eventId, async (tx,event,rows,hackopoly) => {
         const reg = rows.find(r => includesUser(r,uid));
         if (!reg || (body.leaderId && reg.data.userId !== body.leaderId)) throw new ApiError('Registration not found.',404);
         const isTeam = Boolean(reg.data.teamName);
@@ -279,19 +291,24 @@ async function leave(uid: string, body: Body, admin = false, leaderOnly = false)
         if (leaderOnly && (!isLeader || !isTeam)) throw new ApiError('Only leaders can delete teams.',403);
         if (reg.data.status === 'attended' || Object.values(reg.data.attendance || {}).some(Boolean)) throw new ApiError('Cannot change a roster with attendance.');
         const invites = await tx.get(db().collection('invitations').where('registrationId','==',reg.ref.id));
+        const linked = hackopoly ? await linkedIdentityDocs(tx, hackopoly.ref, [reg.ref.id]) : null;
         if (isTeam && !isLeader) {
             const members = reg.data.teamMembers.filter((m: DocumentData) => m.userId !== uid);
             const update = placement(event,members.length+1);
             if (reg.data.status === 'waitlisted') update.status = 'waitlisted';
-            tx.update(reg.ref,{...update,teamMembers:members,participantIds:FieldValue.arrayRemove(uid)});
+            if (reg.data.approvalStatus === 'rejected') { update.status = 'cancelled'; update.approvalStatus = 'rejected'; }
+            const identity = hackopoly?.ids.update(reg.data, update) ?? update;
+            tx.update(reg.ref,{...identity,teamMembers:members,participantIds:FieldValue.arrayRemove(uid)});
+            if ('hackopolyTeamId' in identity) for (const ref of linked?.get(reg.ref.id) ?? []) tx.update(ref, { hackopolyTeamId: identity.hackopolyTeamId });
             reg.data.participantIds = reg.data.participantIds.filter((id:string) => id !== uid);
             invites.docs.filter(d => [d.data().senderId,d.data().targetUserId].includes(uid)).forEach(d => tx.delete(d.ref));
-            return {leftTeam: true, promoted:promote(tx,event,rows)};
+            return {leftTeam: true, promoted:promote(tx,event,rows,hackopoly?.ids)};
         }
         // Individual or team leader
         invites.forEach(d => tx.delete(d.ref));
         tx.delete(reg.ref);
-        return {unregistered:true,promoted:promote(tx,event,rows.filter(r => r !== reg))};
+        for (const ref of linked?.get(reg.ref.id) ?? []) tx.update(ref, { hackopolyTeamId: null });
+        return {unregistered:true,promoted:promote(tx,event,rows.filter(r => r !== reg),hackopoly?.ids)};
     },admin);
 }
 async function removeMember(uid:string,body:Body) {
@@ -305,26 +322,46 @@ const deleteTeam = (uid:string, body:Body) => leave(uid,body,false,true);
 const removeRegistration = (body:Body) => leave(text(body,'targetUserId'),body,true);
 
 async function review(body:Body, allowOrdinary: boolean, allowHackopoly: boolean) {
-    const id = text(body,'registrationId');
+    const batch = body.action === 'bulkApproveRegistrations';
+    const supplied = batch ? body.registrationIds : [body.registrationId];
+    if (!Array.isArray(supplied) || !supplied.length || supplied.length > 50) throw new ApiError('Select between 1 and 50 registrations.');
+    const ids = [...new Set(supplied.map(registrationId => text({ registrationId }, 'registrationId')))];
+    const decision = batch ? 'approve' : body.decision;
     const eventId = text(body,'eventId');
-    return roster(eventId,async (tx,event,rows) => {
-        if (event.hackopolyCode || !allowOrdinary) {
-            if (!allowHackopoly) throw new ApiError('Your Club Role cannot review this registration.', 403);
-            const editionId = eventId.startsWith('hackopoly-') ? eventId.slice('hackopoly-'.length) : '';
-            if (!event.hackopolyCode || !editionId) throw new ApiError('Not a Hackopoly registration.', 403);
-            const edition = (await tx.get(db().collection('hackopoly').doc(editionId))).data();
-            if (edition?.eventId !== eventId || edition.status !== 'published' || edition.stage !== 'setup' || edition.outcome || edition.operationId) throw new ApiError('This edition is no longer reviewing registrations.', 409);
+    return roster(eventId,async (tx,event,rows,hackopoly) => {
+        if (event.hackopolyCode || batch || !allowOrdinary) {
+            if (!allowHackopoly || !hackopoly) throw new ApiError('Your Club Role cannot review this registration.', 403);
+            const { edition } = hackopoly;
+            if (edition.status !== 'published' || edition.stage !== 'setup' || edition.outcome || edition.operationId) throw new ApiError('This edition is no longer reviewing registrations.', 409);
         }
-        const reg = rows.find(r => r.ref.id === id);
-        if (!reg || reg.data.status === 'attended' || Object.values(reg.data.attendance || {}).some(Boolean)) throw new ApiError('Registration unavailable or already attended.');
-        if (body.decision === 'waitlist') {
-            tx.update(reg.ref,{status:'waitlisted',manualWaitlist:true,approvalStatus:'pending'});
-            return {promoted:promote(tx,event,rows.filter(r => r !== reg))};
+        const byId = new Map(rows.map(row => [row.ref.id, row]));
+        const selected = ids.map(id => {
+            const reg = byId.get(id);
+            if (!reg || reg.data.status === 'attended' || Object.values(reg.data.attendance || {}).some(Boolean)) throw new ApiError('A selected registration is unavailable or already attended.');
+            return reg;
+        });
+        const linked = hackopoly ? await linkedIdentityDocs(tx, hackopoly.ref, ids) : null;
+        const update = (reg: Row, patch: DocumentData) => {
+            const result = hackopoly?.ids.update(reg.data, patch) ?? patch;
+            tx.update(reg.ref, result);
+            if ('hackopolyTeamId' in result) for (const ref of linked?.get(reg.ref.id) ?? []) tx.update(ref, { hackopolyTeamId: result.hackopolyTeamId });
+            Object.assign(reg.data, result);
+            return { registrationId: reg.ref.id, hackopolyTeamId: result.hackopolyTeamId ?? null };
+        };
+        if (decision === 'waitlist' || decision === 'reject' && hackopoly) {
+            const reg = selected[0];
+            const rejected = decision === 'reject';
+            update(reg, { status: rejected ? 'cancelled' : 'waitlisted', manualWaitlist: !rejected, approvalStatus: rejected ? 'rejected' : 'pending' });
+            return { promoted: promote(tx, event, rows.filter(row => row !== reg), hackopoly?.ids) };
         }
-        if (body.decision !== 'approve' || (reg.data.participantIds?.length || 1) < (event.minTeamSize || 1)) throw new ApiError('Team is incomplete or decision is invalid.');
-        if (!fits(event,rows.filter(r => r !== reg),reg.data)) throw new ApiError('Not enough places.');
-        tx.update(reg.ref,{status:'registered',manualWaitlist:false,approvalStatus:'approved'});
-        return {approved:true};
+        if (decision !== 'approve') throw new ApiError('Select a valid registration decision.');
+        const approvals = selected.map(reg => {
+            const size = reg.data.participantIds?.length || 1;
+            if (size < (event.minTeamSize || 1) || hackopoly && event.maxTeamSize && size > event.maxTeamSize) throw new ApiError('A selected team does not meet the permitted roster size.');
+            if (!fits(event, rows.filter(row => row !== reg), reg.data)) throw new ApiError('Not enough places for the selected teams.');
+            return update(reg, { status: 'registered', manualWaitlist: false, approvalStatus: 'approved' });
+        });
+        return batch ? { approvals } : { approved: true, hackopolyTeamId: approvals[0].hackopolyTeamId };
     },true);
 }
 
@@ -446,23 +483,24 @@ export async function POST(request: Request) {
         // Admin-only action: verified here (server-side) rather than sitting in
         // the student action table. Any signed-in student could previously call
         // it with another student's uid and delete their registration.
-        if (actionName === 'removeRegistration' || actionName === 'reviewRegistration' || actionName === 'markAttendance') {
+        const reviewing = actionName === 'reviewRegistration' || actionName === 'bulkApproveRegistrations';
+        if (actionName === 'removeRegistration' || reviewing || actionName === 'markAttendance') {
             const ctx = await getAdminContext(request);
             if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-            const scoped = actionName === 'reviewRegistration' ? 'events.approve' : actionName === 'markAttendance' ? 'events.attendance' : null;
+            const scoped = reviewing ? 'events.approve' : actionName === 'markAttendance' ? 'events.attendance' : null;
             const hackopolyOnly = !hasPermission(ctx, 'events.manage') && !(scoped && hasPermission(ctx,scoped));
             const canReviewHackopoly = ctx.isAdmin && auth.verified && canHackopoly(ctx, 'manage');
-            if (actionName !== 'reviewRegistration' && typeof body.eventId === 'string' && body.eventId.startsWith('hackopoly-')) {
+            if (!reviewing && typeof body.eventId === 'string' && body.eventId.startsWith('hackopoly-')) {
                 return NextResponse.json({ error: 'Manage Hackopoly registrations in the Hackopoly workspace.' }, { status: 403 });
             }
-            const hackopolyReview = actionName === 'reviewRegistration' && canReviewHackopoly && typeof body.eventId === 'string' && body.eventId.startsWith('hackopoly-');
+            const hackopolyReview = reviewing && canReviewHackopoly && typeof body.eventId === 'string' && body.eventId.startsWith('hackopoly-');
             if (hackopolyOnly && !hackopolyReview) {
                 return NextResponse.json({ error: 'Forbidden: requires the "events.manage" permission' }, { status: 403 });
             }
             if (actionName !== 'removeRegistration') {
-                const result = actionName === 'reviewRegistration' ? await review(body, !hackopolyOnly, canReviewHackopoly) : await markAttendance(text(body,'targetUserId'),body,true);
+                const result = reviewing ? await review(body, !hackopolyOnly, canReviewHackopoly) : await markAttendance(text(body,'targetUserId'),body,true);
                 await logServerActivity(ctx.uid,ctx.name,`event.${actionName}`,{eventId:body.eventId,registrationId:body.registrationId ?? null,
-                    targetUserId:body.targetUserId ?? null, decision:body.decision ?? null, sessionId:body.sessionId ?? null});
+                    registrationIds: actionName === 'bulkApproveRegistrations' ? body.registrationIds : null, targetUserId:body.targetUserId ?? null, decision:body.decision ?? null, sessionId:body.sessionId ?? null});
                 return NextResponse.json(result);
             }
             const removed = await removeRegistration(body as Body);

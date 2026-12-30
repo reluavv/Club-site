@@ -451,6 +451,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                             <div className="flex items-center justify-between mb-3">
                                 <div>
                                     <p className="text-white font-bold text-lg">{teamName}</p>
+                                    {existingRegistration?.hackopolyTeamId && <p className="mt-1 font-mono text-sm font-semibold text-[var(--color-text)]">Hackopoly Team ID: {existingRegistration.hackopolyTeamId}</p>}
                                     <p className="text-gray-400 text-xs mt-0.5">
                                         {currentMemberCount >= minSize
                                             ? "Team meets the minimum size"
