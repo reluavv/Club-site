@@ -18,6 +18,7 @@ function eventFields(edition: Details & { code: string }, timing?: z.infer<typeo
     const format = (options: Intl.DateTimeFormatOptions) => edition.startsAt ? new Intl.DateTimeFormat('en-IN', { ...options, timeZone: 'Asia/Kolkata' }).format(edition.startsAt) : '';
     return { hackopolyCode: edition.code, title: edition.name, description: edition.about, venue: edition.venue, startsAt: edition.startsAt, endsAt: edition.endsAt,
         date: format({ dateStyle: 'long' }), time: edition.startsAt ? `${format({ timeStyle: 'short' })} IST` : '', eventType: 'hackathon', requireVerified: true,
+        hackopolyCollegeDomains: edition.rules?.collegeDomains ?? [],
         minTeamSize: edition.rules?.teamMinSize ?? 2, maxTeamSize: edition.rules?.teamMaxSize ?? 4, maxTeams: edition.rules?.maxTeams ?? null,
         ...(timing ? { registrationOpensAt: timing.opensAt, registrationClosesAt: timing.closesAt, requireApproval: timing.requireApproval, registrationStatus: 'open' } : {}) };
 }
@@ -26,7 +27,7 @@ const input = z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('get'), editionId: id }),
     z.strictObject({ action: z.literal('create'), code, name: text(120), rehearsal: z.boolean(), sourceId: id.optional(), requestId, details: detailsSchema.optional(), schedule: schedule.optional() }),
     z.strictObject({ action: z.literal('update'), ...base, details: detailsSchema, eventId: id.nullable().optional(), schedule: schedule.optional() }),
-    z.strictObject({ action: z.enum(['approveRegistration', 'approveRules', 'publish', 'unpublish', 'archive', 'closeRegistration']), ...base, confirmed: z.literal(true) }),
+    z.strictObject({ action: z.enum(['approveRegistration', 'approveRules', 'publish', 'unpublish', 'archive', 'closeRegistration', 'reopenRegistration']), ...base, confirmed: z.literal(true) }),
     z.strictObject({ action: z.literal('cancel'), ...base, reason: text(500), confirmed: z.literal(true) }),
     z.strictObject({ action: z.literal('publishRecap'), ...base, archiveSummary: z.string().trim().max(15000), confirmed: z.literal(true) }),
     z.strictObject({ action: z.enum(['deleteRehearsal', 'deleteDraft', 'purgeArchive']), ...base, confirmed: z.literal(true) }),
@@ -105,9 +106,9 @@ export async function editionsPost(request: Request) {
                 }
                 tx.create(key, { editionId: ref.id, actorUid: context.uid, requestId: data.requestId, hash: digest(data) });
                 for (const document of statements) {
-                    const { code, domainId, title, summary, body, basePrice } = document.data();
+                    const { code, domainId, title, summary, body, basePrice, auctionSlots } = document.data();
                     const statement = ref.collection('statements').doc();
-                    tx.create(statement, { code, domainId, title, summary, body, basePrice, published: false, archived: false,
+                    tx.create(statement, { code, domainId, title, summary, body, basePrice, auctionSlots: auctionSlots ?? null, published: false, archived: false,
                         sold: 0, finalPrice: null, priceVersion: null, createdAt: now, updatedAt: now });
                     tx.create(ref.collection('statementCodes').doc(code), { statementId: statement.id });
                 }
@@ -206,13 +207,15 @@ export async function editionsPost(request: Request) {
         }
         if (data.action === 'get') {
             await scoped(context, ref, 'view');
-            const edition = await getEdition(ref);
-            const event = edition.eventId ? await db().runTransaction(tx => readLinked(tx, edition), { readOnly: true }) : undefined;
+            const { edition, event } = await db().runTransaction(async tx => {
+                const edition = await getEdition(ref, tx);
+                return { edition, event: await readLinked(tx, edition) };
+            }, { readOnly: true });
             const ownedSetup = edition.stage === 'setup' && !edition.outcome && event?.hackopolyCode === edition.code && Boolean(edition.eventId);
             const unused = ownedSetup && (await db().collection('registrations').where('eventId', '==', edition.eventId).limit(1).get()).empty;
             return { edition, canDeleteDraft: !edition.rehearsal && edition.status === 'draft' && (edition.operationId === 'rehearsal-delete' || unused),
                 canUnpublish: edition.status === 'published' && edition.stage === 'setup' && (edition.rehearsal || !ownedSetup || unused),
-                registration: event ? { opensAt: event.registrationOpensAt ?? null, closesAt: event.registrationClosesAt ?? null, status: registrationPhase(event), requireApproval: event.requireApproval === true } : null, registrationBlockers: registrationBlockers(edition, event), registrationApproved: edition.registrationApproval?.digest === registrationDigest(edition, event) };
+                registration: event ? { manuallyClosed: event.registrationStatus === 'closed' && event.hackopolyNeedsApproval !== true, opensAt: event.registrationOpensAt ?? null, closesAt: event.registrationClosesAt ?? null, status: registrationPhase(event), requireApproval: event.requireApproval === true } : null, registrationBlockers: registrationBlockers(edition, event), registrationApproved: edition.registrationApproval?.digest === registrationDigest(edition, event) };
         }
         return db().runTransaction(async tx => {
             await scoped(context, ref, 'manage', tx);
@@ -236,22 +239,47 @@ export async function editionsPost(request: Request) {
                 }
                 const eventId = edition.eventId ?? data.eventId ?? null;
                 const linked = edition.eventId ? await readLinked(tx, edition) : undefined;
+                let registrationApproval = edition.registrationApproval;
                 if (eventId && linked?.hackopolyCode === edition.code) {
+                    const nextEvent = { ...linked, ...eventFields({ ...data.details, code: edition.code }, data.schedule) };
+                    validateSchedule(data.details, data.schedule ?? (typeof linked.registrationOpensAt === 'number' && typeof linked.registrationClosesAt === 'number' ? {
+                        opensAt: linked.registrationOpensAt, closesAt: linked.registrationClosesAt, requireApproval: linked.requireApproval === true,
+                    } : undefined));
                     const limitsChanged = data.details.rules?.teamMinSize !== edition.rules?.teamMinSize || data.details.rules?.teamMaxSize !== edition.rules?.teamMaxSize || data.details.rules?.maxTeams !== edition.rules?.maxTeams || Boolean(data.schedule && data.schedule.requireApproval !== linked.requireApproval);
                     if (limitsChanged) {
-                        const entries = await tx.get(db().collection('registrations').where('eventId', '==', eventId).limit(1));
-                        need(entries.empty, 'CONFLICT', 'Team limits and approval policy cannot change after the first registration.');
+                        const oldCap = edition.rules?.maxTeams ?? Infinity;
+                        const newCap = data.details.rules?.maxTeams ?? Infinity;
+                        const approvalChanged = (nextEvent.requireApproval === true) !== (linked.requireApproval === true);
+                        const tighterSizes = Number(nextEvent.minTeamSize) > Number(linked.minTeamSize) || Number(nextEvent.maxTeamSize) < Number(linked.maxTeamSize);
+                        if (approvalChanged || tighterSizes || newCap < oldCap) {
+                            const entries = await tx.get(db().collection('registrations').where('eventId', '==', eventId).limit(1));
+                            need(entries.empty && !linked.hackopolyReservedTeams, 'CONFLICT', 'Existing entries prevent tightening limits or changing approval policy. You can still increase capacity, widen team sizes or edit the schedule.');
+                        }
                     }
-                    tx.update(db().collection(linked.publication === 'draft' ? 'event_drafts' : 'events').doc(eventId), { ...eventFields({ ...data.details, code: edition.code }, data.schedule),
-                        ...(linked.publication === 'published' ? { registrationStatus: 'closed', hackopolyNeedsApproval: linked.hackopolyNeedsApproval === true || linked.registrationStatus !== 'closed' } : {}), updatedAt: FieldValue.serverTimestamp() });
-                }
-                update = { ...data.details, eventId, registrationApproval: null, approval: null, ruleRevision: edition.ruleRevision + 1 };
-            } else if (data.action === 'closeRegistration') {
+                    const nextDigest = registrationDigest({ ...edition, ...data.details, eventId }, nextEvent);
+                    const previouslyApproved = edition.registrationApproval?.digest === registrationDigest(edition, linked);
+                    // A manager editing an already-approved live setup would also be allowed to approve it.
+                    // Keep the existing manual open/closed state; the schedule still controls the effective phase.
+                    registrationApproval = previouslyApproved && linked.publication === 'published' ? { at: now, by: context.uid, digest: nextDigest }
+                        : edition.registrationApproval?.digest === nextDigest ? edition.registrationApproval : null;
+                    const { registrationStatus: _scheduleDefault, ...fields } = eventFields({ ...data.details, code: edition.code }, data.schedule);
+                    void _scheduleDefault;
+                    tx.update(db().collection(linked.publication === 'draft' ? 'event_drafts' : 'events').doc(eventId), { ...fields,
+                        ...(data.schedule && !linked.registrationStatus ? { registrationStatus: 'open' } : {}), updatedAt: FieldValue.serverTimestamp() });
+                } else if (eventId !== edition.eventId) registrationApproval = null;
+                const rulesChanged = digest(edition.rules) !== digest(data.details.rules);
+                update = { ...data.details, eventId, registrationApproval, approval: rulesChanged ? null : edition.approval, ruleRevision: edition.ruleRevision + Number(rulesChanged) };
+            } else if (data.action === 'closeRegistration' || data.action === 'reopenRegistration') {
                 writable(edition);
                 need(edition.status === 'published' && edition.stage === 'setup' && edition.eventId, 'WRONG_STAGE', 'Registration can only be closed during published setup.');
                 const event = await readLinked(tx, edition);
                 need(event?.hackopolyCode === edition.code, 'CONFLICT', 'Use the Events workspace to close this legacy linked event.');
-                tx.update(db().collection('events').doc(edition.eventId), { registrationStatus: 'closed', hackopolyNeedsApproval: false });
+                const reopening = data.action === 'reopenRegistration';
+                if (reopening) {
+                    need(edition.registrationApproval?.digest === registrationDigest(edition, event), 'CONFLICT', 'Approve the current registration settings first.');
+                    need(typeof event.registrationClosesAt === 'number' && event.registrationClosesAt > now, 'CONFLICT', 'Set a future registration deadline before reopening.');
+                }
+                tx.update(db().collection('events').doc(edition.eventId), { registrationStatus: reopening ? 'open' : 'closed', hackopolyNeedsApproval: false, updatedAt: FieldValue.serverTimestamp() });
                 update = {};
             } else if (data.action === 'publishRecap') {
                 need(!edition.rehearsal && edition.stage === 'completed' && !!edition.publishedResultRevision && !edition.outcome, 'WRONG_STAGE', 'Publish team results before publishing a public recap.');

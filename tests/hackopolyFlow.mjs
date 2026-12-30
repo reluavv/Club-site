@@ -365,8 +365,13 @@ try {
     assert.ok(a.teamIds.every(id => !b.teamIds.includes(id)));
     assert.notEqual(a.statementId, b.statementId);
     assert.deepEqual((await db.doc(`hackopoly/${a.editionId}`).get()).data(), prior);
+    const renewed = await fetch('http://127.0.0.1:9197/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: cto.email, password: cto.password, returnSecureToken: true }),
+    });
+    const recent = (await renewed.json()).idToken;
+    assert.ok(recent, 'Expected a fresh sign-in for destructive cleanup');
     const deleteExternal = await fetch(`${origin}/api/admin/delete-user?uid=${outsider.uid}`, {
-        method: 'DELETE', headers: { Origin: origin, Authorization: `Bearer ${cto.token}` },
+        method: 'DELETE', headers: { Origin: origin, Authorization: `Bearer ${recent}` },
     });
     assert.equal(deleteExternal.status, 200, await deleteExternal.text());
     for (const id of [a.editionId, b.editionId]) {
@@ -379,6 +384,20 @@ try {
         assert.equal(historical.edition.status, 'archived');
         assert.ok(historical.result);
     }
+    for (const format of ['csv', 'xlsx']) {
+        const report = await fetch(`${origin}/api/admin/hackopoly/export`, {
+            method: 'POST', headers: { Origin: origin, Authorization: `Bearer ${recent}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ editionId: a.editionId, report: 'scores', format }),
+        });
+        assert.equal(report.status, 200);
+        assert.match(report.headers.get('content-disposition') ?? '', new RegExp(`\\.${format}"$`));
+        if (format === 'csv') {
+            const csv = await report.text();
+            assert.match(csv, /"rank".*"total"/);
+            assert.ok(csv.includes(`TEST-${nonce}-A`));
+        } else assert.equal(Buffer.from(await report.arrayBuffer()).subarray(0, 4).toString('hex'), '504b0304');
+    }
+    console.log('Published score exports returned actual CSV and XLSX downloads.');
     const stale = await api(endpoint(false, 'purchase'), users[0].token, { ...a.purchase, requestId: randomUUID() });
     assert.equal(stale.data.code, 'CONFLICT');
     for (const [label, samples] of Object.entries(timings)) {

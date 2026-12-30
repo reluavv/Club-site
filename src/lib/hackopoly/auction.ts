@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { after } from 'next/server';
 import { z } from 'zod';
 import type { DocumentReference, Transaction } from 'firebase-admin/firestore';
-import { acceptBid, auctionProgress, BASE_BID, distribute, IDLE_MS, MAX_DOMAIN_TEAMS, maxPreferences, minimum, multiplier, type Auction, type Round } from './auctionLogic.ts';
+import { acceptBid, auctionProgress, BASE_BID, bidBase, canClaimOpeningSlot, auctionCapacities, IDLE_MS, MAX_DOMAIN_TEAMS, maxPreferences, multiplier, OPENING_BID_BASE, validBidIncrement, type Auction, type Round } from './auctionLogic.ts';
 import { id, integer, requestId, text, type Statement, type Team, type Purchase } from './model.ts';
 import { actor, audit, codes, current, currentEdition, db, digest, editions, getEdition, need, organiser, receipt, receiptRef, receiptFrom, requireEditionData, response, scoped, writable } from './server.ts';
 import { participantKind } from './logic.ts';
@@ -20,7 +20,7 @@ function projection(tx: Transaction, ref: DocumentReference, domain: string, sta
 }
 const base = { editionId: id, domainId: id, requestId };
 const student = z.discriminatedUnion('action', [
-    z.strictObject({ ...base, action: z.literal('bid'), roundId: id, amount: integer(BASE_BID, 100), teamHint: id.optional() }),
+    z.strictObject({ ...base, action: z.literal('bid'), roundId: id, expectedHighest: integer(OPENING_BID_BASE, 100), amount: integer(BASE_BID, 100), teamHint: id.optional(), opening: z.literal(true).optional() }),
     z.strictObject({ ...base, action: z.literal('tick'), roundId: id }),
     z.strictObject({ ...base, action: z.literal('preferences'), rankings: z.array(id).length(4) }),
 ]);
@@ -52,7 +52,7 @@ async function settle(tx: Transaction, ref: DocumentReference, domain: string, s
     });
     projection(tx, ref, domain, { ...state, revision: state.revision + 1,
         order: state.order.map(item => item.id === slot.id ? { ...item, remaining: item.remaining - round.bids.length } : item),
-        round: { ...round, settled: true, deadline: null } });
+        round: { ...round, settled: true, deadline: null, closedDeadline: round.deadline, settledAt: now } });
     audit(tx, ref, uid, 'auction.settle', round.id, request, null, { domain, pass: state.pass, winners: round.bids });
     return { settled: true };
 }
@@ -67,18 +67,29 @@ async function settleCurrent(ref: DocumentReference, domain: string, roundId?: s
         return (await settle(tx, ref, domain, state, state.round, 'system-auction', randomUUID())).settled;
     });
 }
-async function wakeRound(ref: DocumentReference, domain: string, roundId: string) {
+const scheduledWakes = new Map<string, number>();
+function scheduleWake(ref: DocumentReference, domain: string, roundId: string, deadline: number) {
+    const key = `${ref.id}:${domain}:${roundId}`;
+    if ((scheduledWakes.get(key) ?? 0) >= deadline) return;
+    scheduledWakes.set(key, deadline);
+    after(async () => {
+        try { await wakeRound(ref, domain, roundId, deadline, () => scheduledWakes.get(key) === deadline); }
+        finally { if (scheduledWakes.get(key) === deadline) scheduledWakes.delete(key); }
+    });
+}
+async function wakeRound(ref: DocumentReference, domain: string, roundId: string, deadline: number, currentWake: () => boolean) {
     // Short-lived wake-up independent of open browsers, with a scheduler
     // recovery path if the process is recycled or the round outlives the task.
     const limit = Date.now() + 45_000;
-    while (Date.now() < limit) {
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - Date.now())));
+    while (currentWake() && Date.now() < limit) {
         try {
+            if (await settleCurrent(ref, domain, roundId)) return;
             const state = (await auctionRef(ref, domain).get()).data() as Auction | undefined;
             const round = state?.round;
             if (!round || round.id !== roundId || round.settled || round.deadline === null || round.pausedMs !== null) return;
             const delay = round.deadline - Date.now();
             if (delay > 0) { await new Promise(resolve => setTimeout(resolve, Math.min(delay + 35, limit - Date.now()))); continue; }
-            if (await settleCurrent(ref, domain, roundId)) return;
         } catch { /* Either the probe or the transaction can fail transiently. */ }
         await new Promise(resolve => setTimeout(resolve, 250));
     }
@@ -108,6 +119,7 @@ export async function auctionSweep(request: Request) {
     });
 }
 export async function auctionGet(request: Request) {
+    const serverReceivedAt = Date.now();
     return response(async () => {
         const identity = await actor(request, 'auction-read');
         const query = z.strictObject({ code: z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,23}$/) }).parse(Object.fromEntries(new URL(request.url).searchParams));
@@ -120,7 +132,7 @@ export async function auctionGet(request: Request) {
             need(edition.rules?.liveAuction && team.domainId, 'WRONG_STAGE', 'Live auctions are not available for this team.');
             const prefs = (await tx.get(ref.collection('auctionPreferences').doc(teamId))).get('rankings') ?? null;
             const statements = (await tx.get(ref.collection('statements').where('domainId', '==', team.domainId).limit(5))).docs;
-            return { editionId: selected, domainId: team.domainId, teamId, serverNow: Date.now(), leader, wallet: edition.stage === 'setup' ? 100 : team.wallet,
+            return { editionId: selected, domainId: team.domainId, teamId, serverReceivedAt, serverNow: Date.now(), leader, wallet: edition.stage === 'setup' ? 100 : team.wallet,
                 label: team.label, assignment: team.auction ?? null, preferences: prefs,
                 statements: edition.stage === 'setup' ? [] : statements.filter(row => row.get('published') && !row.get('archived')).map(row => ({ id: row.id, code: row.get('code'), title: row.get('title'), summary: row.get('summary'), body: row.get('body') })) };
         }, { readOnly: true });
@@ -166,37 +178,51 @@ export async function auctionPost(request: Request) {
             need(team?.status === 'active' && team.domainId === data.domainId && team.members.some(person => person.uid === identity.uid && person.kind === kind) &&
                 (data.action === 'tick' || team.leaderUid === identity.uid), 'FORBIDDEN', 'Only the domain captain can submit bids or preferences.', 403);
             const op = entry ? receiptFrom(tx, entry, payload, previous?.data()) : null;
-            if (op?.saved) return op.saved;
+            if (op?.saved) return { payload: op.saved, wake: null };
             need(edition.status === 'published' && (edition.rehearsal || pointer.get('editionId') === ref.id), 'WRONG_STAGE', 'This edition is not current.');
             writable(edition);
             need(edition.rules?.liveAuction && edition.stage === 'released', 'WRONG_STAGE', 'This edition is not in live auction.');
             const state = room.data() as Auction | undefined;
-            if (data.action === 'tick' && (!state || state.complete)) return { settled: false };
+            if (data.action === 'tick' && (!state || state.complete)) return { payload: { settled: false }, wake: null };
             need(state && !state.complete, 'WRONG_STAGE', 'This auction is not active.');
             if (data.action === 'tick') {
-                if (!state.round || state.round.id !== data.roundId) return { settled: false };
-                return settle(tx, ref, data.domainId, state, state.round, identity.uid, data.requestId);
+                if (!state.round || state.round.id !== data.roundId) return { payload: { settled: false }, wake: null };
+                return { payload: await settle(tx, ref, data.domainId, state, state.round, identity.uid, data.requestId), wake: null };
             }
             need(op, 'CONFLICT', 'Auction receipt was not initialised.');
             need(!team.auction, 'CONFLICT', 'Your statement has already been assigned.');
             if (data.action === 'preferences') {
                 need(state.pass === 1 && (!state.round || (state.sequence === 0 && state.round.deadline === null && state.round.pausedMs === null && !state.round.settled)) && new Set(data.rankings).size === 4 && data.rankings.every(id => state.order.some(slot => slot.id === id)), 'INVALID', 'Rank all four statements before the first round opens.', 400);
                 tx.set(ref.collection('auctionPreferences').doc(teamId), { rankings: data.rankings, domainId: data.domainId });
-                return op.save({ saved: true });
+                return { payload: op.save({ saved: true }), wake: null };
             }
             const round = state.round;
             const now = Date.now();
             need(round && round.id === data.roundId && round.deadline !== null && now < round.deadline && round.pausedMs === null && !round.settled, 'WINDOW_CLOSED', 'This round is not accepting bids.');
+            const highest = bidBase(round);
+            need(data.expectedHighest === highest, 'STALE_BID', 'The highest bid changed. Choose an increment at the updated price.');
+            need(data.opening ? data.amount === BASE_BID && canClaimOpeningSlot(round, round.bids.some(row => row.teamId === teamId)) : validBidIncrement(highest, data.amount), 'INVALID_INCREMENT', 'Take an available 10-point opening slot or bid 1–5 points above the highest bid.');
+            need(data.amount <= team.wallet, 'INSUFFICIENT_POINTS', 'Your team does not have enough points for that bid.');
             const bid = { teamId, alias: team.label, amount: data.amount, seq: state.sequence + 1 };
-            const next = acceptBid(round, bid, team.wallet, now);
-            need(next, data.amount < minimum(round, teamId) ? 'BELOW_CUTOFF' : 'INSUFFICIENT_POINTS', `Bid at least ${minimum(round, teamId)} and no more than your wallet balance.`);
+            const next = acceptBid(round, bid, team.wallet, now, data.opening);
+            need(next, 'WINDOW_CLOSED', 'This round is not accepting bids.');
             projection(tx, ref, data.domainId, { ...state, sequence: bid.seq, revision: state.revision + 1, round: next });
             audit(tx, ref, identity.uid, 'auction.bid', round.id, data.requestId, null, { domain: data.domainId, sequence: bid.seq, bid: data.amount, previous: round.bids, next: next.bids });
-            return op.save({ accepted: true, sequence: bid.seq, deadline: next.deadline, acceptedAt: now, acceptanceMs: Math.round(performance.now() - started), transactionAttempts: attempts });
+            return { payload: op.save({ accepted: true, sequence: bid.seq, deadline: next.deadline, acceptedAt: now, acceptanceMs: Math.round(performance.now() - started), transactionAttempts: attempts }), wake: next.deadline };
         }, { maxAttempts: 5 });
-        return data.action === 'bid' ? queueBid(`${data.editionId}:${data.domainId}`, execute) : execute();
+        const result = await (data.action === 'bid' ? queueBid(`${data.editionId}:${data.domainId}`, execute) : execute());
+        if (data.action === 'bid' && result.wake !== null) scheduleWake(ref, data.domainId, data.roundId, result.wake);
+        return result.payload;
     });
 }
+export async function auctionAdminClock(request: Request) {
+    const serverReceivedAt = Date.now();
+    return response(async () => {
+        await organiser(request, 'auction-clock');
+        return { serverReceivedAt, serverNow: Date.now() };
+    });
+}
+
 export async function auctionAdminPost(request: Request) {
     return response(async () => {
         const data = admin.parse(await request.json());
@@ -225,8 +251,9 @@ export async function auctionAdminPost(request: Request) {
                 const teams = roster.docs.filter(row => row.get('status') === 'active');
                 need(docs.length === 4 && roster.size <= MAX_DOMAIN_TEAMS && teams.every(row => row.get('wallet') === 100 && row.get('purchaseCount') === 0), 'INVALID', 'Each domain requires four published 10-point statements and at most 64 released teams.', 400);
                 const seed = randomBytes(32).toString('hex');
-                const all = docs.map(row => ({ id: row.id, title: String(row.get('title')), code: String(row.get('code')) }));
-                const capacity = distribute(order(all, `${seed}:capacity`), teams.length);
+                const all = docs.map(row => ({ id: row.id, title: String(row.get('title')), code: String(row.get('code')), configuredSlots: (row.data() as Statement).auctionSlots ?? null }));
+                const capacity = auctionCapacities(order(all, `${seed}:capacity`), teams.length, edition.rules.auctionStatementCapacity ?? null);
+                need(capacity.reduce((sum, slot) => sum + slot.capacity, 0) >= teams.length, 'INVALID', `Configured slots cannot fit all ${teams.length} teams in this domain. Increase the limit before release.`, 400);
                 next = { order: order(capacity, `${seed}:rounds`), pass: 1, cursor: -1, round: null, sequence: 0, complete: false, commitment: digest(seed), seed: null, presentation: false, revision: 1 };
                 tx.create(ref.collection('auctionSecrets').doc(data.domainId), { seed });
             } else {
@@ -262,7 +289,7 @@ export async function auctionAdminPost(request: Request) {
                             slot.remaining > (round && !round.settled && slot.id === round.statementId ? provisional.length : 0));
                         need(removed && removed.capacity > 0, 'CONFLICT', 'No vacant slot can be removed without displacing another team.');
                         next.order = state.order.map(slot => slot.id === removed.id ? { ...slot, capacity: slot.capacity - 1, remaining: slot.remaining - Number(!team.auction) } : slot);
-                        if (round && !round.settled) next.round = { ...round, bids: provisional, slots: round.slots - Number(!team.auction && removed.id === round.statementId) };
+                        if (round && !round.settled) next.round = { ...round, bids: provisional, highestBid: bidBase(round), slots: round.slots - Number(!team.auction && removed.id === round.statementId) };
                         writeTeam(tx, ref, teamRef, { ...team, status: 'withdrawn', revision: team.revision + 1 });
                         break;
                     }
@@ -280,7 +307,7 @@ export async function auctionAdminPost(request: Request) {
                         const byId = new Map(roster.docs.map(row => [row.id, row]));
                         const pending = order(roster.docs.filter(row => row.get('status') === 'active' && !row.get('auction')).map(row => row.id), `${seed}:teams`);
                         const capacities = order(state.order.flatMap(slot => Array.from({ length: slot.remaining }, (_, i) => ({ id: slot.id, index: i }))), `${seed}:slots`).map(slot => slot.id);
-                        need(pending.length === capacities.length, 'CONFLICT', 'Unassigned teams and vacant slots differ.');
+                        need(pending.length <= capacities.length, 'CONFLICT', 'There are not enough vacant slots for every unassigned team.');
                         const prefs = new Map(preferences.docs.map(row => [row.id, row.get('rankings') as string[]]));
                         const assignments = maxPreferences(pending.map(id => prefs.get(id) ?? []), capacities);
                         pending.forEach((id, i) => { const doc = byId.get(id)!;
@@ -292,11 +319,11 @@ export async function auctionAdminPost(request: Request) {
             }
             projection(tx, ref, data.domainId, next);
             audit(tx, ref, ctx.uid, `auction.${data.action}`, data.domainId, data.requestId, data.reason ?? null, { previousRevision: state?.revision ?? 0, revision: next.revision, ...(data.teamId ? { teamId: data.teamId } : {}) });
-            return op.save({ revision: next.revision, ...((data.action === 'start' || data.action === 'resume') && next.round ? { wakeRoundId: next.round.id } : {}) });
+            return op.save({ revision: next.revision, ...((data.action === 'start' || data.action === 'resume') && next.round ? { wakeRoundId: next.round.id, wakeDeadline: next.round.deadline } : {}) });
         });
         if ('wakeRoundId' in result && typeof result.wakeRoundId === 'string') {
             const roundId = result.wakeRoundId;
-            after(async () => { await wakeRound(ref, data.domainId, roundId).catch(() => {}); });
+            if ('wakeDeadline' in result && typeof result.wakeDeadline === 'number') scheduleWake(ref, data.domainId, roundId, result.wakeDeadline);
         }
         return result;
     });

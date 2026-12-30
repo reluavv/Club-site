@@ -18,7 +18,7 @@ export async function verifyAuctionRestart({ origin, secret, stopServer, startSe
     const room = ref.collection('auctionDomains').doc('drill');
     try {
         const bidAt = Date.now();
-        const deadline = bidAt + 5000;
+        const deadline = bidAt + 10_000;
         const batch = db.batch();
         batch.set(ref, { schemaVersion: 1, code: 'RESTART-DRILL', rehearsal: true, status: 'published', outcome: null, stage: 'released', operationId: null,
             rules: { ...rules, liveAuction: true, startingPoints: 100, maxPurchases: 1, domains: ['drill', 'design', 'systems', 'web'].map(id => ({ id, name: id, description: '' })) } });

@@ -20,8 +20,8 @@ Object.assign(env, {
     APP_ORIGIN: 'http://127.0.0.1:3427', ADMIN_ENTRY_SEGMENT: randomBytes(18).toString('hex'), NEXT_TELEMETRY_DISABLED: '1',
 });
 const restartDrill = process.argv.includes('--restart-drill');
-const devPort = process.argv.includes('--dev-3429') ? '3429' : '3427';
-env.APP_ORIGIN = `http://127.0.0.1:${devPort}`;
+const devPort = process.argv.includes('--dev-3000') ? '3000' : process.argv.includes('--dev-3429') ? '3429' : '3427';
+env.APP_ORIGIN = `http://${devPort === '3000' ? 'localhost' : '127.0.0.1'}:${devPort}`;
 const benchmark = process.argv.includes('--auction-benchmark');
 const standaloneSmoke = benchmark || restartDrill || process.argv.includes('--standalone-smoke');
 const sinkArg = process.argv.find(arg => arg.startsWith('--mail-sink='));
@@ -38,6 +38,7 @@ if (!build && process.env.HACKOPOLY_TEST_SCHEDULER_SECRET) env.HACKOPOLY_SCHEDUL
 if (standaloneSmoke) env.APP_ORIGIN = 'http://127.0.0.1:3428';
 if (restartDrill || benchmark) env.HACKOPOLY_SCHEDULER_SECRET = randomBytes(32).toString('hex');
 let watcher;
+const pendingSync = new Map();
 const safe = file => !/(^|[\\/])\.env|\.(?:pem|key)$/i.test(file);
 try {
     for (const name of ['src', 'public', 'tsconfig.json', 'package.json', 'package-lock.json', 'next.config.mjs', 'postcss.config.js', 'tailwind.config.ts']) {
@@ -55,15 +56,21 @@ try {
         }
         watcher = watch(join(root, 'src'), { recursive: true }, (_event, file) => {
             if (!file || !safe(file) || isAbsolute(file) || normalize(file).startsWith('..')) return;
-            const source = join(root, 'src', file);
-            const destination = join(target, 'src', file);
-            try {
-                if (existsSync(source)) {
-                    const stat = lstatSync(source);
-                    if (stat.isFile()) cpSync(source, destination, { filter: safe });
-                    else if (stat.isDirectory()) cpSync(source, destination, { recursive: true, filter: safe });
-                } else rmSync(destination, { recursive: true, force: true });
-            } catch (error) { console.warn(`Hackopoly source sync skipped ${file}: ${error.code ?? 'unknown error'}`); }
+            clearTimeout(pendingSync.get(file));
+            // Editors can truncate, replace, and write a file in separate steps.
+            // Copy once the notifications settle so HMR sees a complete edit.
+            pendingSync.set(file, setTimeout(() => {
+                pendingSync.delete(file);
+                const source = join(root, 'src', file);
+                const destination = join(target, 'src', file);
+                try {
+                    if (existsSync(source)) {
+                        const stat = lstatSync(source);
+                        if (stat.isFile()) cpSync(source, destination, { filter: safe });
+                        else if (stat.isDirectory()) cpSync(source, destination, { recursive: true, filter: safe });
+                    } else rmSync(destination, { recursive: true, force: true });
+                } catch (error) { console.warn(`Hackopoly source sync skipped ${file}: ${error.code ?? 'unknown error'}`); }
+            }, 150));
         });
     }
     console.log(build ? 'Building isolated Hackopoly scratch app.' : `Starting isolated Hackopoly dev server at ${env.APP_ORIGIN} (source updates enabled).`);
@@ -150,5 +157,6 @@ try {
     }
 } finally {
     watcher?.close();
+    for (const timer of pendingSync.values()) clearTimeout(timer);
     rmSync(target, { recursive: true, force: true, maxRetries: 3 });
 }

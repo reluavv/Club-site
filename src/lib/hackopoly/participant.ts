@@ -49,19 +49,25 @@ export async function meGet(request: Request) {
                 return { teamId: row.id, label: entry.label, name: entry.name, domainId: entry.domainId, points: rules.liveAuction && rules.auctionBoardFormula === 'nonnegative-times-multiplier' ? Math.max(0, entry.board) * (entry.auction?.multiplier ?? 1) : rules.sharedWallet ? entry.wallet : entry.board };
             }));
             const result = edition.publishedResultRevision ? await tx.get(ref.collection('snapshots').doc(edition.publishedResultRevision).collection('rows').doc(teamId)) : null;
+            const finalRanks = edition.publishedResultRevision && rules.leaderboardVisible && query.view === 'leaderboard' ?
+                (await tx.get(ref.collection('snapshots').doc(edition.publishedResultRevision).collection('rows').orderBy('rank').limit(MAX_TEAMS))).docs.map(row => {
+                    const { label, name, domainId, rank, total } = row.data();
+                    return { label, name, domainId, rank, total };
+                }) : null;
             const actorAllowed = leader || rules.actors === 'member';
             return { editionId, team: { label: team.label, name: team.name, domainId: team.domainId, revision: team.revision, leader,
+                members: query.view === 'dashboard' ? team.members.map(member => ({ name: member.name, captain: member.uid === team.leaderUid })) : [],
                 wallet: released ? team.wallet : null, board: released ? team.board : null, initialWallet: released ? team.initialWallet : null,
                 initialBoard: released ? team.initialBoard : null, auction: released && team.auction ? { title: team.auction.title, paid: team.auction.paid, multiplier: team.auction.multiplier } : null, purchaseCount: released ? team.purchaseCount : 0, rank: ownRank ?? ranked.find(row => row.teamId === teamId)?.rank ?? null, spent, boardNet: released ? team.board - (team.initialBoard ?? 0) : null },
                 now, edition: { name: edition.name, code: edition.code, timezone: edition.timezone, stage: edition.stage, status: edition.status,
-                    liveAuction: Boolean(rules.liveAuction), cancelled: edition.outcome === 'cancelled', stageEndsAt: edition.stageEndsAt, paused: edition.pausedRemainingMs !== null, domains: rules.domains },
+                    liveAuction: Boolean(rules.liveAuction), openingPoints: !edition.operationId && edition.stage === 'setup' ? rules.startingPoints : null, cancelled: edition.outcome === 'cancelled', stageEndsAt: edition.stageEndsAt, paused: edition.pausedRemainingMs !== null, domains: rules.domains },
                 actions: { domain: active && leader && edition.stage === 'setup' && !edition.operationId, interest: active && actorAllowed && !edition.operationId && windowState(edition, 'interest', now) === 'open',
                     purchase: active && actorAllowed && !edition.operationId && windowState(edition, 'purchase', now) === 'open', withdrawal: rules.allowInterestWithdrawal, interestRequired: rules.requireInterestToBuy },
                 statements: (query.view === 'statements' ? playable : []).map((row, index) => {
                     const statement = row.data() as Statement;
                     const count = counts[index]?.get('count') ?? null;
                     const final = Boolean(edition.pricesFinalisedAt && statement.priceVersion === edition.priceVersion && statement.finalPrice !== null);
-                    return { id: row.id, code: statement.code, title: statement.title, summary: statement.summary, body: statement.body, count,
+                    return { id: row.id, code: statement.code, domainId: statement.domainId, title: statement.title, summary: statement.summary, body: statement.body, count,
                         price: final ? statement.finalPrice! : count === null ? statement.basePrice : price(statement.basePrice, count, rules), priceVersion: final ? edition.priceVersion : null,
                         interested: team.interestIds.includes(row.id), held: held.some(allocation => allocation.get('statementId') === row.id), soldOut: rules.statementCapacity !== null && statement.sold >= rules.statementCapacity };
                 }), history: history.slice(0, 30).map(row => {
@@ -71,7 +77,7 @@ export async function meGet(request: Request) {
                     const { statementId, price, source, createdAt } = row.data() as Purchase;
                     return { id: row.id, statementId, title: playable.find(statement => statement.id === statementId)?.get('title') ?? 'Statement', price, source, createdAt, reversed: reversals[index].exists };
                 }), leaderboard: visible && query.view === 'leaderboard' ? ranked.map(({ teamId: _, ...row }) => row) : null,
-                leaderboardVisible: visible, result: result?.data() ?? null, href: editionPath(edition.code) };
+                leaderboardVisible: visible, finalRanks, result: result?.data() ?? null, href: editionPath(edition.code) };
         }, { readOnly: true });
     });
 }

@@ -25,14 +25,20 @@ const readActive = publicRead(async () => {
         return { edition, event: event as LinkedEvent, rows, approved: edition.registrationApproval?.digest === registrationDigest(edition, event) };
     }, { readOnly: true });
 });
-export async function homepageBanner() {
-    const data = await readActive();
+function activeBanner(data: Awaited<ReturnType<typeof readActive>>) {
     if (!data) return null;
     const banner = bannerState(data.edition, data.event, Date.now(), data.rows);
     if (banner?.state === 'open' && !data.approved) return { ...banner, state: 'check' as const };
     return banner;
 }
 
+export async function homepageBanner() { return activeBanner(await readActive()); }
+
+function publicFormat(edition: Edition) {
+    const rules = edition.rules;
+    return rules ? { min: rules.teamMinSize, max: rules.teamMaxSize, maxTeams: rules.maxTeams, liveAuction: Boolean(rules.liveAuction),
+        externalInvites: rules.allowExternal && rules.invitesEnabled, domains: rules.domains.map(({ name, description }) => ({ name, description })) } : null;
+}
 const publicRecap = (edition: Edition) => edition.recapPublishedAt || (edition.status === 'archived' && !edition.eventId?.startsWith('hackopoly-')) ? edition.archiveSummary : '';
 
 export async function publicEdition(raw: string) {
@@ -44,7 +50,7 @@ export async function publicEdition(raw: string) {
     if (!edition || edition.rehearsal || edition.status === 'draft') return null;
     const historical = edition.stage === 'completed' || edition.status === 'archived' || edition.outcome === 'cancelled';
     return { code: edition.code, name: edition.name, venue: edition.venue, startsAt: edition.startsAt, endsAt: edition.endsAt,
-        timezone: edition.timezone, stage: historical ? null : edition.stage, historical,
+        timezone: edition.timezone, format: publicFormat(edition), stage: historical ? null : edition.stage, historical,
         cancelled: edition.outcome === 'cancelled', about: historical ? publicRecap(edition) : edition.about };
 }
 export async function registrationEvent(code: string): Promise<Event | null> {
@@ -59,8 +65,8 @@ export async function registrationEvent(code: string): Promise<Event | null> {
 }
 
 export async function publicDiscovery() {
-    const [active, archive, completed, banner] = await Promise.all([readActive(), editions().where('status', '==', 'archived').limit(100).get(), editions().where('stage', '==', 'completed').limit(100).get(), homepageBanner()]);
+    const [active, archive, completed] = await Promise.all([readActive(), editions().where('status', '==', 'archived').limit(100).get(), editions().where('stage', '==', 'completed').limit(100).get()]);
     const previous = new Map([...archive.docs, ...completed.docs].map(doc => [doc.id, decodeEdition(doc.data())]));
-    return { active: active && active.edition.stage !== 'completed' ? { code: active.edition.code, name: active.edition.name, venue: active.edition.venue, startsAt: active.edition.startsAt, banner } : null,
-        archive: [...previous.values()].flatMap(edition => edition && !edition.rehearsal && edition.status !== 'draft' ? [{ code: edition.code, name: edition.name, startsAt: edition.startsAt, highlights: publicRecap(edition) }] : []).sort((a,b) => (b.startsAt ?? 0) - (a.startsAt ?? 0)) };
+    return { active: active && active.edition.stage !== 'completed' ? { code: active.edition.code, name: active.edition.name, venue: active.edition.venue, startsAt: active.edition.startsAt, endsAt: active.edition.endsAt, timezone: active.edition.timezone, stage: active.edition.stage, format: publicFormat(active.edition), opensAt: active.event.registrationOpensAt ?? null, closesAt: active.event.registrationClosesAt ?? null, banner: activeBanner(active) } : null,
+        archive: [...previous.values()].flatMap(edition => edition && !edition.rehearsal && edition.status !== 'draft' ? [{ code: edition.code, name: edition.name, startsAt: edition.startsAt, timezone: edition.timezone, cancelled: edition.outcome === 'cancelled', hasResults: Boolean(edition.publishedResultRevision), highlights: publicRecap(edition) }] : []).sort((a,b) => (b.startsAt ?? 0) - (a.startsAt ?? 0)) };
 }

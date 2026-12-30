@@ -2,6 +2,14 @@
 
 **Release status: development branch. Do not deploy or merge as a launch.** The revised v2 build plan is the acceptance specification. This runbook describes the implemented workflow and the outstanding gates; it does not approve event rules or production content.
 
+## Run a published edition
+
+1. Create an edition and configure the linked registration dates, team sizes, capacity and eligibility. Approve registration before publishing the draft. During published setup, saving allowed changes updates the linked event without closing an open registration. Manual close stays closed until you choose **Reopen team registration**; reopening requires an approved future deadline. Existing registrations prevent tightening team limits or changing the review policy in place. Increasing capacity and widening team sizes remain possible.
+2. Ask captains to use the edition’s **Register your team** link. Import accepted teams and assign domains before release. External team members use a verified invitation rather than the college registration form. The team dashboard opens after the roster is imported and shows the next action.
+3. Publish four 10-point problems per domain. The live auction uses a fixed opening price, not the legacy market’s price cap, price step, or registration-of-interest window. Set the live-auction slots per problem, or leave it on automatic roster balancing. Check that every domain has capacity before approving gameplay and releasing the edition.
+4. Operate each domain independently using the [auction runbook](hackopoly-auction.md). Preparation deliberately does not start the clock. A statement settles after 10 idle seconds; the host then prepares the next one. The whole auction includes host pacing and both passes, so it can last several minutes even when each statement settles on time.
+5. Finish allocation, then run development, Monopoly Night and judging. Publish results before archival. The authenticated results view shows the team’s breakdown, and when rankings are enabled it lists published final totals. Only the CTO can permanently delete archived records; prefer retaining the archive.
+
 ## Run locally without production credentials
 
 Use the repository Node version (26.15.1) and a local JDK 25. Run these in separate terminals at the repository root:
@@ -14,6 +22,8 @@ node scripts/hackopoly-local.mjs
 Use `http://127.0.0.1:3427` (not `localhost`). The runner builds a scratch copy without dotenv files or inherited Firebase, GCP or SMTP credentials; it generates a local workspace segment separately. Demo Auth is on port 9197 and named database `demo-db` is on 8197. The test harness uses random codes and synthetic accounts and releases its own current pointer on an assertion failure. If an interrupted run leaves a current edition, restart the dedicated demo emulators without an import/export directory. Emulator-only Auth uses a separate named Admin app; Firestore keeps its supported credential configuration. **Never clear or use a staging or production database to fix a local test.**
 
 ```sh
+node tests/hackopolyParticipantJourney.mjs
+node tests/hackopolyAuctionFlow.mjs
 node tests/hackopolyFlow.mjs
 npm test
 npm run typecheck
@@ -22,7 +32,9 @@ npm run test:rules
 node scripts/hackopoly-local.mjs --build
 ```
 
-The optional Chrome smoke is included in the flow if `PLAYWRIGHT_MODULE` is a file URL or module specifier for a separately installed Playwright package and Chrome is installed. It checks both colour schemes, mobile keyboard registration, auth return, desktop workspace selection, and an actual participant purchase and wallet update. This does not add a site dependency. Without a configured sink, the flow verifies failed delivery and uses a synthetic invite record to exercise claims. With the sink configured, it captures actual messages and follows Firebase Auth emulator links for new accounts in both editions. Neither mode verifies delivery or provisioning in staging.
+To exercise the exact `http://localhost:3000` browser origin, first free port 3000 and start `node scripts/hackopoly-local.mjs --dev-3000` with the dedicated emulators running. Set `HACKOPOLY_TEST_ORIGIN=http://localhost:3000` for the participant journey. For the admin rehearsal, release port 3000 first and set `HACKOPOLY_ADMIN_TEST_ORIGIN=http://localhost:3000`; that test owns the server lifecycle. These checks use synthetic accounts and the demo database, not the configured Firebase project of the ordinary dev server.
+
+Run the registration and participant journey rehearsals sequentially: each publishes a synthetic current edition. `hackopolyParticipantJourney` exercises one public registration-to-archive edition with all four tracks and removes its fixture accounts and edition records. `hackopolyAuctionFlow` separately exercises 48 teams under concurrent bidding. With `PLAYWRIGHT_MODULE` pointing to an independently installed Playwright module, Chrome signs in, creates a team in the inline registration form, selects a domain, places a real opening bid, and checks standings and results. This does not add a site dependency. Without a configured sink, the legacy lifecycle flow verifies failed delivery and uses a synthetic invite record to exercise claims. With the sink configured, it captures actual messages and follows Firebase Auth emulator links for new accounts in both editions. Neither mode verifies delivery or provisioning in staging.
 
 ### Local mail, backup, and standalone drills
 

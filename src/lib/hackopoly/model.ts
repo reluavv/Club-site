@@ -25,7 +25,7 @@ export const rulesSchema = z.strictObject({
     collegeDomains: z.array(z.string().regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/)).min(1).max(20),
     teamMinSize: integer(1, 20), teamMaxSize: integer(1, 20), maxTeams: integer(1, 500).nullable(),
     pricingRuleId: z.literal('linear-interest'), pricingRuleVersion: z.literal(1), showCounts: z.boolean(),
-    liveAuction: z.boolean().optional(),
+    liveAuction: z.boolean().optional(), auctionStatementCapacity: integer(1, 64).nullable().optional(),
     auctionBoardFormula: z.enum(['legacy', 'nonnegative-times-multiplier']).optional(),
     leaderboardVisible: z.boolean(), tiePolicy: z.literal('shared-rank'), equalBoardPolicy: z.literal('full-credit'),
 }).refine(r => unique(r.domains.map(d => d.id)) && unique(r.battle.categories) && unique(r.collegeDomains), 'Duplicate domain or category')
@@ -51,7 +51,7 @@ export type Edition = Details & {
     recapPublishedAt?: number;
     nextTeamNo: number; teamCount: number;
 };
-export const statementSchema = z.strictObject({ code, domainId: id, title: text(160), summary: text(1000), body: text(20000), basePrice: integer(0, 1000000), published: z.boolean(), archived: z.boolean() });
+export const statementSchema = z.strictObject({ code, domainId: id, title: text(160), summary: text(1000), body: text(20000), basePrice: integer(0, 1000000), auctionSlots: integer(1, 64).nullable().optional(), published: z.boolean(), archived: z.boolean() });
 export type Statement = z.infer<typeof statementSchema> & { finalPrice: number | null; priceVersion: number | null; sold: number; createdAt: number; updatedAt: number };
 export type Member = { uid: string; name: string; kind: 'student' | 'external'; institution: string | null; rollNo: string | null };
 export type Team = {

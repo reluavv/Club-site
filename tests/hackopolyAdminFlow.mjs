@@ -1,4 +1,4 @@
-// Disposable named emulator database; this test owns the web process on port 3427.
+// Disposable named emulator database; this test owns its web process.
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -10,7 +10,8 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { rules } from './hackopoly.fixture.mjs';
 import { authAction } from './hackopolyMail.mjs';
 
-const origin = 'http://127.0.0.1:3427';
+const origin = process.env.HACKOPOLY_ADMIN_TEST_ORIGIN ?? 'http://127.0.0.1:3427';
+assert.match(origin, /^http:\/\/(?:127\.0\.0\.1:342[79]|localhost:3000)$/);
 process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9197';
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8197';
 process.env.METADATA_SERVER_DETECTION = 'none';
@@ -25,8 +26,8 @@ let browser;
 let ownedEdition;
 let output = '';
 async function start() {
-    await assert.rejects(health, 'Port 3427 must be free before starting the web process');
-    server = spawn(process.execPath, ['scripts/hackopoly-local.mjs'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    await assert.rejects(health, 'The test port must be free before starting the web process');
+    server = spawn(process.execPath, ['scripts/hackopoly-local.mjs', ...(origin.endsWith('3000') ? ['--dev-3000'] : origin.endsWith('3429') ? ['--dev-3429'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
     output = '';
     for (const stream of [server.stdout, server.stderr]) stream.on('data', chunk => { output = (output + chunk).slice(-4000); });
     for (let attempt = 0; attempt < 100 && server.exitCode === null; attempt++) {
@@ -85,6 +86,24 @@ try {
     const member = await identity('review-member');
     const applicant = await identity('review-applicant');
     await db.doc(`admins/${cto.uid}`).set({ uid: cto.uid, email: cto.email, role: 'CTO', status: 'active' });
+    const pricingCode = `PRICE-${run}`;
+    const { editionId: pricingId } = await call(cto, 'hackopoly/editions', stamp({ action: 'create', code: pricingCode,
+        name: 'Release pricing fixture', rehearsal: true, details: { ...details, name: 'Release pricing fixture', rules: { ...details.rules, priceCap: 0 } } }));
+    try {
+        const saveOpener = async (basePrice, expected) => call(cto, 'hackopoly/statements', stamp({ action: 'save', editionId: pricingId,
+            revision: (await get(cto, pricingId)).edition.revision, statement: { code: 'OPEN', title: 'Synthetic opening price', domainId: 'ai',
+                summary: 'Synthetic summary', body: 'Synthetic brief', published: true, archived: false, basePrice } }), expected);
+        assert.match((await saveOpener(9, 400)).error, /10 points/);
+        await saveOpener(10, 200);
+    } finally {
+        await edit(cto, pricingId, 'deleteRehearsal', ack);
+        assert.equal((await db.doc(`hackopoly/${pricingId}`).get()).exists, false);
+        const deletion = db.doc(`hackopoly_rehearsal_deletions/${pricingId}`);
+        assert.equal((await deletion.get()).get('status'), 'deleted');
+        // The app reserves deleted edition codes and keeps an idempotency tombstone.
+        await db.batch().delete(db.doc(`hackopoly_codes/${pricingCode}`)).delete(deletion).commit();
+    }
+    console.log('Rejected a 9-point opener, accepted 10 with a zero legacy cap, and cleaned up via deleteRehearsal.');
     await call(cto, 'role', { action: 'save', role: role(roleId) });
     await call(cto, 'role', { action: 'save', role: role(narrowId, ['hackopoly.judge']) });
     await db.doc(`admins/${member.uid}`).set({ uid: member.uid, email: member.email, role: roleId, status: 'active', approvedAt: Timestamp.now() });
@@ -119,6 +138,15 @@ try {
     await edit(member, id, 'publish', ack);
     assert.equal((await linked(id).get()).get('venue'), updated.venue);
     assert.equal((await linked(id, true).get()).exists, false);
+    await edit(member, id, 'update', { details: updated, schedule: { ...adjusted, opensAt: now - hour } });
+    assert.equal((await get(member, id)).registration.status, 'open');
+    assert.equal((await get(member, id)).registrationApproved, true);
+    await edit(member, id, 'closeRegistration', ack);
+    assert.equal((await get(member, id)).registration.manuallyClosed, true);
+    await edit(member, id, 'update', { details: updated, schedule: { ...adjusted, opensAt: now - hour } });
+    assert.equal((await get(member, id)).registration.status, 'closed');
+    await edit(member, id, 'reopenRegistration', ack);
+    assert.equal((await get(member, id)).registration.status, 'open');
     await edit(member, id, 'deleteDraft', ack, 403);
     await edit(member, id, 'unpublish', ack);
     assert.equal((await linked(id).get()).exists, false);
@@ -132,7 +160,7 @@ try {
         browser = await chromium.launch({ channel: 'chrome', headless: true });
         const panel = await browserLogin(cto);
         const organiser = await browserLogin(member);
-        const workspaceLink = page => page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Hackopoly', exact: true });
+        const workspaceLink = page => page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name: 'Hackopoly', exact: true });
         await workspaceLink(organiser).click();
         const selector = organiser.getByLabel('Current workspace edition');
         await selector.selectOption(id);
@@ -140,7 +168,7 @@ try {
         await organiser.reload();
         await organiser.getByRole('button', { name: 'Return to draft' }).waitFor();
         assert.equal(await selector.inputValue(), id);
-        await panel.getByRole('link', { name: 'Manage Admins', exact: true }).click();
+        await panel.getByRole('link', { name: 'Manage admins', exact: true }).click();
         const manager = panel.getByTestId('club-roles-manager');
         await manager.getByText(roleId, { exact: true }).first().click();
         await manager.getByLabel('Search permissions').fill('hackopoly');

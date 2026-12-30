@@ -52,7 +52,7 @@ try {
     batch.set(ref, { schemaVersion: 1, code, name: 'Auction rehearsal', timezone: 'Asia/Kolkata', rehearsal: true, status: 'published', outcome: null, stage: 'released', revision: 0,
         ruleRevision: 0, operationId: null, stageEndsAt: null, pausedRemainingMs: null, frozenRevision: null, publishedResultRevision: null,
         createdAt: since, updatedAt: since, eventId: null, pricesFinalisedAt: null, priceVersion: 0, purchasesClosed: false, teamCount: 48,
-        rules: { ...rules, liveAuction: true, startingPoints: 100, maxPurchases: 1, leaderboardVisible: true, domains: domains.map(id => ({ id, name: id, description: '' })) } });
+        rules: { ...rules, liveAuction: true, auctionStatementCapacity: 3, startingPoints: 100, maxPurchases: 1, leaderboardVisible: true, domains: domains.map(id => ({ id, name: id, description: '' })) } });
     batch.set(db.doc(`hackopoly_codes/${code}`), { editionId });
     const roster = {};
     for (const domain of domains) {
@@ -84,22 +84,23 @@ try {
     const rounds = Object.fromEntries(await Promise.all(domains.map(async domain => [domain, (await state(domain)).round.id])));
     // Warm route compilation/auth and dispatch from each domain start response;
     // waiting for every organiser would consume the earlier domains' idle windows.
-    await Promise.all(domains.map(domain => posted(domain, roster[domain][0], { action: 'bid', roundId: rounds[domain], amount: 10, teamHint: `${domain}-0` })));
-    assert.equal((await posted('ai', roster.ai[0], { action: 'bid', roundId: rounds.ai, amount: 100, teamHint: 'ai-1' })).httpStatus, 403);
+    await Promise.all(domains.map(domain => posted(domain, roster[domain][0], { action: 'bid', roundId: rounds[domain], expectedHighest: 9, amount: 10, teamHint: `${domain}-0` })));
+    assert.equal((await posted('ai', roster.ai[0], { action: 'bid', roundId: rounds.ai, expectedHighest: 9, amount: 100, teamHint: 'ai-1' })).httpStatus, 403);
     const t0 = performance.now();
     const attempts = (await Promise.all(domains.map(async domain => {
         await organiser(domain, 'start');
-        return Promise.all(roster[domain].map((user, i) => posted(domain, user, { action: 'bid', roundId: rounds[domain], amount: 10 + i, teamHint: `${domain}-${i}`, requestId: randomUUID() })));
+        return Promise.all(roster[domain].map((user, i) => posted(domain, user, { action: 'bid', roundId: rounds[domain], expectedHighest: 9, amount: 10, teamHint: `${domain}-${i}`, requestId: randomUUID() })));
     }))).flat();
     assert.equal(attempts.length, 48);
     const accepted = attempts.filter(result => result.httpStatus === 200);
-    assert.ok(accepted.length >= 12, JSON.stringify(attempts));
+    assert.equal(accepted.length, 4, 'Exactly one same-price bid per domain may win');
+    for (const row of accepted) assert.equal(row.deadline - row.acceptedAt, 10_000);
     const rejections = Object.fromEntries([...new Set(attempts.filter(row => row.httpStatus !== 200).map(row => row.code))].map(code => [code, attempts.filter(row => row.code === code).length]));
     const p95 = values => { const ordered = values.filter(Number.isFinite).sort((a, b) => a - b); return ordered.length ? Math.round(ordered[Math.ceil(ordered.length * .95) - 1]) : null; };
     console.log(JSON.stringify({ rejections, responseP95Ms: p95(attempts.map(row => row.responseMs)), acceptanceP95Ms: p95(accepted.map(row => row.acceptanceMs)), retries: accepted.reduce((sum, row) => sum + (row.transactionAttempts ?? 1) - 1, 0) }));
     console.log(`48 attempted bids across four simultaneous domains: ${accepted.length} accepted in ${Math.round(performance.now() - t0)} ms.`);
-    assert.ok(attempts.every(result => result.httpStatus === 200 || result.code === 'BELOW_CUTOFF'), 'A healthy burst should not lose bids to deadlines, contention or infrastructure errors');
-    const cross = await posted('web', roster.ai[0], { action: 'bid', roundId: rounds.web, amount: 100 });
+    assert.ok(attempts.every(result => result.httpStatus === 200 || result.code === 'STALE_BID'), 'A healthy burst should not lose bids to deadlines, contention or infrastructure errors');
+    const cross = await posted('web', roster.ai[0], { action: 'bid', roundId: rounds.web, expectedHighest: 9, amount: 100 });
     assert.equal(cross.httpStatus, 403);
     async function settleAll() {
         const open = await Promise.all(domains.map(state));
@@ -108,19 +109,29 @@ try {
         await Promise.all(domains.map(domain => organiser(domain, 'tick')));
     }
     // Give the server-side deadline task time to settle without a browser or tick call.
-    const until = Date.now() + 17_000;
+    const until = Math.max(...accepted.map(row => row.deadline)) + 10_000;
     while (!(await Promise.all(domains.map(state))).every(item => item.round.settled) && Date.now() < until) await sleeps(200);
     assert.ok((await Promise.all(domains.map(state))).every(item => item.round.settled), 'Server failed to settle an idle round without a client tick');
+    const idleTimings = await Promise.all(domains.map(async domain => {
+        const { round } = await state(domain);
+        assert.ok(round.settledAt >= round.closedDeadline && round.settledAt - round.closedDeadline < 5000, `Unprompted settlement lag in ${domain}: ${round.settledAt - round.closedDeadline} ms`);
+        return [domain, round.settledAt - (round.closedDeadline - 10_000)];
+    }));
+    console.log('Unprompted settlement elapsed milliseconds from last accepted bid:', JSON.stringify(Object.fromEntries(idleTimings)));
     await settleAll(); // duplicate tick must be harmless
     if (process.env.HACKOPOLY_TEST_SCHEDULER_SECRET) {
         const domain = 'ai';
         // Model a committed deadline with its in-process wake-up lost. No
         // participant tick is involved in this scheduler recovery check.
         const round = (await state(domain)).round;
-        const neverAwakened = { ...round, id: 'interrupted-wake', bids: [], deadline: Date.now() - 100, settled: false };
+        const neverAwakened = { ...round, id: 'interrupted-wake', bids: [], deadline: Date.now() + 10_000, settled: false };
         await ref.collection('auctionDomains').doc(domain).update({ round: neverAwakened });
         const recovery = () => fetch(`${origin}/api/cron/hackopoly-auction?rehearsal=${editionId}`, { method: 'POST',
             headers: { Authorization: `Bearer ${process.env.HACKOPOLY_TEST_SCHEDULER_SECRET}` } });
+        const early = await recovery();
+        assert.equal(early.status, 200);
+        assert.equal((await early.json()).settled, 0, 'Recovery must respect a live deadline');
+        await sleeps(Math.max(0, neverAwakened.deadline - Date.now() + 35));
         const replies = await Promise.all([recovery(), recovery()]);
         replies.forEach(reply => assert.equal(reply.status, 200));
         const recovered = await Promise.all(replies.map(reply => reply.json()));
@@ -136,7 +147,43 @@ try {
         assert.ok(closed.round.bids.length <= 3);
         assert.equal(new Set(closed.round.bids.map(row => row.teamId)).size, closed.round.bids.length);
         winners += closed.round.bids.length;
-        assert.equal((await posted(domain, roster[domain][11], { action: 'bid', roundId: rounds[domain], amount: 100 })).httpStatus, 409);
+        assert.equal((await posted(domain, roster[domain][11], { action: 'bid', roundId: rounds[domain], expectedHighest: 9, amount: 100 })).httpStatus, 409);
+    }
+    // A deterministic live round exercises exact prices, unchanged retries and reservations.
+    {
+        const domain = 'web';
+        await organiser(domain, 'preview');
+        const nextRound = (await state(domain)).round;
+        assert.equal(nextRound.slots, 3);
+        const available = (await Promise.all(roster[domain].map(async (user, i) =>
+            (await ref.collection('teams').doc(`${domain}-${i}`).get()).get('auction') ? null : { user, teamId: `${domain}-${i}` }))).filter(Boolean);
+        const lowWallet = ref.collection('teams').doc(available[4].teamId);
+        await lowWallet.update({ wallet: 10 });
+        await organiser(domain, 'start');
+        const offer = (i, expectedHighest, amount, requestId = randomUUID(), opening = false) => posted(domain, available[i].user, { action: 'bid', roundId: nextRound.id, expectedHighest, amount, requestId, ...(opening ? { opening: true } : {}), teamHint: available[i].teamId });
+        const key = randomUUID();
+        const first = ok(await offer(0, 9, 10, key));
+        assert.equal(first.deadline - first.acceptedAt, 10_000);
+        assert.equal((await offer(1, 9, 12)).code, 'STALE_BID', 'A still-affordable stale total must not be accepted');
+        assert.equal((await offer(1, 10, 16)).code, 'INVALID_INCREMENT');
+        assert.equal((await offer(4, 10, 11)).code, 'INSUFFICIENT_POINTS');
+        await lowWallet.update({ wallet: 100 });
+        assert.equal((await state(domain)).round.deadline, first.deadline, 'Rejected bids do not extend the clock');
+        for (const row of [await offer(1, 10, 10, randomUUID(), true), await offer(2, 10, 13), await offer(1, 13, 16)]) {
+            const accepted = ok(row);
+            assert.equal(accepted.deadline - accepted.acceptedAt, 10_000);
+        }
+        const last = ok(await offer(3, 16, 21));
+        assert.equal(last.deadline - last.acceptedAt, 10_000);
+        assert.equal(ok(await offer(0, 9, 10, key)).sequence, first.sequence, 'Replay must return the original receipt');
+        const competitive = (await state(domain)).round;
+        assert.deepEqual(competitive.bids.map(row => [row.teamId, row.amount]), [[available[3].teamId, 21], [available[1].teamId, 16], [available[2].teamId, 13]]);
+        assert.equal(competitive.deadline, last.deadline);
+        await settleAll();
+        assert.equal((await ref.collection('teams').doc(available[0].teamId).get()).get('wallet'), 100, 'Displaced team pays nothing');
+        assert.equal((await ref.collection('teams').doc(available[1].teamId).get()).get('wallet'), 84, 'Raising replaces the previous reservation');
+        winners += competitive.bids.length;
+        console.log('Competitive pricing, stale rejection, displacement, replacement, receipt replay and settlement verified.');
     }
     // Deliberately leave subsequent slots unsold through both passes, then match.
     const canAdvance = item => item.order.some((slot, i) => slot.remaining > 0 && (item.pass === 1 || i > item.cursor));
@@ -145,7 +192,12 @@ try {
         const pending = domains.filter((domain, i) => canAdvance(states[i]));
         if (!pending.length) break;
         await Promise.all(pending.map(domain => organiser(domain, 'preview')));
-        await Promise.all(pending.map(domain => organiser(domain, 'start')));
+        await Promise.all(pending.map(async domain => {
+            const beforeStart = Date.now();
+            await organiser(domain, 'start');
+            const { round } = await state(domain);
+            assert.ok(round.deadline >= beforeStart + 10_000 && round.deadline <= Date.now() + 10_000, 'Each pass starts with a 10-second server deadline');
+        }));
         await settleAll();
     }
     await Promise.all(domains.map(domain => organiser(domain, 'allocate')));
@@ -267,5 +319,9 @@ try {
     const archiveRevision = (await ref.get()).get('revision');
     ok(await api('admin/hackopoly/editions', cto, { action: 'archive', revision: archiveRevision, confirmed: true }));
     assert.equal((await ref.get()).get('status'), 'archived');
+    if (process.env.PLAYWRIGHT_MODULE) {
+        const { smokePublishedResults } = await import('./hackopolyAuctionBrowser.mjs');
+        await smokePublishedResults({ origin, code, user: roster.ai[0] });
+    }
     console.log('Four domains completed both passes, matched 48 unique teams, reconciled wallets, verified audited allocation/multiplier/score/board corrections, published results and archived.');
 } finally { await db.terminate(); await Promise.all([deleteApp(app), deleteApp(authApp)]); }

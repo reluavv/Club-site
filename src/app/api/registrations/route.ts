@@ -83,6 +83,10 @@ function eligible(event: DocumentData, profile?: DocumentData, hasAdminRecord = 
         throw new ApiError('A verified college student email is required.', 403);
     }
     if (event.requireVerified && profile.isVerified !== true) throw new ApiError('A verified profile is required.', 403);
+    if (event.hackopolyCode && Array.isArray(event.hackopolyCollegeDomains) &&
+        !event.hackopolyCollegeDomains.includes(profile.email.toLowerCase().split('@').at(-1))) {
+        throw new ApiError('Your college email domain is not eligible for this Hackopoly edition.', 403);
+    }
     if (event.eligibleClasses?.length && !event.eligibleClasses.includes(String(profile.class).trim().toUpperCase())) {
         throw new ApiError('Class not eligible for this event.', 403);
     }

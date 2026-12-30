@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BASE_BID } from './auctionLogic.ts';
 import { editInput } from './editions.ts';
 import { id, statementSchema, text, type Statement } from './model.ts';
 import { audit, changeEdition, db, editions, getEdition, list, MAX_STATEMENTS, need, organiser, pageInput, receipt, response, scoped, writable } from './server.ts';
@@ -26,11 +27,13 @@ export async function statementsPost(request: Request) {
             if (op.saved) return op.saved;
             writable(edition, data.revision);
             const old = (await tx.get(target)).data() as Statement | undefined;
-            const value = data.statement;
+            const value = { ...data.statement, auctionSlots: data.statement.auctionSlots === undefined ? old?.auctionSlots ?? null : data.statement.auctionSlots };
             need(!data.statementId || old, 'INVALID', 'Statement not found.', 404);
             need(edition.rules, 'INVALID', 'Configure the rules first.', 400);
-            need(edition.rules.domains.some(domain => domain.id === value.domainId) && value.basePrice <= edition.rules.priceCap && !(value.archived && value.published), 'INVALID', 'Check the domain, base price and visibility.', 400);
-            const sameStructure = old && old.code === value.code && old.domainId === value.domainId && old.basePrice === value.basePrice && old.published === value.published && old.archived === value.archived;
+            need(edition.rules.domains.some(domain => domain.id === value.domainId) && !(value.archived && value.published), 'INVALID', 'Check the statement’s domain and visibility.', 400);
+            need(edition.rules.liveAuction ? value.basePrice === BASE_BID : value.basePrice <= edition.rules.priceCap,
+                'INVALID', edition.rules.liveAuction ? `Auction statements must open at ${BASE_BID} points.` : 'The base price cannot exceed the edition’s price cap.', 400);
+            const sameStructure = old && old.code === value.code && old.domainId === value.domainId && old.basePrice === value.basePrice && (old.auctionSlots ?? null) === value.auctionSlots && old.published === value.published && old.archived === value.archived;
             need(edition.stage === 'setup' || (sameStructure && data.reason), 'WRONG_STAGE', 'Only reasoned text corrections are allowed after release.');
             const key = ref.collection('statementCodes').doc(value.code);
             const [existing, count] = await Promise.all([tx.get(key), old ? null : tx.get(catalogue.select().limit(MAX_STATEMENTS))]);
@@ -44,7 +47,7 @@ export async function statementsPost(request: Request) {
                 sold: old?.sold ?? 0, createdAt: old?.createdAt ?? now, updatedAt: now });
             const after = changeEdition(tx, ref, edition, edition.stage === 'setup' ? { approval: null, ruleRevision: edition.ruleRevision + 1 } : {});
             audit(tx, ref, context.uid, 'statement.save', target.id, data.requestId, data.reason ?? null,
-                { code: value.code, published: value.published, archived: value.archived, basePrice: value.basePrice });
+                { code: value.code, published: value.published, archived: value.archived, basePrice: value.basePrice, auctionSlots: value.auctionSlots });
             return op.save({ statementId: target.id, revision: after.revision });
         });
     });

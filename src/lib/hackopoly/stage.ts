@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { registrationPhase } from '@/lib/registrationCapacity';
 import { getAdminAuth } from '@/lib/firebaseAdmin';
 import { editInput, readLinked, registrationDigest } from './editions.ts';
+import { auctionCapacities, MAX_DOMAIN_TEAMS } from './auctionLogic';
 import { participantKind, price, windowState } from './logic.ts';
 import { id, integer, text, type Edition, type Ledger, type Operation, type Statement, type Team, type Score } from './model.ts';
 import { audit, changeEdition, currentEdition, db, digest, editions, getEdition, MAX_STATEMENTS, MAX_TEAMS, need, organiser, receipt, response, scoped, writable } from './server.ts';
@@ -214,6 +215,17 @@ export async function stagePost(request: Request) {
                             const team = row.data() as Team;
                             return !!team.domainId && domains.has(team.domainId) && playable.has(team.domainId) && team.members.length >= rules.teamMinSize && team.members.length <= rules.teamMaxSize && team.members.some(member => member.uid === team.leaderUid);
                         }), 'INVALID', 'Assign each eligible team a leader and a domain with a published statement.', 400);
+                        if (rules.liveAuction) {
+                            for (const domain of rules.domains) {
+                                const count = teams.filter(team => team.get('domainId') === domain.id).length;
+                                const slots = auctionCapacities(catalogue.filter(row => row.get('domainId') === domain.id).map(row => {
+                                    const statement = row.data() as Statement;
+                                    return { id: row.id, code: statement.code, title: statement.title, configuredSlots: statement.auctionSlots };
+                                }), count, rules.auctionStatementCapacity ?? null);
+                                need(count <= MAX_DOMAIN_TEAMS && slots.reduce((sum, slot) => sum + slot.capacity, 0) >= count,
+                                    'INVALID', `${domain.name} cannot fit all ${count} teams. Increase its available slots or rebalance the roster before release.`, 400);
+                            }
+                        }
                         const expectedMembers = teams.flatMap(row => (row.data() as Team).members.map(member => ({ member, teamId: row.id })));
                         need(new Set(expectedMembers.map(row => row.member.uid)).size === expectedMembers.length, 'CONFLICT', 'A participant appears on more than one team.');
                         // Bounded Firebase Auth lookups, scoped roster and staff

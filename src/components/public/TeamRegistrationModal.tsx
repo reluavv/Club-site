@@ -20,11 +20,12 @@ interface TeamRegistrationModalProps {
     userProfile: UserProfile;
     existingRegistration?: EventRegistration | null;
     onClose: () => void;
+    inline?: boolean;
     onRegister: (teamName: string) => Promise<void>;
     onStatusChange?: () => void;
 }
 
-export default function TeamRegistrationModal({ event, userProfile, existingRegistration, onClose, onRegister, onStatusChange }: TeamRegistrationModalProps) {
+export default function TeamRegistrationModal({ event, userProfile, existingRegistration, onClose, onRegister, onStatusChange, inline = false }: TeamRegistrationModalProps) {
     const ask = useActionDialog();
     const minSize = event.minTeamSize || 1;
     const maxSize = event.maxTeamSize || 1;
@@ -266,9 +267,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
         }));
 
 
-    return (
-        <Modal label="Team registration" onDismiss={() => { if (!loading) onClose(); }}>
-            <div className="bg-[#111] border border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto relative shadow-2xl">
+    const content = <div className={`bg-[#111] border border-white/10 w-full max-w-2xl relative shadow-2xl ${inline ? "" : "max-h-[90vh] overflow-y-auto"}`}>
 
                 {/* Header */}
                 <div className="p-4 sm:p-6 border-b border-white/10 flex justify-between items-center sm:sticky sm:top-0 bg-[#111] z-10">
@@ -621,7 +620,7 @@ export default function TeamRegistrationModal({ event, userProfile, existingRegi
                     </div>
                 )}
 
-            </div>
-        </Modal>
-    );
+            </div>;
+    return inline ? <section aria-label="Team registration" className="mx-auto grid max-w-2xl px-4 py-6">{content}</section>
+        : <Modal label="Team registration" onDismiss={() => { if (!loading) onClose(); }}>{content}</Modal>;
 }

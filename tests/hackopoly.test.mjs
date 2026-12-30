@@ -32,6 +32,11 @@ test('verified eligibility, shared ranks, bounded score and strict returns', () 
     assert.deepEqual(scoreResult(100, 100, 5, 5, 5, rules.weights), { boardComponent: 15, total: 100 });
     assert.equal(scoreResult(50, 50, 10, 0, 20, rules.weights).total, 50);
     assert.equal(hackopolyReturn('/hackopoly/editions/2027-A/dashboard'), '/hackopoly/editions/2027-A/dashboard');
+    for (const view of ['statements', 'leaderboard']) {
+        const path = `/hackopoly/editions/2027-A/${view}`;
+        assert.equal(hackopolyReturn(path), path);
+        assert.equal(hackopolyReturn(`${path}?next=//invalid.example`), null);
+    }
     for (const path of ['//example.com', '/hackopoly/editions/X/dashboard?next=/evil', '/hackopoly/editions/%2e%2e/dashboard', '/hackopoly/editions/X/dashboard/..']) assert.equal(hackopolyReturn(path), null);
 });
 test('homepage announcement follows edition visibility, window, stage, and authoritative capacity', () => {
