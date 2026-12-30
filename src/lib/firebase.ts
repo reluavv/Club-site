@@ -29,7 +29,8 @@ export const auth = initializeAuth(app, {
         ? [browserSessionPersistence]
         : [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
 });
-const demo = typeof window !== 'undefined' && window.location.hostname === '127.0.0.1' && firebaseConfig.projectId === 'demo-relu';
+const demo = typeof window !== 'undefined' && firebaseConfig.projectId === 'demo-relu' &&
+    (window.location.hostname === '127.0.0.1' || window.location.origin === 'http://localhost:3000');
 if (demo && !auth.emulatorConfig) connectAuthEmulator(auth, 'http://127.0.0.1:9197', { disableWarnings: true });
 
 // Firestore is initialized lazily on first access. The database ID is a

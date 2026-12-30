@@ -13,6 +13,7 @@ const links = [
     { name: "ABOUT", path: "/about", icon: Users },
     { name: "EX-CORE", path: "/ex-core", icon: History },
     { name: "EVENTS", path: "/events", icon: Megaphone },
+    { name: "HACKOPOLY", path: "/hackopoly", icon: Megaphone },
     { name: "ALUMNI", path: "/alumni", icon: GraduationCap },
 ];
 const contact = { name: "CONTACT", path: "/contact", icon: Mail };

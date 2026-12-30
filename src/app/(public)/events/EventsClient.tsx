@@ -13,8 +13,9 @@ import { Event } from "@/types";
 import { useAuth } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { subscribeToEvents, registerForEvent, checkRegistrationStatus, getUserProfile, unregisterFromEvent } from "@/lib/api";
+import { rememberEventRegistration } from "@/lib/eventRegistrationReturn";
 import EventActions from '@/components/public/EventActions';
-import { effectiveEvent } from '@/services/events';
+import { effectiveEvent, subscribeToEvent } from '@/services/events';
 import { useToast } from "@/components/ui/Toast";
 
 const Markdown = dynamic(() => import("@/components/ui/Markdown"));
@@ -93,7 +94,7 @@ function EventPanel({ children, className }: { children: ReactNode; className: s
     );
 }
 
-export default function EventsClient({ events: initialEvents }: { events: Event[] }) {
+export default function EventsClient({ events: initialEvents, registrationPath }: { events: Event[]; registrationPath?: string }) {
     const reduce = useReducedMotion();
     const filterId = useId();
     const search = useRef<HTMLInputElement>(null);
@@ -121,17 +122,19 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
         const match = source.find(e => e.id === id);
         if (match) { setSelectedEvent(effectiveEvent(match)); window.history.replaceState(null,'','/events'); }
     },[source]);
-    const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+    const [selectedEvent, setSelectedEvent] = useState<Event | null>(() => registrationPath ? initialEvents[0] ?? null : null);
+    const dedicatedId = registrationPath ? initialEvents[0]?.id : undefined;
     const [filter, setFilter] = useState<"all" | "upcoming" | "ongoing" | "past">("all");
     const [query, setQuery] = useState("");
 
     // Real-time Subscription
     useEffect(() => {
+        if (dedicatedId) return subscribeToEvent(dedicatedId, event => setEvents(event ? [event] : []));
         const unsubscribe = subscribeToEvents((updatedEvents) => {
             setEvents(updatedEvents);
         });
         return () => unsubscribe();
-    }, []);
+    }, [dedicatedId]);
 
     // Registration State
     const [registering, setRegistering] = useState(false);
@@ -168,12 +171,13 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
     }, [events, filter, q, sort, typeFilter]);
 
     const selectedEventId = selectedEvent?.id;
-    const [showTeamModal, setShowTeamModal] = useState(false);
-    const [currentUserProfile, setCurrentUserProfile] = useState<any>(null);
+    const [teamEditor, setTeamEditor] = useState<{ eventId: string; profile: NonNullable<Awaited<ReturnType<typeof getUserProfile>>> } | null>(null);
     const [statusFailed, setStatusFailed] = useState(false);
     const [refresh, setRefresh] = useState(0);
     const checkStatus = useCallback(() => setRefresh(n => n + 1), []);
     const uid = user?.uid;
+    const currentUserProfile = teamEditor && teamEditor.eventId === selectedEventId && teamEditor.profile.uid === uid ? teamEditor.profile : null;
+    const showTeamModal = Boolean(currentUserProfile);
 
     // Keep the live event, but never carry actions or team data into another dialog.
     useEffect(() => {
@@ -183,8 +187,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
         setRegistration(null);
         setRegistrationError("");
         setConfirmUnregister(false);
-        setShowTeamModal(false);
-        setCurrentUserProfile(null);
+        setTeamEditor(current => current && current.eventId === selectedEventId && current.profile.uid === uid ? current : null);
         setShowCheckIn(false);
         setShowFeedback(false);
     }, [selectedEventId, uid]);
@@ -206,7 +209,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
 
     const handleRegisterClick = async () => {
         if (!user) {
-            router.push(`/auth/login?redirect=/events&event=${encodeURIComponent(selectedEventId ?? "")}`);
+            router.push(registrationPath ? `/auth/login?redirect=${encodeURIComponent(registrationPath)}` : `/auth/login?redirect=/events&event=${encodeURIComponent(selectedEventId ?? "")}`);
             return;
         }
 
@@ -218,15 +221,14 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
             const userProfile = await getUserProfile(user.uid);
             if (!userProfile || !userProfile.class) {
                 toast.info("Complete your profile before registering.");
+                rememberEventRegistration(selectedEvent.id, registrationPath);
                 router.push("/profile?onboarding=true");
                 setRegistering(false);
                 return;
             }
-            setCurrentUserProfile(userProfile);
-
             // Check if Team Event
             if ((selectedEvent.maxTeamSize || 1) > 1) {
-                setShowTeamModal(true);
+                setTeamEditor({ eventId: selectedEvent.id, profile: userProfile });
                 setRegistering(false); // Stop "loading" spinning on button, modal handles its own loading
             } else {
                 // Individual Registration
@@ -259,12 +261,11 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
     };
 
     const handleViewTeam = async () => {
-        if (!user) return;
+        if (!user || !selectedEvent) return;
         try {
             const userProfile = await getUserProfile(user.uid);
             if (userProfile) {
-                setCurrentUserProfile(userProfile);
-                setShowTeamModal(true);
+                setTeamEditor({ eventId: selectedEvent.id, profile: userProfile });
             }
         } catch (e) {
             console.error(e);
@@ -470,15 +471,25 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
     return (
         <div className="about-page">
             <div className="about-shell">
-                <header className="about-header">
+                <div className="pt-8">
+                {registrationPath ? <header className="about-header space-y-4">
+                    <Link href={registrationPath.slice(0, -9)}>← Edition information</Link>
+                    <p className="eyebrow !text-left">Hackopoly · Team entry</p>
+                    <h1 className="about-title">{initialEvents[0]?.title ?? 'Hackopoly'} registration</h1>
+                    <p className="about-lead">Sign in with your verified student account. Create a team and invite your teammates, or ask your captain to send you an invitation.</p>
+                    {selectedEvent ? <section aria-label="Registration status" className="grid gap-3 max-w-2xl">
+                        <EventActions event={selectedEvent} />
+                        {registration?.participantUpdate && <p className="whitespace-pre-wrap">Organiser update: {registration.participantUpdate}</p>}
+                        {!showTeamModal && <div className="flex flex-wrap items-center gap-3">{renderActionButton()}</div>}
+                        <Link href={`${registrationPath.slice(0, -9)}/dashboard`}>Go to team dashboard →</Link>
+                    </section> : <p>Registration is unavailable.</p>}
+                </header> : <><header className="about-header">
                     <p className="eyebrow !text-left">Events / 01</p>
                     <div className="about-header-grid">
                         <h1 className="about-title">Events &amp; workshops</h1>
                         <p className="about-lead">Hands-on sessions, tech talks, and hackathons.</p>
                     </div>
                 </header>
-                <div className="pt-8">
-
             {/* Filters */}
             <div className="event-tools">
                 <Select
@@ -565,12 +576,7 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
             </div>
 
             {filteredEvents.length === 0 && (
-                <motion.div
-                    initial={reduce ? false : { opacity: 0.5, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: reduce ? 0 : 0.24, ease }}
-                    className="events-empty"
-                >
+                <div className="events-empty">
                     <p className="events-empty-index">00 / No results</p>
                     <h2 className="events-empty-title">{query ? "Nothing matches that search." : "No events in this view."}</h2>
                     <p className="events-empty-copy">
@@ -581,11 +587,12 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                             Clear search
                         </button>
                     )}
-                </motion.div>
+                </div>
             )}
 
+            </>}
             <AnimatePresence>
-                {selectedEvent && (
+                {selectedEvent && !registrationPath && (
                     <Modal key={selectedEvent.id} labelledBy="event-modal-title" onDismiss={() => setSelectedEvent(null)}>
                         <EventPanel className="max-w-3xl">
                             {/* Close Button */}
@@ -701,7 +708,8 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
                     event={selectedEvent}
                     userProfile={currentUserProfile}
                     existingRegistration={registration}
-                    onClose={() => setShowTeamModal(false)}
+                    inline={Boolean(registrationPath)}
+                    onClose={() => setTeamEditor(null)}
                     onRegister={handleTeamRegistration}
                     onStatusChange={() => checkStatus()}
                 />

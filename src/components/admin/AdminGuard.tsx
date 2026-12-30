@@ -33,7 +33,7 @@ export default function AdminGuard({ children, uid, role }: { children: React.Re
         }, refresh);
         const stopRole = scope === 'admin' && !isCTO ? onSnapshot(doc(db, 'club_roles', role), options, snap => {
             if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
-            const grants = resolveRolePermissions({ id: role, permissions: snap.get('permissions') });
+            const grants = resolveRolePermissions({ id: role, permissions: snap.get('permissions'), hackopolyPermissions: snap.get('hackopolyPermissions') });
             if (!snap.exists() || JSON.stringify(grants.sort()) !== grantKey) refresh();
         }, refresh) : undefined;
         return () => { stopAccount(); stopRole?.(); };

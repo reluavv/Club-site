@@ -5,11 +5,13 @@ import { getAdminAuth, getAdminFirestore } from '@/lib/firebaseAdmin';
 import { normalizeEmail } from '@/lib/normalizeEmail';
 import { accountScope } from '@/lib/accessPolicy';
 import { isValidPermissionId } from '@/lib/permissions';
+import { isHackopolyPermission } from '@/lib/hackopoly/access';
 import { DEFAULT_ROLES } from '@/lib/roles';
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).refine(v => !['pending','__proto__','constructor','prototype'].includes(v));
 const role = z.object({id,label:z.string().trim().min(1).max(80),description:z.string().trim().max(500).optional(),
-    rank:z.number().int().min(0).max(9999),limit:z.number().int().positive().nullable(),permissions:z.array(z.string().refine(id => id !== 'roles.manage' && isValidPermissionId(id))).max(100).optional()}).strict();
+    rank:z.number().int().min(0).max(9999),limit:z.number().int().positive().nullable(),permissions:z.array(z.string().refine(id => id !== 'roles.manage' && isValidPermissionId(id))).max(100).optional(),
+    hackopolyPermissions:z.array(z.string().refine(isHackopolyPermission)).max(3).optional()}).strict();
 const command = z.discriminatedUnion('action',[
     z.object({action:z.literal('seed')}), z.object({action:z.literal('save'),role}),
     z.object({action:z.literal('delete'),id}),
@@ -37,7 +39,7 @@ export async function POST(request:Request) {
                 if (!(await tx.get(roles.limit(1))).empty) return true;
                 DEFAULT_ROLES.forEach(({id,...r})=>tx.create(roles.doc(id), {...r,permissions:[]}));
             } else if (data.action === 'save') {
-                const {id,permissions,...fields} = data.role;
+                const {id,permissions,hackopolyPermissions,...fields} = data.role;
                 const ref = roles.doc(id);
                 const current = await tx.get(ref);
                 if (id === 'Activator' && fields.limit !== null) return false;
@@ -45,7 +47,7 @@ export async function POST(request:Request) {
                 if (id === 'CTO' && fields.limit !== 1) return false;
                 const existing = current.get('permissions');
                 const grants = ['CTO','ExCoreMember'].includes(id) ? [] : permissions ?? (Array.isArray(existing) ? existing : []);
-                tx.set(ref,{...fields,permissions:[...new Set(grants)]},{merge:true});
+                tx.set(ref,{...fields,permissions:[...new Set(grants)], ...(!['CTO','ExCoreMember'].includes(id) && hackopolyPermissions !== undefined ? { hackopolyPermissions: [...new Set(hackopolyPermissions)] } : {})},{merge:true});
             } else if (data.action === 'delete') {
                 if (['CTO','Activator','ExCoreMember'].includes(data.id) || !(await tx.get(team.where('role','==',data.id).limit(1))).empty) return false;
                 tx.delete(roles.doc(data.id));

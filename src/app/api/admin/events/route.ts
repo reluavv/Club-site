@@ -5,6 +5,9 @@ import {publishDueEvents} from '@/services/eventPublication';
 import {countActiveParticipants,isPublished} from '@/lib/registrationCapacity';
 import {Timestamp} from 'firebase-admin/firestore';
 import {z} from 'zod';
+import {purgeEventRecords} from '@/lib/pastEventDeletion';
+
+const isPast = (event: Record<string, unknown>) => event.status === 'past' || typeof event.endsAt === 'number' && event.endsAt > 0 && event.endsAt <= Date.now();
 
 const lifecycle = z.object({status:z.enum(['upcoming','ongoing','past']).optional(),
     registrationStatus:z.enum(['open','closed','upcoming']).optional(),attendanceStatus:z.literal('ended').optional(),
@@ -22,19 +25,41 @@ export async function POST(request:Request) {
         if (body?.action === 'list') {
             await publishDueEvents();
             const snapshots = await Promise.all(['events','event_drafts'].map(c => db.collection(c).get()));
-            return Response.json({events:snapshots.flatMap(s => s.docs.map(d => ({...d.data(),id:d.id})))});
+            return Response.json({events:snapshots.flatMap(s => s.docs.filter(d => !d.get('hackopolyCode')).map(d => ({...d.data(),id:d.id})))});
         }
         const eventId = body?.eventId;
-        if (typeof eventId !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(eventId) || !['edit','delete','notify','lifecycle'].includes(body.action)) {
+        if (typeof eventId !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(eventId) || !['edit','delete','purgePast','notify','lifecycle'].includes(body.action)) {
             return Response.json({error:'Invalid event action.'},{status:400});
         }
         const live = db.collection('events').doc(eventId);
         const hidden = db.collection('event_drafts').doc(eventId);
+        if (body.action === 'purgePast') {
+            if (!ctx.isCTO) return forbidden('CTO');
+            if (body.confirmed !== true) return Response.json({ error: 'Confirm permanent deletion.' }, { status: 400 });
+            const audit = db.collection('audit_logs').doc(`past-event-delete-${eventId}`);
+            const pending = await db.runTransaction(async tx => {
+                const [a, b, link, prior] = await tx.getAll(live, hidden, db.collection('hackopoly_events').doc(eventId), audit);
+                if (link.exists || a.get('hackopolyCode') || b.get('hackopolyCode')) throw new Conflict('Delete the archived edition through Hackopoly.');
+                const event = a.data() ?? b.data();
+                if (!event && prior.exists) return false;
+                if (!event || !isPast(event)) throw new Conflict('Only past events can be permanently deleted.');
+                for (const snap of [a, b]) if (snap.exists) tx.update(snap.ref, { deleting: true, publication: 'draft', publishAt: null, registrationStatus: 'closed', attendanceStatus: 'ended', isFeedbackOpen: false });
+                return true;
+            });
+            if (pending) {
+                await purgeEventRecords(db, eventId);
+                for (const ref of [live, hidden]) for (const child of await ref.listCollections()) await db.recursiveDelete(child);
+                await db.batch().delete(live).delete(hidden).set(audit, { action: 'event.permanentDelete', actorUid: ctx.uid, eventId, timestamp: Timestamp.now() }, { merge: true }).commit();
+            }
+            return Response.json({ ok: true, deleted: true });
+        }
         const result = await db.runTransaction(async tx => {
             const [a,b] = await tx.getAll(live,hidden);
             const existing = a.exists ? a : b;
             const old = existing.data();
             if (!old || (a.exists && b.exists)) throw new Conflict('Event unavailable.');
+            if (old.deleting) throw new Conflict('Permanent deletion is in progress.');
+            if (old.hackopolyCode) throw new Conflict('Manage this event through Hackopoly.');
             if (body.action === 'lifecycle') {
                 const parsed = lifecycle.safeParse(body.event);
                 if (!parsed.success || !a.exists) throw new Conflict('Invalid status change.');
@@ -50,7 +75,8 @@ export async function POST(request:Request) {
                 return {notified:regs.size};
             }
             if (body.action === 'delete') {
-                if (regs.size || old.attendanceStatus === 'active') throw new Conflict('Archive events with registrations or active attendance.');
+                if (isPast(old)) throw new Conflict('Past events require CTO permanent deletion.');
+                if (regs.size || old.hackopolyReservedTeams || old.hackopolyReservedParticipants || old.attendanceStatus === 'active') throw new Conflict('Archive events with registrations or active attendance.');
                 tx.delete(existing.ref);
                 tx.delete(db.collection('event_secrets').doc(eventId));
                 return {deleted:true};
@@ -59,8 +85,8 @@ export async function POST(request:Request) {
             if (!parsed.success) throw new Conflict(parsed.error.issues[0].message);
             const next = parsed.data;
             const active = regs.docs.map(r => r.data()).filter(r => r.status !== 'waitlisted' && r.status !== 'cancelled');
-            if ((next.maxParticipants && countActiveParticipants(active,next.minTeamSize) > next.maxParticipants) ||
-                (next.maxTeams && active.filter(r => r.teamName).length > next.maxTeams)) throw new Conflict('Limit is below reserved capacity.');
+            if ((next.maxParticipants && countActiveParticipants(active,next.minTeamSize) + (old.hackopolyReservedParticipants || 0) > next.maxParticipants) ||
+                (next.maxTeams && active.filter(r => r.teamName).length + (old.hackopolyReservedTeams || 0) > next.maxTeams)) throw new Conflict('Limit is below reserved capacity.');
             if (regs.size && (next.minTeamSize !== (old.minTeamSize || 1) || next.maxTeamSize !== (old.maxTeamSize || 1) ||
                 !!next.requireApproval !== !!old.requireApproval || !!next.requireVerified !== !!old.requireVerified ||
                 JSON.stringify(next.eligibleClasses || []) !== JSON.stringify(old.eligibleClasses || []))) throw new Conflict('Team size and eligibility are locked after registration begins.');

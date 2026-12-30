@@ -1,3 +1,5 @@
+import { canHackopoly } from './hackopoly/access.ts';
+
 export function workspacePath(value?: string): string | null {
     return value && /^[a-zA-Z0-9][a-zA-Z0-9_-]{11,63}$/.test(value) ? `/${value}` : null;
 }
@@ -50,10 +52,12 @@ export function canOpen(account: {scope: AccountScope; isCTO: boolean; permissio
         if (path.endsWith('/feedback')) return false;
         if (/^\/events\/[^/]+$/.test(path)) return has('events.edit');
     }
+    if (section === 'hackopoly') return canHackopoly(account, path.split('/')[2] === 'auction' ? 'manage' : 'view');
     if (['', 'profile', 'team'].includes(section)) return true;
     const grants: Record<string, string[]> = {
         events: ['events.manage', 'events.view', 'events.create', 'events.export', 'events.edit', 'events.delete', 'events.approve', 'events.attendance'],
         forms: ['events.manage', 'forms.manage', 'forms.export', 'forms.view', 'forms.create', 'forms.edit', 'forms.approve', 'forms.delete'],
+
         invitations: ['events.manage'], students: ['students.view'],
         resources: ['resources.manage'], gallery: ['gallery.manage'],
         'image-stash': ['gallery.manage'], messages: ['messages.manage'],

@@ -83,7 +83,7 @@ export default function EventsAdmin() {
         if (!deleting || deleteBusy) return;
         setDeleteBusy(true);
         try {
-            await deleteEvent(deleting.id);
+            await deleteEvent(deleting.id, effectiveEvent(deleting).status === 'past');
             reload(n => n+1);
             toast.success("Event deleted.");
             setDeleting(null);
@@ -266,7 +266,7 @@ export default function EventsAdmin() {
                                             <Edit2 size={18} />
                                         </Link>
                                         <button
-                                            disabled={!manage && !permissions.includes('events.delete')} onClick={() => setDeleting(event)}
+                                            disabled={effectiveEvent(event).status === 'past' ? !isCTO : !manage && !permissions.includes('events.delete')} onClick={() => setDeleting(event)}
                                             className="text-red-400 hover:text-red-300 p-2 rounded hover:bg-white/5"
                                             title="Delete"
                                             aria-label={`Delete ${event.title}`}
@@ -297,7 +297,7 @@ export default function EventsAdmin() {
                     <div className="bg-[#0c0c14] border border-red-500/30 rounded-xl p-6 w-full max-w-md">
                         <h2 id="delete-event-title" className="text-lg font-bold mb-2 flex items-center gap-2 text-red-400"><Trash2 size={18} /> Delete event</h2>
                         <p className="text-sm text-gray-300">
-                            Permanently delete <strong>{deleting.title}</strong>? Events with registrations must be archived instead. Linked media and forms are retained.
+                            Permanently delete <strong>{deleting.title}</strong>? {effectiveEvent(deleting).status === 'past' ? 'Registrations, attendance, feedback, event forms and gallery entries are removed. A minimal audit entry remains. This cannot be undone.' : 'Events with registrations must be archived instead. Linked media and forms are retained.'}
                         </p>
                         <div className="flex justify-end gap-3 mt-6">
                             <button onClick={() => !deleteBusy && setDeleting(null)} className="px-4 py-2 text-gray-400 hover:text-white" disabled={deleteBusy}>Cancel</button>

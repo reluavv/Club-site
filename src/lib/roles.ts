@@ -8,6 +8,7 @@ export interface ClubRole {
     rank: number;              // display order, lowest first
     limit: number | null;      // seats; null means unlimited
     permissions?: string[];    // permission identifiers
+    hackopolyPermissions?: string[]; // unset inherits defaults; empty explicitly disables access
 }
 
 export const CTO_ROLE: ClubRole = { id: "CTO", label: "Chief Technology Officer", rank: 7, limit: 1 };

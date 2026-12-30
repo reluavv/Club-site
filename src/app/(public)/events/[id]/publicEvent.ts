@@ -9,7 +9,7 @@ export const publicEvent = cache(async (id: string): Promise<Event | null> => {
     if (!id || id.includes('/') || id === '.' || id === '..' || id.length > 1500) return null;
     await publishDueEvents().catch(() => console.warn('Scheduled events unavailable.'));
     const source = await getEvent(id);
-    if (!source) return null;
+    if (!source || source.hackopolyCode) return null;
     const e = effectiveEvent(source);
     return {
         id, title: e.title, eventType: e.eventType, description: e.description || '',

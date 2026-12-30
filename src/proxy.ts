@@ -118,7 +118,9 @@ export async function proxy(request: NextRequest) {
     // so Next does not issue a second public request to the blocked legacy path.
     if (internal && target.hostname === 'localhost' && (
         request.headers.get('host') === `127.0.0.1:${target.port}` ||
-        (preview && target.port === '3425' && request.headers.get('host') === 'localhost:3425')
+        (preview && target.port === '3425' && request.headers.get('host') === 'localhost:3425') ||
+        (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === 'demo-relu' &&
+            target.port === '3000' && request.headers.get('host') === 'localhost:3000')
     )) {
         response.headers.set('x-middleware-rewrite', target.href.replace('://localhost:', '://127.0.0.1:'));
     }

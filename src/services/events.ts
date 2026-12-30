@@ -21,7 +21,7 @@ export async function getEvents(): Promise<Event[]> {
     try {
         const q = query(collection(db, "events")); // You might want to order by date here
         const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => ({...fromFirestore(doc.data()),id:doc.id} as Event)).filter(e => isPublished(e));
+        return querySnapshot.docs.map(doc => ({...fromFirestore(doc.data()),id:doc.id} as Event)).filter(e => isPublished(e) && !e.hackopolyCode);
     } catch (error) {
         console.warn("Firebase fetch failed (Events):", error);
         return [];
@@ -32,7 +32,7 @@ export function subscribeToEvents(callback: (events: Event[]) => void, onError?:
     const q = query(collection(db, "events"));
     return onSnapshot(q, (snapshot) => {
         const events = snapshot.docs.map((doc) => ({ ...fromFirestore(doc.data() as Record<string, unknown>), id: doc.id } as Event));
-        callback(events.filter(e => isPublished(e)));
+        callback(events.filter(e => isPublished(e) && !e.hackopolyCode));
     }, onError);
 }
 
@@ -74,18 +74,18 @@ export async function createEvent(event: Omit<Event, "id">) {
     return payload.eventId;
 }
 
-export async function manageEvent(action: 'delete'|'edit'|'lifecycle'|'list'|'notify', eventId?:string, event?:Partial<Event>, message?:string) {
+export async function manageEvent(action: 'delete'|'purgePast'|'edit'|'lifecycle'|'list'|'notify', eventId?:string, event?:Partial<Event>, message?:string) {
     const headers = await getAuthHeaders();
     if (!headers) throw new Error('Sign in required.');
     const response = await fetch('/api/admin/events',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
-        body:JSON.stringify({action,eventId,event,message})});
+        body:JSON.stringify({action,eventId,event,message,...(action === 'purgePast' ? { confirmed: true } : {})})});
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || 'Event request failed.');
     return payload as {events:Event[];notified:number};
 }
 
-export async function deleteEvent(id:string) {
-    await manageEvent('delete',id);
+export async function deleteEvent(id:string, past = false) {
+    await manageEvent(past ? 'purgePast' : 'delete',id);
 }
 
 export function effectiveEvent(event:Event):Event {

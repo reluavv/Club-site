@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { verifyAuthToken } from '@/lib/serverAuth';
 import { getAdminContext, forbidden, logServerActivity } from '@/lib/serverAuthz';
 import { getAdminAuth, getAdminFirestore } from '@/lib/firebaseAdmin';
+import { checkpointMembershipCleanup, redactMemberships } from '@/lib/hackopoly/membershipIndex';
 
 /**
  * DELETE /api/admin/delete-user?uid=<targetUid>
@@ -49,7 +50,12 @@ export async function DELETE(request: Request) {
 
         if (targetUid.includes('/') || !isRecent(authResult.authTime, 300)) return forbidden('recent login');
         if ((await getAdminFirestore().collection('admins').doc(targetUid).get()).exists) return forbidden('use team access');
-        // 3. Remove sign-in access first.
+        const targetEmail = (await getAdminAuth().getUser(targetUid).catch(error => {
+            if (error?.code !== 'auth/user-not-found') throw error;
+            return null;
+        }))?.email;
+        await checkpointMembershipCleanup(targetUid, targetEmail);
+        // 3. Remove sign-in access before deleting the profile or roster.
         try {
             await getAdminAuth().deleteUser(targetUid);
         } catch (error: any) {
@@ -63,6 +69,9 @@ export async function DELETE(request: Request) {
 
         batch.delete(adminDb.collection('pending_registrations').doc(targetUid));
         await batch.commit();
+        if (!await redactMemberships(targetUid)) {
+            return NextResponse.json({ error: 'Sign-in was revoked. A CTO must retry to finish Hackopoly data cleanup.' }, { status: 503 });
+        }
 
         if (isSelf) {
             await logServerActivity(targetUid, 'Self', 'DELETE_OWN_ACCOUNT', { targetUid });

@@ -33,7 +33,7 @@ export async function resolveAccount(uid: string) {
     if (isAdmin) {
         const record = isCTO ? null : await db.collection("club_roles").doc(role).get();
         if (!isCTO && !record?.exists) return null;
-        permissions = resolveRolePermissions({ id: role, permissions: record?.get('permissions') });
+        permissions = resolveRolePermissions({ id: role, permissions: record?.get('permissions'), hackopolyPermissions: record?.get('hackopolyPermissions') });
     }
     return { uid, email: data.email, name: data.displayName || "Member", role, scope,
         isCTO, isAdmin, isExCore: scope === "former", permissions };

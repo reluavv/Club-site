@@ -5,6 +5,7 @@ import { getAdminFirestore } from '@/lib/firebaseAdmin';
 import { teamRegistrationSchema } from '@/lib/schemas';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { getAdminContext, hasPermission, logServerActivity } from '@/lib/serverAuthz';
+import { canHackopoly } from '@/lib/hackopoly/access';
 import { countActiveParticipants, isPublished, registrationPhase } from '@/lib/registrationCapacity';
 
 // Students cannot write registrations, invitations or feedback directly (see firestore.rules).
@@ -82,6 +83,10 @@ function eligible(event: DocumentData, profile?: DocumentData, hasAdminRecord = 
         throw new ApiError('A verified college student email is required.', 403);
     }
     if (event.requireVerified && profile.isVerified !== true) throw new ApiError('A verified profile is required.', 403);
+    if (event.hackopolyCode && Array.isArray(event.hackopolyCollegeDomains) &&
+        !event.hackopolyCollegeDomains.includes(profile.email.toLowerCase().split('@').at(-1))) {
+        throw new ApiError('Your college email domain is not eligible for this Hackopoly edition.', 403);
+    }
     if (event.eligibleClasses?.length && !event.eligibleClasses.includes(String(profile.class).trim().toUpperCase())) {
         throw new ApiError('Class not eligible for this event.', 403);
     }
@@ -89,8 +94,8 @@ function eligible(event: DocumentData, profile?: DocumentData, hasAdminRecord = 
 }
 function fits(event: DocumentData, rows: Row[], candidate: DocumentData) {
     const active = rows.map(r => r.data).filter(r => r.status !== 'waitlisted' && r.status !== 'cancelled');
-    if (event.maxTeams && candidate.teamName && active.filter(r => r.teamName).length >= event.maxTeams) return false;
-    return !event.maxParticipants || countActiveParticipants([...active, {...candidate, status:'registered'}], event.minTeamSize || 1) <= event.maxParticipants;
+    if (event.maxTeams && candidate.teamName && active.filter(r => r.teamName).length + (event.hackopolyReservedTeams || 0) >= event.maxTeams) return false;
+    return !event.maxParticipants || countActiveParticipants([...active, {...candidate, status:'registered'}], event.minTeamSize || 1) + (event.hackopolyReservedParticipants || 0) <= event.maxParticipants;
 }
 function placement(event: DocumentData, memberCount: number) {
     return {status: memberCount < (event.minTeamSize || 1) ? 'forming' : 'registered',
@@ -299,9 +304,17 @@ const unregister = (uid:string, body:Body) => leave(uid,body);
 const deleteTeam = (uid:string, body:Body) => leave(uid,body,false,true);
 const removeRegistration = (body:Body) => leave(text(body,'targetUserId'),body,true);
 
-async function review(body:Body) {
+async function review(body:Body, allowOrdinary: boolean, allowHackopoly: boolean) {
     const id = text(body,'registrationId');
-    return roster(text(body,'eventId'),async (tx,event,rows) => {
+    const eventId = text(body,'eventId');
+    return roster(eventId,async (tx,event,rows) => {
+        if (event.hackopolyCode || !allowOrdinary) {
+            if (!allowHackopoly) throw new ApiError('Your Club Role cannot review this registration.', 403);
+            const editionId = eventId.startsWith('hackopoly-') ? eventId.slice('hackopoly-'.length) : '';
+            if (!event.hackopolyCode || !editionId) throw new ApiError('Not a Hackopoly registration.', 403);
+            const edition = (await tx.get(db().collection('hackopoly').doc(editionId))).data();
+            if (edition?.eventId !== eventId || edition.status !== 'published' || edition.stage !== 'setup' || edition.outcome || edition.operationId) throw new ApiError('This edition is no longer reviewing registrations.', 409);
+        }
         const reg = rows.find(r => r.ref.id === id);
         if (!reg || reg.data.status === 'attended' || Object.values(reg.data.attendance || {}).some(Boolean)) throw new ApiError('Registration unavailable or already attended.');
         if (body.decision === 'waitlist') {
@@ -437,11 +450,17 @@ export async function POST(request: Request) {
             const ctx = await getAdminContext(request);
             if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
             const scoped = actionName === 'reviewRegistration' ? 'events.approve' : actionName === 'markAttendance' ? 'events.attendance' : null;
-            if (!hasPermission(ctx, 'events.manage') && !(scoped && hasPermission(ctx,scoped))) {
+            const hackopolyOnly = !hasPermission(ctx, 'events.manage') && !(scoped && hasPermission(ctx,scoped));
+            const canReviewHackopoly = ctx.isAdmin && auth.verified && canHackopoly(ctx, 'manage');
+            if (actionName !== 'reviewRegistration' && typeof body.eventId === 'string' && body.eventId.startsWith('hackopoly-')) {
+                return NextResponse.json({ error: 'Manage Hackopoly registrations in the Hackopoly workspace.' }, { status: 403 });
+            }
+            const hackopolyReview = actionName === 'reviewRegistration' && canReviewHackopoly && typeof body.eventId === 'string' && body.eventId.startsWith('hackopoly-');
+            if (hackopolyOnly && !hackopolyReview) {
                 return NextResponse.json({ error: 'Forbidden: requires the "events.manage" permission' }, { status: 403 });
             }
             if (actionName !== 'removeRegistration') {
-                const result = actionName === 'reviewRegistration' ? await review(body) : await markAttendance(text(body,'targetUserId'),body,true);
+                const result = actionName === 'reviewRegistration' ? await review(body, !hackopolyOnly, canReviewHackopoly) : await markAttendance(text(body,'targetUserId'),body,true);
                 await logServerActivity(ctx.uid,ctx.name,`event.${actionName}`,{eventId:body.eventId,registrationId:body.registrationId ?? null,
                     targetUserId:body.targetUserId ?? null, decision:body.decision ?? null, sessionId:body.sessionId ?? null});
                 return NextResponse.json(result);

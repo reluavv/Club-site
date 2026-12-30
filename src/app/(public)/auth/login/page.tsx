@@ -1,5 +1,7 @@
 "use client";
 
+import { hackopolyReturn } from "@/lib/hackopoly/returnPath";
+import { rememberEventRegistration } from "@/lib/eventRegistrationReturn";
 import { assertWritable, preview } from "@/lib/preview";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -69,7 +71,7 @@ export default function LoginPage() {
             const event = query.get("event") || "";
             const destination = query.get("redirect") === "/events"
                 ? (/^[\w-]{1,500}$/.test(event) ? `/events?event=${event}` : "/events")
-                : "/profile";
+                : hackopolyReturn(query.get("redirect")) ?? "/profile";
             router.replace(user.emailVerified ? destination : "/auth/verify-email");
         } catch (err: any) {
             if (err.code === 'auth/multi-factor-auth-required') {
@@ -211,7 +213,12 @@ export default function LoginPage() {
                 ) : (
                     <p className="auth-note">
                         Don&apos;t have an account?{" "}
-                        <Link href="/auth/signup" className="auth-link">Sign up here</Link>
+                        <Link href="/auth/signup" className="auth-link" onClick={() => {
+                            const query = new URLSearchParams(window.location.search);
+                            const path = hackopolyReturn(query.get("redirect"));
+                            if (path?.endsWith("/register")) rememberEventRegistration("hackopoly", path);
+                            else if (query.get("redirect") === "/events") rememberEventRegistration(query.get("event"));
+                        }}>Sign up here</Link>
                     </p>
                 )}
             </AuthSplitLayout>

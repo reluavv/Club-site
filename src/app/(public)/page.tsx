@@ -1,4 +1,5 @@
 import JsonLd from '@/components/public/JsonLd';
+import HomeBanner from '@/components/hackopoly/HomeBanner';
 import { absolute, organization, publicMetadata } from '@/lib/seo';
 import Activation from "@/components/public/Activation";
 import StarBackground from "@/components/ui/StarBackground";
@@ -83,6 +84,7 @@ export default async function Home() {
     return (
         <>
         <div className="landing">
+            <HomeBanner />
             <JsonLd nodes={[organization, {
                 '@type': 'WebSite', '@id': absolute('/#website'), url: absolute('/'),
                 name: 'ReLU', alternateName: 'ReLU Club', inLanguage: 'en-IN',

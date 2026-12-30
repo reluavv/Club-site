@@ -4,6 +4,7 @@ import { APP_METADATA } from './constants.ts';
 export const publicPages = {
     '/': { title: 'AI/ML and DSA Student Club at Amrita Amaravati', description: APP_METADATA.SITE_DESCRIPTION },
     '/about': { title: 'About ReLU and the Team', description: 'Meet the students and founders behind ReLU, the AI, machine learning and data structures club at Amrita Vishwa Vidyapeetham, Amaravati.' },
+    '/hackopoly': { title: 'Hackopoly', description: 'Explore ReLU’s recurring Monopoly-style team hackathon, current registration and edition archives.' },
     '/events': { title: 'Workshops, Hackathons and Events', description: 'Explore upcoming and past ReLU workshops, hackathons and talks on AI, machine learning and data structures at Amrita Amaravati.' },
     '/resources': { title: 'AI/ML and DSA Learning Resources', description: 'Browse ReLU’s curated learning resources for artificial intelligence, machine learning, data structures and algorithms.' },
     '/alumni': { title: 'Alumni Network', description: 'Meet alumni of ReLU, the AI/ML and DSA student club at Amrita Vishwa Vidyapeetham, Amaravati.' },

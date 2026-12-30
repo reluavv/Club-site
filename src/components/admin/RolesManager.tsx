@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { saveRole, deleteRole } from "@/lib/api";
 import { ClubRole, CTO_ROLE, DEFAULT_ROLE_ID, EX_CORE_ROLE, roleIdFromLabel, reorderRoles } from "@/lib/roles";
 import { permissionsByGroup, PERMISSIONS, resolveRolePermissions } from "@/lib/permissions";
+import { isHackopolyPermission } from "@/lib/hackopoly/access";
 import { useToast } from "@/components/ui/Toast";
 import {
     Plus, Save, Trash2, Layers, GripVertical, X, SlidersHorizontal, Check, Search,
@@ -173,7 +174,8 @@ export default function RolesManager({ roles, holderCount, actorUid, actorName, 
             description: selectedRole.description,
             rank: selectedRole.rank,
             limit: selectedRole.limit,
-            permissions: [...next],
+            permissions: [...next].filter(id => !isHackopolyPermission(id)),
+            ...(isHackopolyPermission(id) ? { hackopolyPermissions: [...next].filter(isHackopolyPermission) } : {}),
         }, actorUid, actorName)
             .then(() => toast.success("Permission updated"))
             .catch(e => toast.error(e?.message || "Permission change failed."))
@@ -206,7 +208,7 @@ export default function RolesManager({ roles, holderCount, actorUid, actorName, 
                     appears, never what it can do.
                 </p>
                 <p className="mt-1 text-xs text-gray-500">
-                    Drag the handle (or use the arrows) to reorder. Changes persist immediately for the CTO.
+                    Drag the handle (or use the arrows) to reorder. Approved roles start with Hackopoly access; use the Hackopoly switches under Event management to limit it.
                 </p>
             </div>
 

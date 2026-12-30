@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const motionPreference = "(prefers-reduced-motion: reduce)";
+function subscribeMotionPreference(change: () => void) {
+    const query = window.matchMedia(motionPreference);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+}
 
 const WIDTH = 640;
 const CENTER_Y = 66;
@@ -62,8 +68,8 @@ const SQUARE_D = "M0 36L160 36L160 96L320 96L320 36L480 36L480 96L640 96";
 const BAR_COUNT = MAX_TERMS;
 
 export default function SignalWave() {
-    const reduceMotion = useReducedMotion();
-    const [stageLabel, setStageLabel] = useState(reduceMotion ? 2 : 0);
+    const reduceMotion = useSyncExternalStore(subscribeMotionPreference, () => window.matchMedia(motionPreference).matches, () => false);
+    const [stageLabel, setStageLabel] = useState(0);
     const curveRef = useRef<SVGPathElement>(null);
     const glowRef = useRef<SVGPathElement>(null);
     const groupRef = useRef<SVGGElement>(null);

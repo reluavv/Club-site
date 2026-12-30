@@ -85,8 +85,14 @@ export default function PrivacyPage() {
                     ),
                 },
                 {
-                    id: "contact-us",
+                    id: "hackopoly",
                     number: "07",
+                    title: "Hackopoly editions",
+                    content: <><p>Hackopoly uses your verified account to associate you with an edition team. When enabled, invitations can admit outside email addresses without granting admin access or eligibility for other ReLU events.</p><p>Invitations, rosters, statement choices, point transactions, judging and individual results are private to authorised participants and staff. Approved public recaps are separate. Non-identifying history can be retained after an edition ends or an account is deleted.</p></>,
+                },
+                {
+                    id: "contact-us",
+                    number: "08",
                     title: "Contact Us",
                     content: (
                         <p>

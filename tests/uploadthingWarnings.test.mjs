@@ -108,4 +108,3 @@ test('console.warn is restored even when uploadFiles rejects', async () => {
     assert.deepEqual(captured, []);
     assert.equal(sandboxConsole.warn, originalWarn);
 });
-

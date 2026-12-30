@@ -8,8 +8,8 @@ export const dynamic = 'force-dynamic';
 
 const readSitemap = publicRead(async () => {
     const snapshot = await getAdminFirestore().collection('events')
-        .select('publication', 'title', 'image', 'updatedAt', 'createdAt').get();
-    return sitemapXml(snapshot.docs.map(doc => {
+        .select('publication', 'title', 'image', 'updatedAt', 'createdAt', 'hackopolyCode').get();
+    return sitemapXml(snapshot.docs.filter(doc => !doc.get('hackopolyCode')).map(doc => {
         const row = doc.data();
         return {
             id: doc.id, publication: row.publication, title: row.title,

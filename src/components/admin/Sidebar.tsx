@@ -65,6 +65,7 @@ export default function Sidebar({ profile, email, onClose }: {
                 items: [
                     { path: "/", label: "Dashboard" },
                     { path: "/events", label: "Events" },
+                    { path: "/hackopoly", label: "Hackopoly" },
                     { path: "/forms", label: "Forms" },
                     { path: "/messages", label: "Messages", badge: unresolvedCount > 0 ? unresolvedCount : undefined },
                 ],
