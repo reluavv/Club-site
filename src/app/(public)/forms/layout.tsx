@@ -1,11 +1,7 @@
 import type { Metadata } from 'next';
-import { privateRobots } from '@/lib/seo';
+import { appMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Forms and Registration',
-    description: 'Find open ReLU registrations and forms.',
-    robots: privateRobots,
-};
+export const metadata: Metadata = appMetadata('/forms');
 
 export default function FormsLayout({ children }: { children: React.ReactNode }) {
     return children;

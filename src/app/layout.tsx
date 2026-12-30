@@ -10,6 +10,7 @@ import "./sky.css";
 import "./pickers.css";
 import Motion from "@/components/ui/Motion";
 import { APP_METADATA } from "@/lib/constants";
+import { socialImage } from "@/lib/seo";
 import Providers from "./providers";
 import DesignDevTool from "@/components/dev/DesignDevTool";
 import { DESIGN_COLORS } from "@/lib/designColors";
@@ -47,7 +48,20 @@ export const metadata: Metadata = {
         template: "%s | ReLU",
         default: "ReLU | AI/ML and DSA Student Club, Amrita Amaravathi",
     },
-
+    openGraph: {
+        type: "website",
+        locale: "en_IN",
+        siteName: "ReLU",
+        title: "ReLU | AI/ML and DSA Student Club",
+        description: APP_METADATA.SITE_DESCRIPTION,
+        images: [socialImage],
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: "ReLU | AI/ML and DSA Student Club",
+        description: APP_METADATA.SITE_DESCRIPTION,
+        images: [socialImage],
+    },
 };
 
 export default async function RootLayout({

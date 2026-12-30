@@ -1,10 +1,7 @@
-import { Metadata } from "next";
+import type { Metadata } from 'next';
+import { appMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: "Verify Your Email",
-    description: "Confirm your email address to finish creating your ReLU account.",
-    robots: { index: false },
-};
+export const metadata: Metadata = appMetadata('/auth/verify-email');
 
 export default function Layout({ children }: { children: React.ReactNode }) {
     return children;

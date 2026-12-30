@@ -661,7 +661,7 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
 /* Full-screen 40/60 split auth (form left, visual right) */
 .auth-split { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; width: 100%; flex: 1; min-height: 100svh; background: var(--color-bg); }
 .auth-visual { position: relative; height: 28svh; min-height: 200px; overflow: hidden; border-bottom: 1px solid var(--color-border); background: #0b0c11; }
-.auth-visual-img { object-fit: cover; object-position: center 35%; }
+.auth-visual-img { object-fit: cover; object-position: center center; }
 .auth-visual-overlay { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(11,12,17,.5) 0%, rgba(11,12,17,.08) 28%, rgba(11,12,17,.05) 75%, rgba(11,12,17,.3) 100%); }
 .auth-panel { display: flex; align-items: center; justify-content: center; padding: 1.75rem 1.25rem 2.5rem; background: radial-gradient(ellipse 60% 40% at 30% 20%, rgba(99,132,206,.06), transparent 70%), var(--color-bg); }
 .auth-split .auth-frame { width: min(400px, 100%); padding: 0; border: 0; background: transparent; }

@@ -6,12 +6,10 @@ import { WorkspaceProvider } from '@/components/admin/Workspace';
 import type { Metadata } from "next";
 import AdminGuard from "@/components/admin/AdminGuard";
 import AdminShell from "@/components/admin/AdminShell";
+import { adminMetadata } from "@/lib/seo";
 import "./admin.css";
 
-export const metadata: Metadata = {
-    title: { absolute: "ReLU Admin", template: "%s | ReLU Admin" },
-    robots: { index: false, follow: false },
-};
+export const metadata: Metadata = adminMetadata('/');
 
 export default async function AdminLayout({
     children,

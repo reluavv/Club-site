@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import AuthVisualShader from "./AuthVisualShader";
 
 interface AuthSplitLayoutProps {
     title: string;
@@ -32,6 +33,7 @@ export default function AuthSplitLayout({ title, lead, image, children }: AuthSp
                     sizes="(max-width: 1023px) 100vw, 60vw"
                     className="auth-visual-img"
                 />
+                <AuthVisualShader />
                 <div className="auth-visual-overlay" />
             </div>
         </div>

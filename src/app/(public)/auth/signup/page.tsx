@@ -86,7 +86,7 @@ export default function SignupPage() {
         <AuthSplitLayout
             title="Create account"
             lead="Join ReLU to register for events and workshops."
-            image="/images/auth/starburst-blue-darker.webp"
+            image="/images/auth/kerr-blue-dither.png"
         >
             <form onSubmit={handleSignup} className="auth-form">
                         <div className="contact-field">

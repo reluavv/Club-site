@@ -1,9 +1,7 @@
-import { Metadata } from "next";
+import type { Metadata } from 'next';
+import { appMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: "Sign In",
-    description: "Sign in to your ReLU account to register for events.",
-};
+export const metadata: Metadata = appMetadata('/auth/login');
 
 export default function Layout({ children }: { children: React.ReactNode }) {
     return children;

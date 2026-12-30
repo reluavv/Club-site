@@ -1,3 +1,6 @@
 import type { Metadata } from 'next';
-export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } };
+import { appMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = appMetadata('/auth');
+
 export default function AccountLayout({ children }: { children: React.ReactNode }) { return children; }
