@@ -5,7 +5,7 @@ export default function TermsPage() {
         <LegalDocument
             index="02"
             title="Terms of Service"
-            updated="December 2024"
+            updated="December 2026"
             summary="The rules and responsibilities for accessing and using the ReLU Club platform and participating in its events."
             sections={[
                 {

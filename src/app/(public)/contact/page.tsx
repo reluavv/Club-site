@@ -83,10 +83,6 @@ export default function ContactPage() {
                     <p className="eyebrow !text-left">Contact / 01</p>
                     <div className="contact-header-grid">
                         <h1 className="contact-title">Get in touch</h1>
-                        <p className="contact-lead">
-                            Questions about events, workshops, or joining the club? Send a message
-                            or reach us directly by email.
-                        </p>
                     </div>
                 </header>
 

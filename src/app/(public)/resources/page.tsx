@@ -27,11 +27,6 @@ export default async function ResourcesPage({
         : activeCategory === 'DSA'
           ? "DSA Resources"
           : "General Resources";
-    const displaySubtitle = activeCategory === 'AIML'
-        ? "Curated materials for artificial intelligence and machine learning."
-        : activeCategory === 'DSA'
-          ? "Data structures and algorithms, selected by the club."
-          : "Club-wide picks: tutorials, tooling guides, and everything in between.";
 
     return (
         <div className="about-page">
@@ -40,7 +35,6 @@ export default async function ResourcesPage({
                     <p className="eyebrow !text-left">Resources / 01</p>
                     <div className="about-header-grid">
                         <h1 className="about-title">{displayTitle}</h1>
-                        <p className="about-lead">{displaySubtitle}</p>
                     </div>
                 </header>
 

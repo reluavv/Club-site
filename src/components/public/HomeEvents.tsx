@@ -121,7 +121,6 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                 <p className="eyebrow !text-left">Schedule / 01</p>
                 <div className="home-events-head-row">
                     <h2 id="home-events-heading" className="home-events-title">Sessions &amp; workshops</h2>
-                    <p className="home-events-lead">Recent club sessions and what&apos;s next.</p>
                 </div>
             </div>
 

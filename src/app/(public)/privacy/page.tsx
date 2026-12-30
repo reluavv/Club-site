@@ -5,7 +5,7 @@ export default function PrivacyPage() {
         <LegalDocument
             index="01"
             title="Privacy Policy"
-            updated="December 2024"
+            updated="December 2026"
             summary="What information ReLU Club collects, why we collect it, and the choices you have when using our platform."
             sections={[
                 {

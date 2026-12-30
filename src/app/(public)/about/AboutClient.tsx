@@ -52,10 +52,6 @@ export default function AboutClient({ team, roles }: AboutClientProps) {
                     <p className="eyebrow !text-left">About / 01</p>
                     <div className="about-header-grid">
                         <h1 className="about-title">Inside ReLU</h1>
-                        <p className="about-lead">
-                            Students at Amrita Amaravati learning machine learning and algorithms together.
-                            The people behind our workshops, hackathons, and talks.
-                        </p>
                     </div>
                 </header>
 

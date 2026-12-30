@@ -116,7 +116,6 @@ export default function AlumniClient({ groups }: { groups: AlumniGroup[] }) {
                     <p className="eyebrow !text-left">Alumni / 01</p>
                     <div className="about-header-grid">
                         <h1 className="about-title">Alumni network</h1>
-                        <p className="about-lead">Past members who helped build ReLU, and where they are now.</p>
                     </div>
                 </header>
 

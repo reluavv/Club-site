@@ -56,7 +56,6 @@ export default function ExCoreClient({ members }: { members: ExCoreMember[] }) {
                     <p className="eyebrow !text-left">Archive / 01</p>
                     <div className="about-header-grid">
                         <h1 className="about-title">Ex-Core</h1>
-                        <p className="about-lead">The members who built ReLU before handing it on, grouped by the academic years recorded in their tenure.</p>
                     </div>
                 </header>
 
