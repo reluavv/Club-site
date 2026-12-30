@@ -383,14 +383,9 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
 .home-team-role { margin: .45rem 0 0; color: var(--color-text-muted); font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.6; letter-spacing: .12em; text-transform: uppercase; }
 .home-team-empty { margin: 0; padding: 1.5rem 0; color: var(--color-text-secondary); }
 
-.home-team-dither { display: grid; grid-template-rows: repeat(6, 1fr); height: 120px; background: var(--color-bg-raised); }
-.home-team-dither span { display: block; background-color: var(--color-bg-raised); background-image: radial-gradient(var(--color-bg) 1px, transparent 1px); }
-.home-team-dither span:nth-child(1) { background-color: var(--color-bg); background-image: none; }
-.home-team-dither span:nth-child(2) { background-size: 3px 3px; background-image: radial-gradient(var(--color-bg) 1.35px, transparent 1.35px); }
-.home-team-dither span:nth-child(3) { background-size: 3px 3px; background-image: radial-gradient(var(--color-bg) 1px, transparent 1px); }
-.home-team-dither span:nth-child(4) { background-size: 4px 4px; background-image: radial-gradient(var(--color-bg) 1px, transparent 1px); }
-.home-team-dither span:nth-child(5) { background-size: 6px 6px; background-image: radial-gradient(var(--color-bg) 1px, transparent 1px); }
-.home-team-dither span:nth-child(6) { background-size: 8px 8px; background-image: radial-gradient(var(--color-bg) 0.9px, transparent 0.9px); }
+/* Pixelated content -> footer transition: fine 8px Bayer pixel dissolve. */
+.site-footer-pixel-transition { height: 120px; background: var(--color-bg-raised); overflow: hidden; line-height: 0; }
+.site-footer-pixel-transition svg { display: block; width: 100%; height: 100%; }
 
 @media (max-width: 1100px) {
     .home-team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -405,10 +400,10 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
     .home-team-name { font-size: .92rem; }
 }
 
-/* Footer — top-left links, organic dither clouds and giant bottom-right ReLU */
+/* Footer — top-left links, circuit shader glow and giant bottom-right ReLU */
 .site-footer { background: var(--color-bg-raised); color: var(--color-text); border-top: 0; padding: 0; margin-top: auto; position: relative; overflow: hidden; }
-.site-footer-stage { position: relative; isolation: isolate; max-width: 1360px; margin: 0 auto; padding: clamp(1.5rem, 2.8vw, 2.5rem) clamp(1rem, 4vw, 3.5rem) 1.1rem; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(1.75rem, 3.5vw, 3rem); }
-.site-footer-dither-field { position: absolute; right: 0; bottom: 0; width: min(76%, 640px); height: 76%; z-index: 0; pointer-events: none; }
+.site-footer-shader { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; transition: opacity 1.2s ease-out; image-rendering: crisp-edges; image-rendering: pixelated; }
+.site-footer-stage { position: relative; z-index: 1; isolation: isolate; max-width: 1360px; margin: 0 auto; padding: clamp(1.5rem, 2.8vw, 2.5rem) clamp(1rem, 4vw, 3.5rem) 1.1rem; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(1.75rem, 3.5vw, 3rem); }
 .site-footer-links-block { position: relative; z-index: 1; align-self: flex-start; max-width: 100%; text-align: left; }
 .site-footer-brand-line { margin: 0; color: var(--color-text); font: 600 11px/1.4 var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; }
 .site-footer-tagline { margin: .55rem 0 0; color: var(--color-text-secondary); font-size: .95rem; line-height: 1.5; }
@@ -424,8 +419,13 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
 .site-footer-meta-bar { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; padding-bottom: .5rem; }
 .site-footer-wordmark-row { display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
 .site-footer-giant { margin: 0; font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif; font-size: clamp(4.25rem, 15vw, 12.5rem); font-weight: 650; line-height: .84; letter-spacing: -.065em; color: var(--color-text); text-align: right; user-select: none; }
+<<<<<<< HEAD
 .site-footer-meta { margin: 0; color: var(--color-text-muted); font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.6; letter-spacing: .04em; }
 .site-footer-top { color: var(--color-text-secondary); font-family: var(--font-favorit-mono), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.6; letter-spacing: .04em; text-decoration: none; padding: .2rem 0; }
+=======
+.site-footer-meta { margin: 0; color: var(--color-text-muted); font-family: var(--font-departure-mono), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.6; letter-spacing: .04em; text-shadow: 0 0 10px var(--color-bg-raised), 0 0 3px var(--color-bg-raised); }
+.site-footer-top { color: var(--color-text-secondary); font-family: var(--font-departure-mono), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.6; letter-spacing: .04em; text-decoration: none; padding: .2rem 0; }
+>>>>>>> e1d84f4 (fixes)
 .site-footer-top:hover { color: var(--color-accent-hover); }
 
 @media (max-width: 640px) {
