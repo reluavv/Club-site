@@ -2,34 +2,35 @@ import { Block } from "@/components/ui/Skeleton";
 
 export default function Loading() {
     return (
-        <div className="landing" role="status" aria-live="polite" aria-busy="true" aria-label="Loading home page">
+        <div role="status" aria-live="polite" aria-busy="true" aria-label="Loading home page">
             <span className="sr-only">Loading…</span>
-            <section className="masthead relative" aria-hidden="true">
+            <section className="masthead" aria-hidden="true">
+                <div className="hero-saturn bg-[var(--color-bg)]" />
                 <div className="intro">
-                    <Block className="h-20 w-[min(26rem,85vw)]" />
-                    <Block className="mt-7 h-12 w-[min(24rem,90vw)]" />
-                    <Block className="mt-3 h-12 w-[min(18rem,70vw)]" />
-                    <div className="mt-6 space-y-2 max-w-[55ch]">
-                        <Block className="h-4 w-full" />
-                        <Block className="h-4 w-full" />
-                        <Block className="h-4 w-4/5" />
+                    <div className="activation !p-0">
+                        <Block className="aspect-[520/350] w-full !rounded-none" />
+                        <div className="mt-4 flex items-center justify-between gap-4 border-t border-[var(--color-border)] pt-4">
+                            <Block className="h-4 w-20" />
+                            <Block className="h-4 w-40" />
+                            <Block className="h-4 w-20" />
+                        </div>
                     </div>
-                    <div className="mt-7 flex gap-3">
-                        <Block className="h-[46px] w-40" />
-                        <Block className="h-[46px] w-36" />
-                    </div>
-                </div>
-                <div className="activation !p-4">
-                    <Block className="aspect-[520/350] w-full !rounded-none" />
-                    <div className="mt-4 flex items-center justify-between gap-4 border-t border-[var(--color-border)] pt-4">
-                        <Block className="h-4 w-20" />
-                        <Block className="h-4 w-40" />
-                        <Block className="h-4 w-20" />
+                    <div className="intro-copy">
+                        <Block className="h-16 w-48" />
+                        <Block className="mt-4 h-5 w-64 max-w-full" />
+                        <div className="mt-4 space-y-2 w-full max-w-[42ch]">
+                            <Block className="h-4 w-full" />
+                            <Block className="h-4 w-4/5" />
+                        </div>
+                        <div className="mt-5 flex gap-3">
+                            <Block className="h-[42px] w-36" />
+                            <Block className="h-[42px] w-32" />
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <div className="club-feed home-events pt-9">
+            <div className="landing club-feed home-events pt-9">
                 <Block className="h-3 w-28" />
                 <div className="mt-4 flex items-end justify-between gap-4">
                     <Block className="h-10 w-[min(24rem,80vw)]" />

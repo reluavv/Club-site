@@ -126,7 +126,7 @@ export default function DesignDevTool() {
     };
 
     return (
-        <div className="fixed bottom-4 left-4 z-[70]" onKeyDown={event => {
+        <div className="fixed bottom-4 right-4 z-[70]" onKeyDown={event => {
             if (event.key === 'Escape' && open) {
                 setOpen(false);
                 toggle.current?.focus();
@@ -146,7 +146,7 @@ export default function DesignDevTool() {
                 <section
                     id="design-color-tool"
                     aria-label="Design color tools"
-                    className="absolute bottom-[calc(100%+0.75rem)] left-0 max-h-[75dvh] w-[calc(100vw-2rem)] max-w-md overflow-y-auto border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl shadow-black/30 sm:p-5"
+                    className="absolute bottom-[calc(100%+0.75rem)] right-0 max-h-[75dvh] w-[calc(100vw-2rem)] max-w-md overflow-y-auto border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl shadow-black/30 sm:p-5"
                 >
                     <div className="mb-5 flex items-start justify-between gap-4">
                         <div>

@@ -13,15 +13,26 @@ main :is(h1,h2,h3), .motto { font-family: var(--display); letter-spacing: -.032e
     clip-path:polygon(0 80%,43% 80%,55% 0,100% 0,100% 20%,56% 20%,44% 100%,0 100%);
     background:linear-gradient(90deg,#57ccff,#b597ff);
 }
-.landing { width:min(1280px,92%); margin:auto; padding:clamp(7rem,12vh,9rem) 0 0; }
-.masthead { display:grid; grid-template-columns:5fr 7fr; align-items:center; gap:clamp(2rem,5vw,5rem); padding:1rem 0 3.5rem; position:relative; }
-.masthead > .intro, .masthead > .activation { position:relative; z-index:1; }
-.intro { min-width:0; width:100%; align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; min-height:28rem; text-align:left; }
-.intro-top, .intro-bottom { flex-shrink:0; }
-.intro h1 { margin:0; width:min(9.5rem,50%); }
-.motto { margin:.75rem 0 0; color:var(--color-text); font-size:clamp(1rem,1.55vw,1.35rem); letter-spacing:-.03em; line-height:1.2; font-weight:550; white-space:nowrap; }
-.blurb { max-width:44ch; margin:0 0 1.3rem; font-size:clamp(.9rem,1.05vw,1rem); line-height:1.6; color:var(--color-text-secondary); }
+.landing { width:min(1280px,92%); margin:auto; padding:clamp(2.5rem,5vh,4rem) 0 0; }
+/* Full-viewport hero: ReLU diagram above bottom-left title/CTA on the left, Saturn shader bleeding off the right screen edge. */
+.masthead { position:relative; width:100%; min-height:100svh; padding:0 0 0 clamp(1.25rem,4vw,4.5rem); background:var(--color-bg); overflow:hidden; }
+/* Left column: larger ReLU diagram at top-left, title + context + CTA at bottom-left. */
+.masthead > .intro { position:relative; z-index:3; min-width:0; width:min(44%,39rem); min-height:100svh; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:clamp(1.25rem,2.5vh,2rem); padding:calc(4rem + 1.5rem) 0 clamp(2rem,4vh,2.75rem); text-align:left; }
+.masthead > .hero-saturn { position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+.hero-saturn-fallback { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
+/* Scrim above shader, below content: stronger veil near left content + slight overall dim over planet. */
+.hero-saturn-scrim { position:absolute; inset:0; z-index:2; pointer-events:none; background:radial-gradient(ellipse 56% 76% at 16% 86%, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 94%, transparent) 44%, transparent 82%), linear-gradient(90deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 96%, transparent) 20%, color-mix(in srgb, var(--color-bg) 68%, transparent) 46%, transparent 72%), linear-gradient(color-mix(in srgb, var(--color-bg) 24%, transparent), color-mix(in srgb, var(--color-bg) 24%, transparent)); }
+.intro-lead { width:100%; display:flex; flex-direction:column; align-items:flex-start; gap:clamp(1rem,2vh,1.5rem); flex-shrink:0; }
+.intro-brand { margin:0; width:clamp(10.5rem,13vw,13.5rem); flex-shrink:0; }
+.intro-lead .intro-brand, .intro-lead .activation { display:none; }
+.motto-mobile { display:none; }
+.intro-copy { width:min(100%,32rem); display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
+.motto { margin:0; color:var(--color-accent); font-family:var(--font-departure-mono),ui-monospace,SFMono-Regular,Menlo,monospace; font-size:clamp(1.5rem,2.6vw,2.35rem); letter-spacing:.04em; line-height:1.18; font-weight:400; text-transform:uppercase; }
+.motto-initial { color:var(--color-text); }
+.motto-rest { color:var(--color-accent); }
+.blurb { max-width:44ch; margin:.85rem 0 1.3rem; font-size:clamp(.92rem,1.02vw,1rem); line-height:1.65; color:var(--color-text-secondary); }
 .intro .actions .btn { min-height:42px; padding-inline:.95rem; border-radius:0; box-shadow:none; font-size:.88rem; font-weight:500; }
+<<<<<<< HEAD
 
 /* Fourier partial-sum separator between intro title and subtext — lerped morph, dim on background */
 .signal-wave { flex:1 1 auto; min-height:5.5rem; margin-block:.7rem; display:flex; flex-direction:column; justify-content:center; gap:.3rem; }
@@ -33,6 +44,10 @@ main :is(h1,h2,h3), .motto { font-family: var(--display); letter-spacing: -.032e
     .signal-wave-meta { animation:fadeIn .9s ease-out .55s backwards; }
     .signal-wave-stage { animation:signal-label-in .4s ease-out; }
 }
+=======
+.intro-diagram-desktop { margin-top:clamp(1.5rem,3.5vh,2.5rem); width:min(100%,clamp(26rem,32vw,38rem)); }
+.intro-diagram-desktop .activation { width:100%; padding:0; }
+>>>>>>> d16d72c (header revamp)
 .intro .btn-primary { color:var(--color-accent-ink); background:var(--color-accent); }
 .intro .btn-primary:hover { background:var(--color-accent-hover); }
 .intro .btn-secondary { color:var(--color-text); background:transparent; border-color:var(--color-border); }
@@ -99,25 +114,31 @@ main :is(input,textarea)::placeholder {color:#9aa9c5;}
 #admin-content tbody tr:hover {background-color:#8cafff0d;}
 #admin-content .surface h2 {letter-spacing:-.014em;}
 @media(max-width:960px){
-    .masthead {grid-template-columns:1fr; gap:1.5rem; justify-items:stretch; padding:0 0 1.7rem;}
-    .landing {width:min(92%,44rem); padding-top:7rem;}
-    .intro {text-align:left; min-height:0;}
-    .intro h1 {margin:0; width:min(42%,9rem);}
-    .signal-wave {flex:none; height:6rem; min-height:6rem; margin-block:1.25rem 1.5rem;}
+    .masthead {min-height:100svh; padding:0 1.25rem;}
+    .masthead > .intro {width:100%; min-height:100svh; padding:31svh 0 1.25rem; gap:1rem; justify-content:flex-end;}
+    .intro-lead {gap:.85rem;}
+    .intro-lead .intro-brand { display:block; width:min(52%,13rem); }
+    .intro-lead .activation { display:block; width:min(100%,24rem); max-width:24rem; }
+    .motto-mobile { display:block; }
+    .motto-desktop, .intro-diagram-desktop { display:none; }
+    .landing {width:min(92%,44rem); padding-top:2.5rem;}
+    .intro {text-align:left;}
+    .motto {font-size:clamp(1.1rem,4.8vw,1.3rem);}
     .intro .actions {justify-content:flex-start; gap:8px;}
     .actions .btn {padding-inline:.8rem; font-size:.9rem;}
-    .activation {width:100%; max-width:none; justify-self:stretch;}
+    .activation {max-width:none;}
     .activation figcaption {gap:.5rem; font-size:.76rem;}
-    .blurb {margin:0 0 1.25rem; padding-inline:0; max-width:48ch;}
+    .blurb {margin:.85rem 0 1.25rem; padding-inline:0; max-width:48ch;}
+    .hero-saturn-scrim {background:linear-gradient(180deg, transparent 22%, color-mix(in srgb, var(--color-bg) 62%, transparent) 36%, var(--color-bg) 50%), linear-gradient(color-mix(in srgb, var(--color-bg) 20%, transparent), color-mix(in srgb, var(--color-bg) 20%, transparent));}
     .story {grid-template-columns:1fr;gap:1.25rem; padding-block:0 2rem;margin-bottom:2.5rem;}
 }
 @media(max-width:480px){
-    .landing {padding-top:6.4rem;}
+    .landing {padding-top:2rem;}
     .actions .btn {font-size:.86rem; padding-inline:.7rem;}
     .actions .btn:first-child {gap:.3rem;}
     .club-feed .surface {padding:1.2rem;}
     .motto {margin-top:.65rem;}
-    .activation {width:100%; max-width:none;}
+    .activation {max-width:none;}
     .event-art {aspect-ratio:1.55;}
 }
 @keyframes rise {from {opacity:.35;translate:0 12px} to {opacity:1;translate:0 0}}

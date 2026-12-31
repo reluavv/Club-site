@@ -1,84 +1,3 @@
-@keyframes twinkle {
-
-    0%,
-    100% {
-        opacity: 0.2;
-        transform: scale(0.8);
-    }
-
-    50% {
-        opacity: 1;
-        transform: scale(1.2);
-    }
-}
-
-@keyframes shooting {
-    0% {
-        transform: translateX(-200px) translateY(-100px) rotate(35deg);
-        opacity: 0;
-    }
-
-    15% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 1;
-    }
-
-    80% {
-        opacity: 0;
-    }
-
-    100% {
-        transform: translateX(calc(100vw + 200px)) translateY(calc(100vh + 100px)) rotate(35deg);
-        opacity: 0;
-    }
-}
-
-.star {
-    position: absolute;
-    background: white;
-    border-radius: 50%;
-    animation: twinkle 3s ease-in-out infinite;
-}
-
-.star.small {
-    width: 1px;
-    height: 1px;
-}
-
-.star.medium {
-    width: 2px;
-    height: 2px;
-}
-
-.star.large {
-    width: 3px;
-    height: 3px;
-}
-
-.shooting-star {
-    position: absolute;
-    width: 150px;
-    height: 2px;
-    background: linear-gradient(90deg,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 0.4) 25%,
-            rgba(255, 255, 255, 0.8) 50%,
-            rgba(255, 255, 255, 0.4) 75%,
-            rgba(255, 255, 255, 0) 100%);
-    animation: shooting 2.5s ease-out infinite;
-    transform: rotate(35deg);
-    opacity: 0;
-    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.8));
-}
-
-
-.sky-plane { position:absolute; inset:0; }
-.star.large { background:#e6f3ff; box-shadow:0 0 7px #9cbdff99; }
-.star.medium { background:#c6dcff; }
-/* Keep the redesigned masthead grid and its responsive order intact. */
 .activation input:focus-visible { outline:2px solid var(--color-accent-hover); outline-offset:3px; }
 .intro .blurb { text-wrap:pretty; }
 .contact-grid .surface, .directory-empty, .alumni-profile {
@@ -179,11 +98,8 @@ nav:has(.workspace-link) .workspace-no-results { display:none; }
     91.5%, 100% { text-shadow:none; }
 }
 @media(prefers-reduced-motion:no-preference) {
-    .sky-plane { transform:translate3d(var(--dx,0px),var(--dy,0px),0); transition:transform .85s ease-out; }
-    .sky-plane:first-child { transform:translate3d(calc(var(--dx,0px)*.32),calc(var(--dy,0px)*.32),0); }
-    .sky-plane:nth-child(2) { translate:0 var(--drift-y, 0px); }
     .intro h1 { animation:fadeIn 1s ease-out; }
-    .intro .motto { animation:slideUp 1s ease-out .3s backwards, motto-chroma 13.7s steps(1,end) infinite; }
+    .intro .motto { animation:slideUp 1s ease-out .3s backwards; }
     .intro .blurb { animation:slideUp 1s ease-out .4s backwards; }
     .intro .actions > * { animation:slideUp .75s ease-out .5s backwards; }
     .intro .actions > :nth-child(2) { animation-delay:.58s; }
@@ -208,8 +124,3 @@ nav:has(.workspace-link) .workspace-no-results { display:none; }
         .team-tile:hover .surface { border-color:#9abfff80; }
     }
 }
-@media(prefers-reduced-motion:reduce), print {
-    .star { animation:none !important; opacity:.65; }
-    .shooting-star { display:none; }
-}
-@media(forced-colors:active) { .stars { display:none; } }

@@ -3,14 +3,10 @@ import LegalDocument from "@/components/legal/LegalDocument";
 export default function PrivacyPage() {
     return (
         <LegalDocument
-            index="01"
             title="Privacy Policy"
-            updated="December 2026"
-            summary="What information ReLU Club collects, why we collect it, and the choices you have when using our platform."
             sections={[
                 {
                     id: "introduction",
-                    number: "01",
                     title: "Introduction",
                     content: (
                         <p>
@@ -20,7 +16,6 @@ export default function PrivacyPage() {
                 },
                 {
                     id: "information-we-collect",
-                    number: "02",
                     title: "Information We Collect",
                     content: (
                         <>
@@ -36,7 +31,6 @@ export default function PrivacyPage() {
                 },
                 {
                     id: "how-we-use-data",
-                    number: "03",
                     title: "How We Use Your Data",
                     content: (
                         <ul>
@@ -50,7 +44,6 @@ export default function PrivacyPage() {
                 },
                 {
                     id: "data-sharing",
-                    number: "04",
                     title: "Data Sharing & Disclosure",
                     content: (
                         <>
@@ -66,7 +59,6 @@ export default function PrivacyPage() {
                 },
                 {
                     id: "data-security",
-                    number: "05",
                     title: "Data Security",
                     content: (
                         <p>
@@ -76,7 +68,6 @@ export default function PrivacyPage() {
                 },
                 {
                     id: "your-rights",
-                    number: "06",
                     title: "Your Rights",
                     content: (
                         <p>
@@ -86,7 +77,6 @@ export default function PrivacyPage() {
                 },
                 {
                     id: "contact-us",
-                    number: "07",
                     title: "Contact Us",
                     content: (
                         <p>

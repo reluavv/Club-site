@@ -3,14 +3,10 @@ import LegalDocument from "@/components/legal/LegalDocument";
 export default function TermsPage() {
     return (
         <LegalDocument
-            index="02"
             title="Terms of Service"
-            updated="December 2026"
-            summary="The rules and responsibilities for accessing and using the ReLU Club platform and participating in its events."
             sections={[
                 {
                     id: "acceptance-of-terms",
-                    number: "01",
                     title: "Acceptance of Terms",
                     content: (
                         <p>
@@ -20,7 +16,6 @@ export default function TermsPage() {
                 },
                 {
                     id: "code-of-conduct",
-                    number: "02",
                     title: "Code of Conduct",
                     content: (
                         <>
@@ -36,7 +31,6 @@ export default function TermsPage() {
                 },
                 {
                     id: "event-participation",
-                    number: "03",
                     title: "Event Participation",
                     content: (
                         <>
@@ -47,7 +41,6 @@ export default function TermsPage() {
                 },
                 {
                     id: "account-termination",
-                    number: "04",
                     title: "Account Termination",
                     content: (
                         <>
@@ -62,7 +55,6 @@ export default function TermsPage() {
                 },
                 {
                     id: "intellectual-property",
-                    number: "05",
                     title: "Intellectual Property",
                     content: (
                         <p>
@@ -72,7 +64,6 @@ export default function TermsPage() {
                 },
                 {
                     id: "limitation-of-liability",
-                    number: "06",
                     title: "Limitation of Liability",
                     content: (
                         <p>
@@ -82,7 +73,6 @@ export default function TermsPage() {
                 },
                 {
                     id: "changes-to-terms",
-                    number: "07",
                     title: "Changes to Terms",
                     content: (
                         <p>

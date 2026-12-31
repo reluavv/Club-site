@@ -28,17 +28,6 @@ body {
     background: var(--background);
 }
 
-/* The constellation spans the masthead; density fades in from the left. */
-.stars {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.45) 28%, rgba(0,0,0,0.82) 58%, #000 100%);
-    mask-image: linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.45) 28%, rgba(0,0,0,0.82) 58%, #000 100%);
-}
-
 /* Keep media and user-provided names, IDs and URLs within their column. */
 main, footer, .relu-modal {
     min-width: 0;
