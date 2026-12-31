@@ -54,17 +54,18 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
     const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
 
     useEffect(() => {
+        const p = pos.current;
         const onScroll = () => {
             setActive(null);
-            if (pos.current.raf) {
-                cancelAnimationFrame(pos.current.raf);
-                pos.current.raf = 0;
+            if (p.raf) {
+                cancelAnimationFrame(p.raf);
+                p.raf = 0;
             }
         };
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
             window.removeEventListener("scroll", onScroll);
-            if (pos.current.raf) cancelAnimationFrame(pos.current.raf);
+            if (p.raf) cancelAnimationFrame(p.raf);
         };
     }, []);
 
