@@ -471,15 +471,8 @@ export default function EventsClient({ events: initialEvents }: { events: Event[
         <div className="about-page">
             <div className="about-shell">
                 <header className="about-header">
-<<<<<<< HEAD
-                    <p className="eyebrow !text-left">Events / 01</p>
                     <div className="about-header-grid">
-                        <h1 className="about-title">Events &amp; workshops</h1>
-                        <p className="about-lead">Hands-on sessions, tech talks, and hackathons.</p>
-=======
-                                        <div className="about-header-grid">
                         <h1 className="about-title">Events &amp; Workshops</h1>
->>>>>>> d2dc53d (remove more annyig text)
                     </div>
                 </header>
                 <div className="pt-8">

@@ -69,42 +69,6 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
             {/* Warm event images before a row is hovered or focused. */}
             <PrefetchImages images={pastEvents.map(event => ({ src: event.image, sizes: "320px" }))} />
             <div className="home-events-head">
-<<<<<<< HEAD
-                <p className="eyebrow !text-left">Schedule / 01</p>
-                <div className="home-events-head-row">
-                    <h2 id="home-events-heading" className="home-events-title">Sessions &amp; workshops</h2>
-                </div>
-            </div>
-
-            <div ref={frame} className="home-events-frame" onMouseMove={(e) => place(e.clientX, e.clientY)} onMouseLeave={leave}>
-                <div
-                    ref={floatRef}
-                    className={`home-events-float ${activeEvent ? "is-active" : ""}`}
-                    aria-hidden="true"
-                >
-                    <div className="home-events-float-media">
-                        {activeEvent && (activeEvent.status === "upcoming" ? (
-                            <MysteryEventSvg />
-                        ) : (
-                            <Image
-                                src={activeEvent.image || "/images/event-placeholder.jpg"}
-                                alt=""
-                                width={640}
-                                height={480}
-                                sizes="320px"
-                                loading="eager"
-                            />
-                        ))}
-                    </div>
-                    {activeEvent && (
-                        <p className="home-events-float-caption">
-                            <span>{activeEvent.index}</span>
-                            <span>{activeEvent.kind}</span>
-                        </p>
-                    )}
-                </div>
-
-=======
                 <h2 id="home-events-heading" className="home-events-title">Sessions &amp; workshops</h2>
             </div>
 
@@ -113,7 +77,6 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                 preview.current?.style.setProperty("--preview-x", `${event.clientX}px`);
                 preview.current?.style.setProperty("--preview-y", `${event.clientY}px`);
             }}>
->>>>>>> 9d9e84a (Refresh homepage and sign-in experience)
                 <ul className="home-events-list">
                     {events.map((event, index) => {
                         const content = (

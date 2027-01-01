@@ -12,12 +12,7 @@ export default function HomeTeam({ members }: { members: HomeTeamMember[] }) {
     return (
         <section className="home-team" aria-labelledby="home-team-heading">
             <div className="home-team-inner">
-<<<<<<< HEAD
-                <div className="home-team-head">
-                    <p className="eyebrow !text-left">Team / 02</p>
-=======
                 <div className="home-team-head" data-reveal>
->>>>>>> 9d9e84a (Refresh homepage and sign-in experience)
                     <div className="home-team-head-row">
                         <div>
                             <h2 id="home-team-heading" className="home-team-title">Core team</h2>
