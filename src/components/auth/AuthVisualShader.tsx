@@ -116,7 +116,9 @@ fn diskEmission(pos: vec3f, rayDir: vec3f, time: f32) -> vec4f {
     let rn = (r - inner) / (outer - inner);
     let angle = atan2(pos.z, pos.x);
     let spiral = angle + 5.5 / (r + 0.6) - time * 0.55 / pow(r, 1.2);
-    let turb = fbm(vec3f(r * 1.6, spiral * 2.4, time * 0.08));
+    // Sample around a circle so turbulence stays continuous across atan2's ±π seam.
+    let wrappedSpiral = vec2f(cos(spiral), sin(spiral)) * 2.4;
+    let turb = fbm(vec3f(wrappedSpiral, r * 1.6 + time * 0.08));
     let rings = 0.65 + 0.35 * sin(r * 9.0 + turb * 6.0);
 
     // Radial emissivity profile (peaks inside, fades to cool outer rim).

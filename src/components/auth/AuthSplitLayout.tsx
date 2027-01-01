@@ -7,11 +7,13 @@ interface AuthSplitLayoutProps {
     lead: string;
     image: string;
     children: ReactNode;
+    variant?: "split" | "centered";
 }
 
-export default function AuthSplitLayout({ title, lead, image, children }: AuthSplitLayoutProps) {
+export default function AuthSplitLayout({ title, lead, image, children, variant = "split" }: AuthSplitLayoutProps) {
+    const centered = variant === "centered";
     return (
-        <div className="auth-split">
+        <div className={centered ? "auth-split auth-centered" : "auth-split"}>
             <div className="auth-panel">
                 <div className="auth-frame">
                     <div className="auth-intro">
@@ -30,7 +32,7 @@ export default function AuthSplitLayout({ title, lead, image, children }: AuthSp
                     fill
                     priority
                     unoptimized
-                    sizes="(max-width: 1023px) 100vw, 60vw"
+                    sizes={centered ? "100vw" : "(max-width: 1023px) 100vw, 60vw"}
                     className="auth-visual-img"
                 />
                 <AuthVisualShader />

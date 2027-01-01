@@ -49,76 +49,27 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
     ];
 
     const [active, setActive] = useState<number | null>(null);
-    const frame = useRef<HTMLDivElement>(null);
-    const floatRef = useRef<HTMLDivElement>(null);
-    const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
-
-    useEffect(() => {
-        const p = pos.current;
-        const onScroll = () => {
-            setActive(null);
-            if (p.raf) {
-                cancelAnimationFrame(p.raf);
-                p.raf = 0;
-            }
-        };
-        window.addEventListener("scroll", onScroll, { passive: true });
-        return () => {
-            window.removeEventListener("scroll", onScroll);
-            if (p.raf) cancelAnimationFrame(p.raf);
-        };
-    }, []);
-
-    const place = (clientX: number, clientY: number) => {
-        pos.current.tx = clientX;
-        pos.current.ty = clientY;
-        if (!pos.current.raf) {
-            const tick = () => {
-                pos.current.x += (pos.current.tx - pos.current.x) * 0.18;
-                pos.current.y += (pos.current.ty - pos.current.y) * 0.18;
-                if (floatRef.current) {
-                    floatRef.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0) translate(-50%, -50%)`;
-                }
-                const dx = Math.abs(pos.current.tx - pos.current.x);
-                const dy = Math.abs(pos.current.ty - pos.current.y);
-                if (dx > 0.4 || dy > 0.4) {
-                    pos.current.raf = requestAnimationFrame(tick);
-                } else {
-                    pos.current.raf = 0;
-                }
-            };
-            pos.current.raf = requestAnimationFrame(tick);
-        }
-    };
-
-    const enter = (index: number, e: React.MouseEvent<HTMLLIElement>) => {
-        const x = e.clientX;
-        const y = e.clientY;
-        pos.current.x = x;
-        pos.current.y = y;
-        pos.current.tx = x;
-        pos.current.ty = y;
-        if (floatRef.current) {
-            floatRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-        }
-        setActive(index);
-    };
-
-    const leave = () => {
-        setActive(null);
-        if (pos.current.raf) {
-            cancelAnimationFrame(pos.current.raf);
-            pos.current.raf = 0;
-        }
-    };
-
     const activeEvent = active === null ? null : events[active];
+    const preview = useRef<HTMLDivElement>(null);
+    const [touchPreview, setTouchPreview] = useState(false);
+    const press = useRef<{ id: number; x: number; y: number; timer: number } | null>(null);
+    const suppressClickUntil = useRef(0);
+    useEffect(() => () => window.clearTimeout(press.current?.timer), []);
+
+    function endPress(pointerId: number) {
+        if (press.current?.id !== pointerId) return;
+        window.clearTimeout(press.current.timer);
+        press.current = null;
+        setTouchPreview(false);
+        setActive(null);
+    }
 
     return (
         <section className="club-feed home-events" aria-labelledby="home-events-heading">
-            {/* Float previews only mount on hover; warm them during idle time. */}
+            {/* Warm event images before a row is hovered or focused. */}
             <PrefetchImages images={pastEvents.map(event => ({ src: event.image, sizes: "320px" }))} />
             <div className="home-events-head">
+<<<<<<< HEAD
                 <p className="eyebrow !text-left">Schedule / 01</p>
                 <div className="home-events-head-row">
                     <h2 id="home-events-heading" className="home-events-title">Sessions &amp; workshops</h2>
@@ -153,6 +104,16 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                     )}
                 </div>
 
+=======
+                <h2 id="home-events-heading" className="home-events-title">Sessions &amp; workshops</h2>
+            </div>
+
+            <div className="home-events-frame" onPointerLeave={() => setActive(null)} onPointerMove={(event) => {
+                if (event.pointerType !== "mouse") return;
+                preview.current?.style.setProperty("--preview-x", `${event.clientX}px`);
+                preview.current?.style.setProperty("--preview-y", `${event.clientY}px`);
+            }}>
+>>>>>>> 9d9e84a (Refresh homepage and sign-in experience)
                 <ul className="home-events-list">
                     {events.map((event, index) => {
                         const content = (
@@ -184,9 +145,40 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                         return (
                             <li
                                 key={`${event.index}-${event.title}`}
-                                onMouseEnter={(e) => {
+                                onPointerEnter={(pointer) => {
+                                    if (pointer.pointerType !== "mouse" || !matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches) return;
                                     if (event.status !== "upcoming") prefetchImage({ src: event.image, sizes: "320px" });
-                                    enter(index, e);
+                                    setActive(index);
+                                }}
+                                onPointerLeave={(pointer) => {
+                                    if (pointer.pointerType === "mouse") setActive(null);
+                                    else endPress(pointer.pointerId);
+                                }}
+                                onPointerDown={(pointer) => {
+                                    if (pointer.pointerType !== "touch" || !pointer.isPrimary) return;
+                                    suppressClickUntil.current = 0;
+                                    const { pointerId: id, clientX: x, clientY: y } = pointer;
+                                    const timer = window.setTimeout(() => {
+                                        suppressClickUntil.current = Infinity;
+                                        setTouchPreview(true);
+                                        setActive(index);
+                                    }, 450);
+                                    press.current = { id, x, y, timer };
+                                }}
+                                onPointerMove={(pointer) => {
+                                    const start = press.current;
+                                    if (start?.id === pointer.pointerId && Math.hypot(pointer.clientX - start.x, pointer.clientY - start.y) > 10) endPress(pointer.pointerId);
+                                }}
+                                onPointerCancel={(pointer) => endPress(pointer.pointerId)}
+                                onPointerUp={(pointer) => {
+                                    if (pointer.pointerType === "touch" && suppressClickUntil.current === Infinity) suppressClickUntil.current = performance.now() + 500;
+                                    endPress(pointer.pointerId);
+                                }}
+                                onContextMenu={(menu) => {
+                                    if (press.current || suppressClickUntil.current > performance.now()) menu.preventDefault();
+                                }}
+                                onClickCapture={(click) => {
+                                    if (click.detail > 0 && suppressClickUntil.current > performance.now()) click.preventDefault();
                                 }}
                                 onFocus={() => {
                                     if (event.status !== "upcoming") prefetchImage({ src: event.image, sizes: "320px" });
@@ -209,6 +201,19 @@ export default function HomeEvents({ pastEvents }: { pastEvents: HomeEventItem[]
                         );
                     })}
                 </ul>
+            </div>
+            <div ref={preview} className="home-events-preview" data-touch-preview={touchPreview || undefined} aria-hidden="true">
+                {activeEvent && <>
+                <div className="home-events-preview-media" key={activeEvent.index}>
+                    {activeEvent.status === "upcoming" ? <MysteryEventSvg /> : (
+                        <Image src={activeEvent.image || "/images/event-placeholder.jpg"} alt="" fill
+                            sizes="(max-width: 1024px) 25vw, 320px" className="object-contain" />
+                    )}
+                </div>
+                <p className="home-events-preview-caption">
+                    <span>{activeEvent.index}</span><span>{activeEvent.date}</span>
+                </p>
+                </>}
             </div>
         </section>
     );
