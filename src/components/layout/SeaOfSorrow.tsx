@@ -38,9 +38,7 @@ const UNDER_JOHN_IMAGES: Record<"dude" | "crystal" | "beauty" | "sun", string> =
 
 /**
  * "seaofsorrow" — a collection of custom emblem/branding graphics rendered directly
- * under the navbar "Sign In" button.
- *
- * Desktop only: hidden whenever the viewport is below `lg` (1024px), i.e. on mobile.
+ * under the navbar Sign In or profile button on mobile and desktop.
  *
  * To add more elements under this name, append to the `seaofsorrow` list below
  * (and drop the new asset into /public/images/seaofsorrow/).
@@ -233,7 +231,7 @@ export default function SeaOfSorrow() {
     return (
         <>
             <div
-                className="seaofsorrow pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 hidden w-fit flex-col items-center gap-1 lg:flex"
+                className="seaofsorrow pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 flex w-fit flex-col items-center gap-1"
             >
                 {showJohn && seaofsorrow.map(({ id, src, alt, width, height }) => (
                     <button
