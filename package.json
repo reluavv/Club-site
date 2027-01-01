@@ -59,7 +59,7 @@
         "semver@6": "6.3.2",
         "dompurify": "3.5.1",
         "rimraf@5": "6.1.5",
-        "minimatch@11": "11.0.16"
+        "minimatch@11": "11.0.31"
     },
     "allowScripts": {
         "@firebase/util@1.15.4": true,
