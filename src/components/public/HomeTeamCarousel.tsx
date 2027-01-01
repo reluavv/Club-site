@@ -113,7 +113,7 @@ export default function HomeTeamCarousel({ members }: { members: HomeTeamMember[
                             "--team-depth": `${distance === 0 ? 46 : -Math.min(distance, 3) * 57}px`,
                             "--team-lift": distance === 0 ? "-.45rem" : "0px",
                             "--team-yaw": `${-Math.sign(offset) * Math.min(distance * 14, 24)}deg`,
-                            "--team-scale": distance === 0 ? 1.08 : 1 - Math.min(distance, 3) * .15,
+                            "--team-scale": distance === 0 ? 1.08 : 1 - Math.min(distance, 3) * .09,
                             "--team-opacity": [1, .86, slots < 5 ? 0 : .52, 0][Math.min(distance, 3)],
                             zIndex: distance === 0 ? slots + 4 : slots - distance,
                         } as CSSProperties;

@@ -118,10 +118,10 @@ export default function LoginPage() {
     return (
         <>
             <AuthSplitLayout
-                variant="centered"
                 title="Sign in"
                 lead="Access your ReLU account or admin dashboard."
                 image="/images/auth/kerr-blue-dither.png"
+                fullBleed
             >
                 <form onSubmit={handleLogin} aria-busy={loading} className="auth-form">
                         <div className="contact-field">
